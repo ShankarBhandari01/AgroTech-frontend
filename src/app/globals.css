@@ -1,0 +1,96 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-earth-primary: #5a3019;
+  --color-forest-primary: #265929;
+  --color-harvest: #f59e0b;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: #fafaf8;
+  color: #1c1917;
+  font-family: 'Georgia', serif;
+}
+
+@layer components {
+  .stat-card {
+    @apply bg-white rounded-xl border border-stone-200 shadow-sm p-6 hover:shadow-md transition-shadow duration-200;
+  }
+  
+  .alert-card {
+    @apply bg-white rounded-xl border border-stone-200 border-l-4 shadow-sm p-5 hover:shadow-md transition-all duration-200;
+  }
+
+  .btn-primary {
+    @apply bg-forest-700 text-white px-4 py-2 rounded-lg font-medium hover:bg-forest-800 transition-colors duration-150 text-sm;
+  }
+
+  .btn-secondary {
+    @apply bg-stone-100 text-stone-700 px-4 py-2 rounded-lg font-medium hover:bg-stone-200 transition-colors duration-150 text-sm;
+  }
+
+  .badge {
+    @apply inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border;
+  }
+
+  .nav-link {
+    @apply flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150;
+  }
+
+  .nav-link-active {
+    @apply bg-forest-800 text-white;
+  }
+
+  .nav-link-inactive {
+    @apply text-stone-300 hover:bg-forest-800/50 hover:text-white;
+  }
+
+  .section-title {
+    @apply text-xl font-bold text-stone-800 font-display;
+  }
+
+  .pulse-critical {
+    animation: pulse-red 2s ease-in-out infinite;
+  }
+}
+
+@keyframes pulse-red {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #f5f5f4;
+}
+::-webkit-scrollbar-thumb {
+  background: #a8a29e;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #78716c;
+}
+
+/* Risk gauge animation */
+@keyframes fill-bar {
+  from { width: 0%; }
+  to { width: var(--target-width); }
+}
+
+.risk-bar {
+  animation: fill-bar 1s ease-out forwards;
+}

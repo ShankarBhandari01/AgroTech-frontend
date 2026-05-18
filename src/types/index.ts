@@ -1,0 +1,85 @@
+export type AlertLevel = 'critical' | 'high' | 'medium' | 'low';
+export type CropType = 'maize' | 'wheat' | 'rice' | 'sorghum' | 'cassava' | 'soybean';
+export type InterventionType = 'pest_control' | 'irrigation' | 'fertilizer' | 'disease_management' | 'harvest_advisory' | 'credit_support';
+
+export interface Region {
+  id: string;
+  name: string;
+  district: string;
+  coordinates: { lat: number; lng: number };
+  area_hectares: number;
+  farmers_count: number;
+}
+
+export interface Alert {
+  id: string;
+  region_id: string;
+  region_name: string;
+  level: AlertLevel;
+  type: InterventionType;
+  title: string;
+  description: string;
+  affected_farmers: number;
+  affected_hectares: number;
+  crop: CropType;
+  issued_at: string;
+  expires_at: string;
+  status: 'active' | 'acknowledged' | 'resolved';
+  assigned_to?: string;
+  risk_score: number;
+}
+
+export interface WeatherData {
+  region_id: string;
+  date: string;
+  temperature_max: number;
+  temperature_min: number;
+  rainfall_mm: number;
+  humidity_pct: number;
+  wind_speed_kmh: number;
+  drought_index: number;
+  flood_risk: number;
+}
+
+export interface CropHealth {
+  region_id: string;
+  crop: CropType;
+  ndvi_score: number; // 0-1
+  pest_pressure: number; // 0-100
+  disease_incidence: number; // 0-100
+  yield_forecast_pct: number; // % of expected
+  stage: 'planting' | 'vegetative' | 'flowering' | 'grain_fill' | 'maturity' | 'harvest';
+}
+
+export interface ExtensionWorker {
+  id: string;
+  name: string;
+  region_id: string;
+  phone: string;
+  email: string;
+  active_cases: number;
+  specialty: InterventionType[];
+}
+
+export interface Intervention {
+  id: string;
+  alert_id: string;
+  worker_id: string;
+  worker_name: string;
+  region_name: string;
+  type: InterventionType;
+  status: 'pending' | 'in_progress' | 'completed';
+  scheduled_date: string;
+  notes: string;
+  outcome?: string;
+}
+
+export interface DashboardStats {
+  total_alerts: number;
+  critical_alerts: number;
+  active_interventions: number;
+  farmers_at_risk: number;
+  hectares_at_risk: number;
+  alerts_resolved_this_week: number;
+  avg_response_time_hours: number;
+}
