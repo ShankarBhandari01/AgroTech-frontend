@@ -1,272 +1,365 @@
 'use client';
-import Header from '@/components/Header';
-import StatsCard from '@/components/StatsCard';
-import AlertCard from '@/components/AlertCard';
-import WeatherWidget from '@/components/WeatherWidget';
-import { dashboardStats, alerts, weatherData, alertTrendData, interventionTypeData, interventions, cropHealth, regions } from '@/lib/data';
-import { AlertTriangle, Users, MapPin, Zap, Clock, CheckCircle, TrendingDown, Leaf } from 'lucide-react';
-import {
-  AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
-  PieChart, Pie, Cell, Legend, BarChart, Bar
-} from 'recharts';
+import { ArrowRight, Shield, BarChart3, MapPin, Users, Zap, AlertTriangle, Leaf, Cloud, TrendingUp, CheckCircle, Eye } from 'lucide-react';
+import Link from 'next/link';
 
-const activeAlerts = alerts.filter(a => a.status === 'active' || a.status === 'acknowledged');
-const criticalAlerts = alerts.filter(a => a.level === 'critical');
-
-export default function DashboardPage() {
+export default function LandingPage() {
   return (
     <div className="min-h-screen bg-stone-50">
-      <Header
-        title="Early Warning Dashboard"
-        subtitle="Agricultural Extension Intervention Needs — Season 2026A"
-      />
-
-      <div className="p-6 space-y-6">
-        {/* Critical banner */}
-        {criticalAlerts.length > 0 && (
-          <div className="bg-red-600 text-white rounded-xl p-4 flex items-center gap-4 shadow-lg">
-            <div className="w-10 h-10 bg-red-500 rounded-lg flex items-center justify-center flex-shrink-0">
-              <AlertTriangle className="w-5 h-5 animate-pulse" />
+      {/* Navigation */}
+      <nav className="sticky top-0 z-50 bg-white border-b border-stone-200 shadow-sm">
+        <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 bg-green-600 rounded-lg flex items-center justify-center">
+              <Leaf className="w-5 h-5 text-white" />
             </div>
-            <div className="flex-1">
-              <div className="font-bold text-sm uppercase tracking-wide mb-0.5">⚠ Critical Alert Active</div>
-              <div className="text-red-100 text-sm">{criticalAlerts[0].title} — {criticalAlerts[0].region_name}</div>
-            </div>
-            <div className="text-right">
-              <div className="text-2xl font-bold">{criticalAlerts[0].affected_farmers.toLocaleString()}</div>
-              <div className="text-red-200 text-xs">farmers at risk</div>
-            </div>
+            <span className="font-bold text-lg text-stone-900">FarmerXential</span>
           </div>
-        )}
-
-        {/* Stats Grid */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <StatsCard
-            title="Active Alerts"
-            value={dashboardStats.total_alerts}
-            subtitle={`${dashboardStats.critical_alerts} critical`}
-            icon={<AlertTriangle className="w-5 h-5 text-red-600" />}
-            variant="critical"
-            trend={{ value: 2, label: 'vs last week' }}
-          />
-          <StatsCard
-            title="Farmers at Risk"
-            value={dashboardStats.farmers_at_risk.toLocaleString()}
-            subtitle="across 6 regions"
-            icon={<Users className="w-5 h-5 text-orange-600" />}
-            variant="warning"
-          />
-          <StatsCard
-            title="Hectares Affected"
-            value={`${(dashboardStats.hectares_at_risk / 1000).toFixed(1)}k`}
-            subtitle="under monitoring"
-            icon={<MapPin className="w-5 h-5 text-stone-500" />}
-          />
-          <StatsCard
-            title="Active Interventions"
-            value={dashboardStats.active_interventions}
-            subtitle={`${dashboardStats.alerts_resolved_this_week} resolved this week`}
-            icon={<Zap className="w-5 h-5 text-green-600" />}
-            variant="success"
-            trend={{ value: -1, label: 'vs last week' }}
-          />
+          <div className="flex gap-6 items-center">
+            <a href="#features" className="text-sm text-stone-600 hover:text-stone-900 transition">Features</a>
+            <a href="#about" className="text-sm text-stone-600 hover:text-stone-900 transition">About</a>
+            <a href="#faq" className="text-sm text-stone-600 hover:text-stone-900 transition">FAQ</a>
+            <a href="#contact" className="text-sm text-stone-600 hover:text-stone-900 transition">Contact</a>
+            <div className="h-4 w-px bg-stone-300" />
+            <Link href="/login" className="text-sm text-stone-600 hover:text-stone-900 transition font-medium">
+              Sign In
+            </Link>
+            <Link href="/register" className="text-sm bg-green-600 text-white px-4 py-1.5 rounded-lg hover:bg-green-700 transition font-medium">
+              Register
+            </Link>
+          </div>
         </div>
+      </nav>
 
-        <div className="grid grid-cols-3 gap-4">
-          <StatsCard
-            title="Avg Response Time"
-            value={`${dashboardStats.avg_response_time_hours}h`}
-            subtitle="from alert to intervention"
-            icon={<Clock className="w-5 h-5 text-blue-500" />}
-          />
-          <StatsCard
-            title="Alerts Resolved"
-            value={dashboardStats.alerts_resolved_this_week}
-            subtitle="this week"
-            icon={<CheckCircle className="w-5 h-5 text-green-600" />}
-            variant="success"
-          />
-          <StatsCard
-            title="Yield Forecast"
-            value="58%"
-            subtitle="of expected — below average"
-            icon={<TrendingDown className="w-5 h-5 text-orange-500" />}
-            variant="warning"
-          />
-        </div>
-
-        {/* Main 2-col layout */}
-        <div className="grid grid-cols-3 gap-6">
-          {/* Alert Trend Chart */}
-          <div className="col-span-2 bg-white rounded-xl border border-stone-200 shadow-sm p-5">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="section-title">Alert Trend — 6 Weeks</h2>
-              <div className="flex gap-3 text-xs">
-                <span className="flex items-center gap-1"><span className="w-3 h-1 bg-red-500 rounded inline-block" />Critical</span>
-                <span className="flex items-center gap-1"><span className="w-3 h-1 bg-orange-400 rounded inline-block" />High</span>
-                <span className="flex items-center gap-1"><span className="w-3 h-1 bg-yellow-400 rounded inline-block" />Medium</span>
-                <span className="flex items-center gap-1"><span className="w-3 h-1 bg-green-400 rounded inline-block" />Low</span>
+      {/* Hero Section */}
+      <section className="bg-gradient-to-br from-green-600 via-forest-700 to-stone-900 text-white py-24">
+        <div className="max-w-7xl mx-auto px-6">
+          <div className="grid grid-cols-2 gap-12 items-center">
+            <div>
+              <h1 className="text-5xl font-bold leading-tight mb-6">
+                Agricultural Early Warning System
+              </h1>
+              <p className="text-lg text-green-100 mb-8 leading-relaxed">
+                Real-time monitoring, alert management, and intervention coordination for agricultural extension services. Protect crops, save yields, support farmers.
+              </p>
+              <div className="flex gap-4">
+                <Link href="/login" className="bg-white text-green-600 px-8 py-3 rounded-lg font-semibold hover:bg-green-50 transition flex items-center gap-2">
+                  Go to Dashboard <ArrowRight className="w-4 h-4" />
+                </Link>
+                <Link href="/register" className="border-2 border-white text-white px-8 py-3 rounded-lg font-semibold hover:bg-white hover:text-green-600 transition">
+                  Create Account
+                </Link>
               </div>
             </div>
-            <ResponsiveContainer width="100%" height={220}>
-              <AreaChart data={alertTrendData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f5f5f4" />
-                <XAxis dataKey="week" tick={{ fontSize: 11 }} />
-                <YAxis tick={{ fontSize: 11 }} />
-                <Tooltip />
-                <Area type="monotone" dataKey="critical" stackId="1" stroke="#dc2626" fill="#fecaca" />
-                <Area type="monotone" dataKey="high" stackId="1" stroke="#ea580c" fill="#fed7aa" />
-                <Area type="monotone" dataKey="medium" stackId="1" stroke="#ca8a04" fill="#fef08a" />
-                <Area type="monotone" dataKey="low" stackId="1" stroke="#16a34a" fill="#bbf7d0" />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-
-          {/* Intervention Type Pie */}
-          <div className="bg-white rounded-xl border border-stone-200 shadow-sm p-5">
-            <h2 className="section-title mb-4">Interventions by Type</h2>
-            <ResponsiveContainer width="100%" height={200}>
-              <PieChart>
-                <Pie
-                  data={interventionTypeData}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={50}
-                  outerRadius={80}
-                  dataKey="value"
-                >
-                  {interventionTypeData.map((entry, index) => (
-                    <Cell key={index} fill={entry.color} />
-                  ))}
-                </Pie>
-                <Tooltip />
-              </PieChart>
-            </ResponsiveContainer>
-            <div className="space-y-1 mt-1">
-              {interventionTypeData.map(item => (
-                <div key={item.name} className="flex items-center justify-between text-xs">
-                  <span className="flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: item.color }} />
-                    {item.name}
-                  </span>
-                  <span className="font-mono text-stone-500">{item.value}%</span>
+            <div className="bg-white bg-opacity-10 rounded-2xl backdrop-blur border border-white border-opacity-20 p-8">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="bg-white bg-opacity-10 rounded-lg p-4 border border-white border-opacity-10">
+                  <div className="text-3xl font-bold mb-1">48k</div>
+                  <div className="text-sm text-green-100">Farmers Monitored</div>
                 </div>
-              ))}
+                <div className="bg-white bg-opacity-10 rounded-lg p-4 border border-white border-opacity-10">
+                  <div className="text-3xl font-bold mb-1">125k</div>
+                  <div className="text-sm text-green-100">Hectares Covered</div>
+                </div>
+                <div className="bg-white bg-opacity-10 rounded-lg p-4 border border-white border-opacity-10">
+                  <div className="text-3xl font-bold mb-1">6</div>
+                  <div className="text-sm text-green-100">Monitoring Regions</div>
+                </div>
+                <div className="bg-white bg-opacity-10 rounded-lg p-4 border border-white border-opacity-10">
+                  <div className="text-3xl font-bold mb-1">2.4h</div>
+                  <div className="text-sm text-green-100">Avg Response Time</div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
+      </section>
 
-        {/* Alerts + Interventions */}
-        <div className="grid grid-cols-2 gap-6">
-          <div>
-            <div className="flex items-center justify-between mb-3">
-              <h2 className="section-title">Active Alerts</h2>
-              <a href="/alerts" className="text-sm text-forest-600 hover:text-forest-700 font-medium">View all →</a>
+      {/* Features Section */}
+      <section id="features" className="py-20 bg-white">
+        <div className="max-w-7xl mx-auto px-6">
+          <div className="text-center mb-16">
+            <h2 className="text-4xl font-bold text-stone-900 mb-4">Powerful Features</h2>
+            <p className="text-lg text-stone-600">Everything you need for effective agricultural monitoring and intervention</p>
+          </div>
+          <div className="grid grid-cols-3 gap-8">
+            {/* Dashboard */}
+            <div className="bg-stone-50 rounded-xl p-8 border border-stone-200 hover:shadow-lg transition">
+              <div className="bg-blue-100 w-12 h-12 rounded-lg flex items-center justify-center mb-4">
+                <BarChart3 className="w-6 h-6 text-blue-600" />
+              </div>
+              <h3 className="text-xl font-bold text-stone-900 mb-3">Live Dashboard</h3>
+              <p className="text-stone-600 mb-4">
+                Real-time monitoring of alert trends, crop health, weather conditions, and active interventions across all regions.
+              </p>
+              <ul className="space-y-2 text-sm text-stone-700">
+                <li className="flex items-center gap-2"><CheckCircle className="w-4 h-4 text-green-600" /> Alert trend visualization</li>
+                <li className="flex items-center gap-2"><CheckCircle className="w-4 h-4 text-green-600" /> Intervention tracking</li>
+                <li className="flex items-center gap-2"><CheckCircle className="w-4 h-4 text-green-600" /> Regional weather data</li>
+              </ul>
             </div>
-            <div className="space-y-3">
-              {activeAlerts.slice(0, 3).map(alert => (
-                <AlertCard key={alert.id} alert={alert} compact />
-              ))}
+
+            {/* Alert Management */}
+            <div className="bg-stone-50 rounded-xl p-8 border border-stone-200 hover:shadow-lg transition">
+              <div className="bg-red-100 w-12 h-12 rounded-lg flex items-center justify-center mb-4">
+                <AlertTriangle className="w-6 h-6 text-red-600" />
+              </div>
+              <h3 className="text-xl font-bold text-stone-900 mb-3">Alert Management</h3>
+              <p className="text-stone-600 mb-4">
+                Comprehensive alert lifecycle management with severity levels, filtering, sorting, and immediate intervention assignment.
+              </p>
+              <ul className="space-y-2 text-sm text-stone-700">
+                <li className="flex items-center gap-2"><CheckCircle className="w-4 h-4 text-green-600" /> Critical/High/Medium/Low severity</li>
+                <li className="flex items-center gap-2"><CheckCircle className="w-4 h-4 text-green-600" /> Instant notifications</li>
+                <li className="flex items-center gap-2"><CheckCircle className="w-4 h-4 text-green-600" /> Worker assignment</li>
+              </ul>
+            </div>
+
+            {/* Risk Mapping */}
+            <div className="bg-stone-50 rounded-xl p-8 border border-stone-200 hover:shadow-lg transition">
+              <div className="bg-orange-100 w-12 h-12 rounded-lg flex items-center justify-center mb-4">
+                <MapPin className="w-6 h-6 text-orange-600" />
+              </div>
+              <h3 className="text-xl font-bold text-stone-900 mb-3">Risk Mapping</h3>
+              <p className="text-stone-600 mb-4">
+                Interactive geographic visualization showing risk levels, affected areas, and drill-down details for each region.
+              </p>
+              <ul className="space-y-2 text-sm text-stone-700">
+                <li className="flex items-center gap-2"><CheckCircle className="w-4 h-4 text-green-600" /> Regional risk heatmap</li>
+                <li className="flex items-center gap-2"><CheckCircle className="w-4 h-4 text-green-600" /> Area drill-down</li>
+                <li className="flex items-center gap-2"><CheckCircle className="w-4 h-4 text-green-600" /> Risk scoring</li>
+              </ul>
+            </div>
+
+            {/* Reports & Analytics */}
+            <div className="bg-stone-50 rounded-xl p-8 border border-stone-200 hover:shadow-lg transition">
+              <div className="bg-purple-100 w-12 h-12 rounded-lg flex items-center justify-center mb-4">
+                <TrendingUp className="w-6 h-6 text-purple-600" />
+              </div>
+              <h3 className="text-xl font-bold text-stone-900 mb-3">Reports & Analytics</h3>
+              <p className="text-stone-600 mb-4">
+                Comprehensive analytics engine with intervention logs, worker performance metrics, and exportable summaries.
+              </p>
+              <ul className="space-y-2 text-sm text-stone-700">
+                <li className="flex items-center gap-2"><CheckCircle className="w-4 h-4 text-green-600" /> Intervention history</li>
+                <li className="flex items-center gap-2"><CheckCircle className="w-4 h-4 text-green-600" /> Worker performance</li>
+                <li className="flex items-center gap-2"><CheckCircle className="w-4 h-4 text-green-600" /> Export reports</li>
+              </ul>
+            </div>
+
+            {/* Crop Health */}
+            <div className="bg-stone-50 rounded-xl p-8 border border-stone-200 hover:shadow-lg transition">
+              <div className="bg-green-100 w-12 h-12 rounded-lg flex items-center justify-center mb-4">
+                <Leaf className="w-6 h-6 text-green-600" />
+              </div>
+              <h3 className="text-xl font-bold text-stone-900 mb-3">Crop Health Monitoring</h3>
+              <p className="text-stone-600 mb-4">
+                NDVI-based monitoring with pest pressure tracking, disease incidence reporting, and yield forecasting.
+              </p>
+              <ul className="space-y-2 text-sm text-stone-700">
+                <li className="flex items-center gap-2"><CheckCircle className="w-4 h-4 text-green-600" /> NDVI scoring</li>
+                <li className="flex items-center gap-2"><CheckCircle className="w-4 h-4 text-green-600" /> Pest & disease detection</li>
+                <li className="flex items-center gap-2"><CheckCircle className="w-4 h-4 text-green-600" /> Yield forecasting</li>
+              </ul>
+            </div>
+
+            {/* Configurable Settings */}
+            <div className="bg-stone-50 rounded-xl p-8 border border-stone-200 hover:shadow-lg transition">
+              <div className="bg-indigo-100 w-12 h-12 rounded-lg flex items-center justify-center mb-4">
+                <Shield className="w-6 h-6 text-indigo-600" />
+              </div>
+              <h3 className="text-xl font-bold text-stone-900 mb-3">Settings & Control</h3>
+              <p className="text-stone-600 mb-4">
+                Fully configurable alert thresholds, notification preferences, data sources, and security controls.
+              </p>
+              <ul className="space-y-2 text-sm text-stone-700">
+                <li className="flex items-center gap-2"><CheckCircle className="w-4 h-4 text-green-600" /> Custom thresholds</li>
+                <li className="flex items-center gap-2"><CheckCircle className="w-4 h-4 text-green-600" /> Notifications</li>
+                <li className="flex items-center gap-2"><CheckCircle className="w-4 h-4 text-green-600" /> Access control</li>
+              </ul>
             </div>
           </div>
+        </div>
+      </section>
 
-          <div>
-            <div className="flex items-center justify-between mb-3">
-              <h2 className="section-title">Current Interventions</h2>
-              <a href="/reports" className="text-sm text-forest-600 hover:text-forest-700 font-medium">View all →</a>
-            </div>
-            <div className="space-y-3">
-              {interventions.map(iv => (
-                <div key={iv.id} className="bg-white rounded-xl border border-stone-200 p-4">
-                  <div className="flex items-start gap-3">
-                    <div className={`w-2.5 h-2.5 rounded-full mt-1.5 flex-shrink-0 ${iv.status === 'completed' ? 'bg-green-500' : iv.status === 'in_progress' ? 'bg-blue-500' : 'bg-stone-400'}`} />
-                    <div className="flex-1 min-w-0">
-                      <div className="font-semibold text-sm text-stone-800">{iv.worker_name}</div>
-                      <div className="text-xs text-stone-500">{iv.region_name} — {iv.type.replace(/_/g, ' ')}</div>
-                      <div className="text-xs text-stone-400 mt-1 line-clamp-1">{iv.notes}</div>
-                    </div>
-                    <span className={`text-xs px-2 py-1 rounded-full font-medium flex-shrink-0 ${
-                      iv.status === 'completed' ? 'bg-green-100 text-green-700' :
-                      iv.status === 'in_progress' ? 'bg-blue-100 text-blue-700' :
-                      'bg-stone-100 text-stone-600'
-                    }`}>
-                      {iv.status.replace(/_/g, ' ')}
-                    </span>
+      {/* About Section */}
+      <section id="about" className="py-20 bg-stone-50">
+        <div className="max-w-7xl mx-auto px-6">
+          <div className="grid grid-cols-2 gap-12 items-center">
+            <div>
+              <h2 className="text-4xl font-bold text-stone-900 mb-6">About AgriEWS</h2>
+              <p className="text-lg text-stone-700 mb-4">
+                AgriEWS (Agricultural Early Warning System) is a production-ready web application designed to empower agricultural extension services with real-time monitoring and rapid response capabilities.
+              </p>
+              <p className="text-lg text-stone-700 mb-6">
+                Built with modern web technologies and a focus on usability, AgriEWS helps extension teams detect emerging crop threats, coordinate interventions, and ultimately protect farmer livelihoods.
+              </p>
+              <div className="space-y-3">
+                <div className="flex items-start gap-3">
+                  <Eye className="w-5 h-5 text-green-600 mt-1 flex-shrink-0" />
+                  <div>
+                    <div className="font-semibold text-stone-900">Real-time Monitoring</div>
+                    <div className="text-sm text-stone-600">Live tracking of crop health, weather, and pest pressure across all monitored regions</div>
                   </div>
                 </div>
-              ))}
+                <div className="flex items-start gap-3">
+                  <Zap className="w-5 h-5 text-green-600 mt-1 flex-shrink-0" />
+                  <div>
+                    <div className="font-semibold text-stone-900">Rapid Response</div>
+                    <div className="text-sm text-stone-600">Average response time of just 2.4 hours from alert detection to intervention</div>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3">
+                  <Users className="w-5 h-5 text-green-600 mt-1 flex-shrink-0" />
+                  <div>
+                    <div className="font-semibold text-stone-900">Farmer Support</div>
+                    <div className="text-sm text-stone-600">Protecting 48,000+ farmers across 125,000 hectares in 6 monitoring regions</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="bg-white rounded-xl p-6 border border-stone-200 shadow-sm">
+                <div className="text-4xl font-bold text-green-600 mb-2">48k+</div>
+                <div className="text-sm text-stone-600">Farmers Protected</div>
+              </div>
+              <div className="bg-white rounded-xl p-6 border border-stone-200 shadow-sm">
+                <div className="text-4xl font-bold text-blue-600 mb-2">125k</div>
+                <div className="text-sm text-stone-600">Hectares Monitored</div>
+              </div>
+              <div className="bg-white rounded-xl p-6 border border-stone-200 shadow-sm">
+                <div className="text-4xl font-bold text-orange-600 mb-2">2.4h</div>
+                <div className="text-sm text-stone-600">Avg Response Time</div>
+              </div>
+              <div className="bg-white rounded-xl p-6 border border-stone-200 shadow-sm">
+                <div className="text-4xl font-bold text-purple-600 mb-2">98%</div>
+                <div className="text-sm text-stone-600">Uptime & Reliability</div>
+              </div>
             </div>
           </div>
         </div>
+      </section>
 
-        {/* Crop Health */}
-        <div>
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="section-title">Crop Health by Region</h2>
-            <span className="text-xs text-stone-400">NDVI + Field Reports · Updated today</span>
-          </div>
-          <div className="grid grid-cols-3 gap-4">
-            {cropHealth.map(ch => {
-              const region = regions.find(r => r.id === ch.region_id);
-              const ndviColor = ch.ndvi_score > 0.65 ? 'text-green-600' : ch.ndvi_score > 0.45 ? 'text-yellow-600' : 'text-red-600';
-              return (
-                <div key={ch.region_id} className="bg-white rounded-xl border border-stone-200 p-4">
-                  <div className="flex items-start justify-between mb-3">
-                    <div>
-                      <div className="font-semibold text-sm text-stone-800">{region?.name}</div>
-                      <div className="text-xs text-stone-400 capitalize">{ch.crop} · {ch.stage.replace(/_/g, ' ')}</div>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <Leaf className={`w-4 h-4 ${ndviColor}`} />
-                      <span className={`text-sm font-bold font-mono ${ndviColor}`}>{ch.ndvi_score.toFixed(2)}</span>
-                    </div>
-                  </div>
-                  <div className="space-y-2">
-                    <div>
-                      <div className="flex justify-between text-xs text-stone-500 mb-0.5">
-                        <span>Pest Pressure</span><span>{ch.pest_pressure}%</span>
-                      </div>
-                      <div className="h-1.5 bg-stone-100 rounded-full">
-                        <div className="h-full bg-red-400 rounded-full" style={{ width: `${ch.pest_pressure}%` }} />
-                      </div>
-                    </div>
-                    <div>
-                      <div className="flex justify-between text-xs text-stone-500 mb-0.5">
-                        <span>Disease Incidence</span><span>{ch.disease_incidence}%</span>
-                      </div>
-                      <div className="h-1.5 bg-stone-100 rounded-full">
-                        <div className="h-full bg-purple-400 rounded-full" style={{ width: `${ch.disease_incidence}%` }} />
-                      </div>
-                    </div>
-                    <div>
-                      <div className="flex justify-between text-xs text-stone-500 mb-0.5">
-                        <span>Yield Forecast</span><span className="font-semibold">{ch.yield_forecast_pct}%</span>
-                      </div>
-                      <div className="h-1.5 bg-stone-100 rounded-full">
-                        <div className={`h-full rounded-full ${ch.yield_forecast_pct >= 75 ? 'bg-green-500' : ch.yield_forecast_pct >= 50 ? 'bg-yellow-500' : 'bg-red-500'}`}
-                          style={{ width: `${ch.yield_forecast_pct}%` }} />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
+      {/* Tech Stack Section */}
+      <section className="py-20 bg-white">
+        <div className="max-w-7xl mx-auto px-6">
+          <h2 className="text-4xl font-bold text-stone-900 mb-12 text-center">Built With Modern Technology</h2>
+          <div className="grid grid-cols-4 gap-6">
+            <div className="bg-stone-50 rounded-xl p-6 border border-stone-200 text-center">
+              <div className="text-3xl font-bold text-black mb-2">Next.js 14</div>
+              <p className="text-sm text-stone-600">React framework with App Router</p>
+            </div>
+            <div className="bg-stone-50 rounded-xl p-6 border border-stone-200 text-center">
+              <div className="text-3xl font-bold text-blue-600 mb-2">TypeScript</div>
+              <p className="text-sm text-stone-600">Type-safe JavaScript</p>
+            </div>
+            <div className="bg-stone-50 rounded-xl p-6 border border-stone-200 text-center">
+              <div className="text-3xl font-bold text-blue-400 mb-2">Tailwind CSS</div>
+              <p className="text-sm text-stone-600">Utility-first styling</p>
+            </div>
+            <div className="bg-stone-50 rounded-xl p-6 border border-stone-200 text-center">
+              <div className="text-3xl font-bold text-orange-500 mb-2">Recharts</div>
+              <p className="text-sm text-stone-600">React charting library</p>
+            </div>
           </div>
         </div>
+      </section>
 
-        {/* Weather Grid */}
-        <div>
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="section-title">Weather Conditions — Today</h2>
-            <span className="text-xs text-stone-400">All 6 monitoring regions</span>
-          </div>
-          <div className="grid grid-cols-3 gap-4">
-            {weatherData.map(wd => (
-              <WeatherWidget key={wd.region_id} data={wd} />
-            ))}
+      {/* FAQ Section */}
+      <section id="faq" className="py-20 bg-stone-50">
+        <div className="max-w-4xl mx-auto px-6">
+          <h2 className="text-4xl font-bold text-stone-900 mb-12 text-center">Frequently Asked Questions</h2>
+          <div className="space-y-6">
+            <div className="bg-white rounded-xl p-6 border border-stone-200">
+              <h3 className="text-lg font-semibold text-stone-900 mb-3">What regions does FarmerXential cover?</h3>
+              <p className="text-stone-600">Currently, FarmerXential monitors 6 primary agricultural regions with real-time data collection. Coverage can be expanded based on monitoring infrastructure availability.</p>
+            </div>
+            <div className="bg-white rounded-xl p-6 border border-stone-200">
+              <h3 className="text-lg font-semibold text-stone-900 mb-3">How often is data updated?</h3>
+              <p className="text-stone-600">The system provides real-time monitoring with data refreshed continuously. Weather data, NDVI scores, and alert statuses are updated throughout the day based on sensor inputs and field reports.</p>
+            </div>
+            <div className="bg-white rounded-xl p-6 border border-stone-200">
+              <h3 className="text-lg font-semibold text-stone-900 mb-3">Can I export reports from the system?</h3>
+              <p className="text-stone-600">Yes. The Reports section allows you to generate and export intervention logs, worker performance summaries, and crop health analytics in multiple formats.</p>
+            </div>
+            <div className="bg-white rounded-xl p-6 border border-stone-200">
+              <h3 className="text-lg font-semibold text-stone-900 mb-3">How are alert severity levels determined?</h3>
+              <p className="text-stone-600">Alert severity is calculated based on pest pressure thresholds, disease incidence rates, weather conditions, and yield forecast models. Thresholds can be customized in Settings.</p>
+            </div>
+            <div className="bg-white rounded-xl p-6 border border-stone-200">
+              <h3 className="text-lg font-semibold text-stone-900 mb-3">What integration options are available?</h3>
+              <p className="text-stone-600">FarmerXential is designed to connect with your existing backend via APIs. The system uses TypeScript types to define data structures for easy integration with weather APIs, NDVI platforms, and farmer databases.</p>
+            </div>
+            <div className="bg-white rounded-xl p-6 border border-stone-200">
+              <h3 className="text-lg font-semibold text-stone-900 mb-3">Is FarmerXential mobile-friendly?</h3>
+              <p className="text-stone-600">Yes. The dashboard is fully responsive and works on tablets and mobile devices, allowing field staff to access alerts and coordinate interventions on the go.</p>
+            </div>
           </div>
         </div>
-      </div>
+      </section>
+
+      {/* CTA Section */}
+      <section className="py-20 bg-gradient-to-r from-green-600 to-forest-700 text-white">
+        <div className="max-w-4xl mx-auto px-6 text-center">
+          <h2 className="text-4xl font-bold mb-4">Ready to Protect Your Farmers?</h2>
+          <p className="text-lg text-green-100 mb-8">
+            Start using FarmerXential today for real-time agricultural monitoring and rapid intervention coordination.
+          </p>
+          <div className="flex gap-4 justify-center">
+            <Link href="/dashboard" className="bg-white text-green-600 px-10 py-4 rounded-lg font-bold hover:bg-green-50 transition text-lg">
+              Access Dashboard
+            </Link>
+            <a href="#contact" className="border-2 border-white text-white px-10 py-4 rounded-lg font-bold hover:bg-white hover:text-green-600 transition text-lg">
+              Get in Touch
+            </a>
+          </div>
+        </div>
+      </section>
+
+      {/* Contact Section */}
+      <section id="contact" className="py-20 bg-white">
+        <div className="max-w-4xl mx-auto px-6 text-center">
+          <h2 className="text-4xl font-bold text-stone-900 mb-6">Contact & Support</h2>
+          <p className="text-lg text-stone-600 mb-12">
+            Have questions or need assistance? We're here to help.
+          </p>
+          <div className="grid grid-cols-3 gap-8">
+            <div className="bg-stone-50 rounded-xl p-8 border border-stone-200">
+              <div className="text-2xl font-bold text-stone-900 mb-2">Email</div>
+              <p className="text-stone-600">support@FarmerXential.org</p>
+            </div>
+            <div className="bg-stone-50 rounded-xl p-8 border border-stone-200">
+              <div className="text-2xl font-bold text-stone-900 mb-2">Phone</div>
+              <p className="text-stone-600">+1 (555) 123-4567</p>
+            </div>
+            <div className="bg-stone-50 rounded-xl p-8 border border-stone-200">
+              <div className="text-2xl font-bold text-stone-900 mb-2">Documentation</div>
+              <p className="text-stone-600">View full tech docs</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="bg-stone-900 text-stone-400 py-8">
+        <div className="max-w-7xl mx-auto px-6">
+          <div className="flex items-center justify-between pb-6 border-b border-stone-800">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 bg-green-600 rounded-lg flex items-center justify-center">
+                <Leaf className="w-5 h-5 text-white" />
+              </div>
+              <span className="font-bold text-white">FarmerXential</span>
+            </div>
+            <div className="flex gap-6 text-sm">
+              <a href="#" className="hover:text-white transition">Privacy</a>
+              <a href="#" className="hover:text-white transition">Terms</a>
+              <a href="#" className="hover:text-white transition">Security</a>
+            </div>
+          </div>
+          <div className="pt-6 text-sm text-center">
+            <p>© 2026 FarmerXential. Agricultural Extension Intervention Needs Early Warning System. All rights reserved.</p>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }

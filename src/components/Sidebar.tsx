@@ -33,7 +33,7 @@ export default function Sidebar() {
             <Sprout className="w-5 h-5 text-forest-900" />
           </div>
           <div>
-            <div className="text-white font-bold text-sm leading-tight font-display">AgriEWS</div>
+            <div className="text-white font-bold text-sm leading-tight font-display">FarmerXential</div>
             <div className="text-forest-300 text-xs">Extension Warning System</div>
           </div>
         </div>

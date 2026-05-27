@@ -151,7 +151,7 @@ export default function SettingsPage() {
         <Section icon={<Globe className="w-4 h-4" />} title="System Information">
           <div className="grid grid-cols-2 gap-3 text-sm">
             {[
-              ['System Version', 'AgriEWS v2.4.1'],
+              ['System Version', 'FarmerXential v2.4.1'],
               ['Database', 'PostgreSQL 16.2'],
               ['Last Backup', '2026-05-16 03:00 UTC'],
               ['Uptime', '99.7% (30-day)'],

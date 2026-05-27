@@ -1,4 +1,4 @@
-# AgriEWS — Early Warning System for Agricultural Extension Intervention Needs
+# FarmerXential — Early Warning System for Agricultural Extension Intervention Needs
 
 A production-ready Next.js 14 web application providing real-time monitoring, alert management, and intervention coordination for agricultural extension services.
 
