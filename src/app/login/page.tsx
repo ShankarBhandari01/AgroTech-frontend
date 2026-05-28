@@ -1,45 +1,60 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ArrowLeft, Eye, EyeOff, Leaf } from "lucide-react";
+import { useAuth } from "@/lib/auth-context";
+import { loginSchema } from "@/lib/validation-schemas";
+import { ZodError } from "zod";
+
+export const dynamic = 'force-dynamic';
 
 export default function LoginPage() {
+  const router = useRouter();
+  const { login, isLoading, error: authError, clearError } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState({ email: "", password: "" });
-  const [isLoading, setIsLoading] = useState(false);
+  const [submitError, setSubmitError] = useState("");
+
+  useEffect(() => {
+    if (authError) {
+      setSubmitError(authError);
+    }
+  }, [authError]);
 
   const validateForm = () => {
-    const newErrors = { email: "", password: "" };
-
-    if (!email) {
-      newErrors.email = "Email is required";
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      newErrors.email = "Please enter a valid email";
+    try {
+      loginSchema.parse({ email, password });
+      setErrors({ email: "", password: "" });
+      return true;
+    } catch (err) {
+      if (err instanceof ZodError) {
+        const fieldErrors = err.flatten().fieldErrors as Record<string, string[] | undefined>;
+        setErrors({
+          email: fieldErrors.email?.[0] || "",
+          password: fieldErrors.password?.[0] || "",
+        });
+      }
+      return false;
     }
-
-    if (!password) {
-      newErrors.password = "Password is required";
-    } else if (password.length < 6) {
-      newErrors.password = "Password must be at least 6 characters";
-    }
-
-    setErrors(newErrors);
-    return !newErrors.email && !newErrors.password;
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSubmitError("");
 
     if (!validateForm()) return;
 
-    setIsLoading(true);
-    setTimeout(() => {
-      setIsLoading(false);
-      console.log("Login attempt:", { email, password });
-    }, 1500);
+    try {
+      await login(email, password);
+      // Successfully logged in - redirect to dashboard
+      router.push("/dashboard");
+    } catch (err) {
+      // Error is already handled in useAuth and set via authError
+    }
   };
 
   return (
@@ -67,6 +82,11 @@ export default function LoginPage() {
 
         <div className="bg-white rounded-2xl shadow-sm border border-stone-200 p-8 mb-6">
           <form onSubmit={handleSubmit} className="space-y-5">
+            {submitError && (
+              <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700">
+                {submitError}
+              </div>
+            )}
             <div>
               <label
                 htmlFor="email"

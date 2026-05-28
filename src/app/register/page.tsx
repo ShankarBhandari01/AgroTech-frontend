@@ -1,10 +1,18 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Eye, EyeOff, Leaf, Check } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { ArrowLeft, Eye, EyeOff, Leaf } from 'lucide-react';
+import { useAuth } from '@/lib/auth-context';
+import { registerSchema } from '@/lib/validation-schemas';
+import { ZodError } from 'zod';
+
+export const dynamic = 'force-dynamic';
 
 export default function RegisterPage() {
+  const router = useRouter();
+  const { register, isLoading, error: authError, clearError } = useAuth();
   const [formData, setFormData] = useState({
     fullName: '',
     email: '',
@@ -21,56 +29,51 @@ export default function RegisterPage() {
   });
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+  const [submitError, setSubmitError] = useState("");
+
+  useEffect(() => {
+    if (authError) {
+      setSubmitError(authError);
+    }
+  }, [authError]);
 
   const validateForm = () => {
-    const newErrors = {
-      fullName: '',
-      email: '',
-      password: '',
-      confirmPassword: '',
-      agreeToTerms: '',
-    };
+    try {
+      const { agreeToTerms, ...dataToValidate } = formData;
+      registerSchema.parse(dataToValidate);
+      
+      const newErrors = {
+        fullName: '',
+        email: '',
+        password: '',
+        confirmPassword: '',
+        agreeToTerms: '',
+      };
 
-    if (!formData.fullName) {
-      newErrors.fullName = 'Full name is required';
-    } else if (formData.fullName.length < 2) {
-      newErrors.fullName = 'Full name must be at least 2 characters';
+      if (!agreeToTerms) {
+        newErrors.agreeToTerms = 'You must agree to the terms and conditions';
+      }
+
+      setErrors(newErrors);
+      return !agreeToTerms ? false : true;
+    } catch (err) {
+      if (err instanceof ZodError) {
+        const fieldErrors = err.flatten().fieldErrors as Record<string, string[] | undefined>;
+        setErrors((prev) => ({
+          ...prev,
+          fullName: fieldErrors.fullName?.[0] || '',
+          email: fieldErrors.email?.[0] || '',
+          password: fieldErrors.password?.[0] || '',
+          confirmPassword: fieldErrors.confirmPassword?.[0] || '',
+        }));
+      }
+      return false;
     }
-
-    if (!formData.email) {
-      newErrors.email = 'Email is required';
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
-      newErrors.email = 'Please enter a valid email';
-    }
-
-    if (!formData.password) {
-      newErrors.password = 'Password is required';
-    } else if (formData.password.length < 8) {
-      newErrors.password = 'Password must be at least 8 characters';
-    } else if (!/[A-Z]/.test(formData.password)) {
-      newErrors.password = 'Password must contain at least one uppercase letter';
-    } else if (!/[0-9]/.test(formData.password)) {
-      newErrors.password = 'Password must contain at least one number';
-    }
-
-    if (!formData.confirmPassword) {
-      newErrors.confirmPassword = 'Please confirm your password';
-    } else if (formData.password !== formData.confirmPassword) {
-      newErrors.confirmPassword = 'Passwords do not match';
-    }
-
-    if (!formData.agreeToTerms) {
-      newErrors.agreeToTerms = 'You must agree to the terms and conditions';
-    }
-
-    setErrors(newErrors);
-    return !Object.values(newErrors).some(error => error);
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, type, value, checked } = e.target;
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
       [name]: type === 'checkbox' ? checked : value,
     }));
@@ -78,14 +81,17 @@ export default function RegisterPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSubmitError("");
 
     if (!validateForm()) return;
 
-    setIsLoading(true);
-    setTimeout(() => {
-      setIsLoading(false);
-      console.log('Registration attempt:', formData);
-    }, 1500);
+    try {
+      await register(formData.fullName, formData.email, formData.password);
+      // Successfully registered - redirect to dashboard
+      router.push('/dashboard');
+    } catch (err) {
+      // Error is already handled in useAuth and set via authError
+    }
   };
 
   return (
@@ -108,6 +114,11 @@ export default function RegisterPage() {
 
         <div className="bg-white rounded-2xl shadow-sm border border-stone-200 p-8 mb-6">
           <form onSubmit={handleSubmit} className="space-y-5">
+            {submitError && (
+              <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700">
+                {submitError}
+              </div>
+            )}
             {/* Full Name Field */}
             <div>
               <label htmlFor="fullName" className="block text-sm font-semibold text-stone-900 mb-2">
