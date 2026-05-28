@@ -186,12 +186,12 @@ export default function LandingPage() {
         <div className="max-w-7xl mx-auto px-6">
           <div className="grid grid-cols-2 gap-12 items-center">
             <div>
-              <h2 className="text-4xl font-bold text-stone-900 mb-6">About AgriEWS</h2>
+              <h2 className="text-4xl font-bold text-stone-900 mb-6">About FarmerXential</h2>
               <p className="text-lg text-stone-700 mb-4">
-                AgriEWS (Agricultural Early Warning System) is a production-ready web application designed to empower agricultural extension services with real-time monitoring and rapid response capabilities.
+                FarmerXential is a production-ready web application designed to empower agricultural extension services with real-time monitoring and rapid response capabilities.
               </p>
               <p className="text-lg text-stone-700 mb-6">
-                Built with modern web technologies and a focus on usability, AgriEWS helps extension teams detect emerging crop threats, coordinate interventions, and ultimately protect farmer livelihoods.
+                Built with modern web technologies and a focus on usability, FarmerXential helps extension teams detect emerging crop threats, coordinate interventions, and ultimately protect farmer livelihoods.
               </p>
               <div className="space-y-3">
                 <div className="flex items-start gap-3">

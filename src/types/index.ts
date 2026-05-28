@@ -1,6 +1,40 @@
-export type AlertLevel = 'critical' | 'high' | 'medium' | 'low';
-export type CropType = 'maize' | 'wheat' | 'rice' | 'sorghum' | 'cassava' | 'soybean';
-export type InterventionType = 'pest_control' | 'irrigation' | 'fertilizer' | 'disease_management' | 'harvest_advisory' | 'credit_support';
+// Auth Types
+export interface User {
+  id: string;
+  email: string;
+  fullName: string;
+  createdAt: string;
+}
+
+export interface AuthResponse {
+  success: boolean;
+  user: User;
+  token: string;
+  message?: string;
+}
+
+export interface AuthError {
+  success: false;
+  message: string;
+  code?: string;
+}
+
+// Domain Types
+export type AlertLevel = "critical" | "high" | "medium" | "low";
+export type CropType =
+  | "maize"
+  | "wheat"
+  | "rice"
+  | "sorghum"
+  | "cassava"
+  | "soybean";
+export type InterventionType =
+  | "pest_control"
+  | "irrigation"
+  | "fertilizer"
+  | "disease_management"
+  | "harvest_advisory"
+  | "credit_support";
 
 export interface Region {
   id: string;
@@ -24,7 +58,7 @@ export interface Alert {
   crop: CropType;
   issued_at: string;
   expires_at: string;
-  status: 'active' | 'acknowledged' | 'resolved';
+  status: "active" | "acknowledged" | "resolved";
   assigned_to?: string;
   risk_score: number;
 }
@@ -48,7 +82,13 @@ export interface CropHealth {
   pest_pressure: number; // 0-100
   disease_incidence: number; // 0-100
   yield_forecast_pct: number; // % of expected
-  stage: 'planting' | 'vegetative' | 'flowering' | 'grain_fill' | 'maturity' | 'harvest';
+  stage:
+    | "planting"
+    | "vegetative"
+    | "flowering"
+    | "grain_fill"
+    | "maturity"
+    | "harvest";
 }
 
 export interface ExtensionWorker {
@@ -68,7 +108,7 @@ export interface Intervention {
   worker_name: string;
   region_name: string;
   type: InterventionType;
-  status: 'pending' | 'in_progress' | 'completed';
+  status: "pending" | "in_progress" | "completed";
   scheduled_date: string;
   notes: string;
   outcome?: string;
