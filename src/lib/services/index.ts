@@ -14,8 +14,7 @@ let authRepository: AuthRepository | null = null;
 let authApiService: AuthApiService | null = null;
 
 export function initializeServices() {
-  const baseUrl =
-    process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api/v1";
+  const baseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api/v1";
 
   // Initialize storage first (can work on both client and server)
   storageRepo = new StorageRepository({ prefix: "agri_" });
