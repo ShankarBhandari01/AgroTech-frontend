@@ -2,32 +2,44 @@
 
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
 import { User } from '@/types';
-import { authService } from './auth-service';
-import { apiClient } from './api-client';
+import { getAuthRepository, getAuthApiService } from './services';
+import { ErrorHandler, ApiError } from './core/error-handler';
 
-interface AuthContextType {
+export interface AuthContextType {
   user: User | null;
   token: string | null;
   isLoading: boolean;
-  error: string | null;
+  error: ApiError | null;
   login: (email: string, password: string) => Promise<void>;
   register: (fullName: string, email: string, password: string) => Promise<void>;
-  logout: () => void;
+  logout: () => Promise<void>;
   clearError: () => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+const dummyContext: AuthContextType = {
+  user: null,
+  token: null,
+  isLoading: true,
+  error: null,
+  login: async () => {},
+  register: async () => {},
+  logout: async () => {},
+  clearError: () => {},
+};
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<ApiError | null>(null);
   const [isHydrated, setIsHydrated] = useState(false);
 
-  // Hydrate auth state from localStorage on mount
+  // Hydrate auth state from repository on mount
   useEffect(() => {
-    const { token: storedToken, user: storedUser } = authService.hydrateAuth();
+    const authRepo = getAuthRepository();
+    const { token: storedToken, user: storedUser } = authRepo.hydrate();
     setToken(storedToken);
     setUser(storedUser);
     setIsHydrated(true);
@@ -45,62 +57,75 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('auth:logout', handleLogout);
   }, []);
 
-  const login = useCallback(
-    async (email: string, password: string) => {
-      setIsLoading(true);
-      setError(null);
-      try {
-        const response = await apiClient.login(email, password);
-        authService.setToken(response.token);
-        authService.setUser(response.user);
-        setToken(response.token);
-        setUser(response.user);
-      } catch (err: any) {
-        const message = err?.message || 'Login failed';
-        setError(message);
-        throw new Error(message);
-      } finally {
-        setIsLoading(false);
-      }
-    },
-    []
-  );
-
-  const register = useCallback(
-    async (fullName: string, email: string, password: string) => {
-      setIsLoading(true);
-      setError(null);
-      try {
-        const response = await apiClient.register(fullName, email, password);
-        authService.setToken(response.token);
-        authService.setUser(response.user);
-        setToken(response.token);
-        setUser(response.user);
-      } catch (err: any) {
-        const message = err?.message || 'Registration failed';
-        setError(message);
-        throw new Error(message);
-      } finally {
-        setIsLoading(false);
-      }
-    },
-    []
-  );
-
-  const logout = useCallback(() => {
-    authService.logout();
-    setToken(null);
-    setUser(null);
+  const login = useCallback(async (email: string, password: string) => {
+    setIsLoading(true);
     setError(null);
+    try {
+      const authApi = getAuthApiService();
+      const authRepo = getAuthRepository();
+      const response = await authApi.login(email, password);
+      authRepo.setToken(response.token);
+      authRepo.setUser(response.user);
+      setToken(response.token);
+      setUser(response.user);
+    } catch (err: any) {
+      const apiError = err instanceof ApiError ? err : ErrorHandler.handle(err);
+      setError(apiError);
+      throw apiError;
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  const register = useCallback(async (fullName: string, email: string, password: string) => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const authApi = getAuthApiService();
+      const authRepo = getAuthRepository();
+      const response = await authApi.register(fullName, email, password);
+      authRepo.setToken(response.token);
+      authRepo.setUser(response.user);
+      setToken(response.token);
+      setUser(response.user);
+    } catch (err: any) {
+      const apiError = err instanceof ApiError ? err : ErrorHandler.handle(err);
+      setError(apiError);
+      throw apiError;
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  const logout = useCallback(async () => {
+    try {
+      const authApi = getAuthApiService();
+      const authRepo = getAuthRepository();
+      await authApi.logout();
+      authRepo.logout();
+      setToken(null);
+      setUser(null);
+      setError(null);
+    } catch (err) {
+      console.error('Logout error:', err);
+      // Still clear local state even if API call fails
+      const authRepo = getAuthRepository();
+      authRepo.logout();
+      setToken(null);
+      setUser(null);
+    }
   }, []);
 
   const clearError = useCallback(() => {
     setError(null);
   }, []);
 
-  // Don't render children until hydration is complete (SSR safety)
   if (!isHydrated) {
-    return <>{children}</>;
+    return (
+      <AuthContext.Provider value={dummyContext}>
+        {children}
+      </AuthContext.Provider>
+    );
   }
 
   return (
@@ -121,29 +146,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 }
 
-/**
- * Hook to access auth context
- * Must be used within AuthProvider
- * Returns null if context not available (for SSR)
- */
 export function useAuth() {
   const context = useContext(AuthContext);
   if (context === undefined) {
-    // Throw only in client context, silent in SSR
     if (typeof window !== 'undefined') {
       throw new Error('useAuth must be used within an AuthProvider');
     }
-    // During SSR, return a dummy context to prevent errors
-    return {
-      user: null,
-      token: null,
-      isLoading: false,
-      error: null,
-      login: async () => {},
-      register: async () => {},
-      logout: () => {},
-      clearError: () => {},
-    } as AuthContextType;
+    return dummyContext;
   }
   return context;
 }

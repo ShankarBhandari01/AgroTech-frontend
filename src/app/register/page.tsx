@@ -29,11 +29,11 @@ export default function RegisterPage() {
   });
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [submitError, setSubmitError] = useState("");
+  const [submitError, setSubmitError] = useState<string>("");
 
   useEffect(() => {
     if (authError) {
-      setSubmitError(authError);
+      setSubmitError(authError.message);
     }
   }, [authError]);
 

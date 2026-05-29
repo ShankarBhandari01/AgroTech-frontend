@@ -1,0 +1,50 @@
+/**
+ * HTTP Client Factory
+ * Implements Factory Pattern with dependency injection
+ * Single Responsibility - creating configured HTTP client instances
+ */
+
+import { HttpClient } from "./http-client";
+import { AuthInterceptor } from "./auth-interceptor";
+import { CacheInterceptor } from "./cache-interceptor";
+import { RetryInterceptor } from "./retry-interceptor";
+import { StorageRepository } from "./storage-repository";
+
+export interface HttpClientFactoryConfig {
+  baseUrl: string;
+  timeout?: number;
+  getToken?: () => string | null;
+  onUnauthorized?: () => void | Promise<void>;
+  enableCache?: boolean;
+  enableRetry?: boolean;
+  cacheConfig?: any;
+  retryConfig?: any;
+}
+
+export function createHttpClient(config: HttpClientFactoryConfig): HttpClient {
+  const client = new HttpClient(config.baseUrl, config.timeout);
+
+  // Apply auth interceptor if token provider is available
+  if (config.getToken) {
+    client.use(
+      new AuthInterceptor({
+        getToken: config.getToken,
+        onUnauthorized: config.onUnauthorized,
+      }),
+    );
+  }
+
+  // Apply cache interceptor if enabled
+  if (config.enableCache !== false) {
+    client.use(new CacheInterceptor(config.cacheConfig));
+  }
+
+  // Apply retry interceptor if enabled
+  if (config.enableRetry !== false) {
+    client.use(new RetryInterceptor(config.retryConfig));
+  }
+
+  return client;
+}
+
+export { StorageRepository };

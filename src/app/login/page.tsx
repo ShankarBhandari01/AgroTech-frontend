@@ -17,11 +17,11 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState({ email: "", password: "" });
-  const [submitError, setSubmitError] = useState("");
+  const [submitError, setSubmitError] = useState<string>("");
 
   useEffect(() => {
     if (authError) {
-      setSubmitError(authError);
+      setSubmitError(authError.message);
     }
   }, [authError]);
 

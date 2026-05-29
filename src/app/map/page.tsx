@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Header from '@/components/Header';
 import { regions, alerts, weatherData, cropHealth } from '@/lib/data';
-import { AlertLevel } from '@/types';
+import { Alert, AlertLevel } from '@/types';
 import { MapPin, Info } from 'lucide-react';
 
 const levelColors: Record<AlertLevel, string> = {
@@ -25,7 +25,7 @@ export default function MapPage() {
 
   const regionAlerts = regions.map(r => {
     const regionAlertList = alerts.filter(a => a.region_id === r.id);
-    const topAlert = regionAlertList.sort((a, b) => b.risk_score - a.risk_score)[0];
+    const topAlert: Alert | undefined = regionAlertList.sort((a, b) => b.risk_score - a.risk_score)[0];
     const weather = weatherData.find(w => w.region_id === r.id);
     const health = cropHealth.find(c => c.region_id === r.id);
     return { region: r, topAlert, weather, health, alertCount: regionAlertList.length };
