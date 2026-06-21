@@ -18,9 +18,15 @@ export class AuthRepository {
   setToken(token: string): void {
     this.storage.set(AUTH_TOKEN_KEY, token);
   }
+  setRefreshToken(refreshToken: string): void {
+    this.storage.set("refreshToken", refreshToken);
+  }
 
   getToken(): string | null {
     return this.storage.get<string>(AUTH_TOKEN_KEY);
+  }
+  getRefreshToken(): string | null {
+    return this.storage.get<string>("refreshToken");
   }
 
   clearToken(): void {

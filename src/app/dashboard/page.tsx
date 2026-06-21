@@ -13,6 +13,7 @@ import {
 const activeAlerts = alerts.filter(a => a.status === 'active' || a.status === 'acknowledged');
 const criticalAlerts = alerts.filter(a => a.level === 'critical');
 
+
 export default function DashboardPage() {
   return (
     <div className="min-h-screen bg-stone-50">
@@ -21,26 +22,26 @@ export default function DashboardPage() {
         subtitle="Agricultural Extension Intervention Needs — Season 2026A"
       />
 
-      <div className="p-6 space-y-6">
+      <div className="p-3 md:p-6 space-y-4 md:space-y-6">
         {/* Critical banner */}
         {criticalAlerts.length > 0 && (
-          <div className="bg-red-600 text-white rounded-xl p-4 flex items-center gap-4 shadow-lg">
+          <div className="bg-red-600 text-white rounded-lg md:rounded-xl p-3 md:p-4 flex flex-col md:flex-row md:items-center gap-3 md:gap-4 shadow-lg">
             <div className="w-10 h-10 bg-red-500 rounded-lg flex items-center justify-center flex-shrink-0">
               <AlertTriangle className="w-5 h-5 animate-pulse" />
             </div>
             <div className="flex-1">
               <div className="font-bold text-sm uppercase tracking-wide mb-0.5">⚠ Critical Alert Active</div>
-              <div className="text-red-100 text-sm">{criticalAlerts[0].title} — {criticalAlerts[0].region_name}</div>
+              <div className="text-red-100 text-xs md:text-sm truncate">{criticalAlerts[0].title} — {criticalAlerts[0].region_name}</div>
             </div>
-            <div className="text-right">
-              <div className="text-2xl font-bold">{criticalAlerts[0].affected_farmers.toLocaleString()}</div>
+            <div className="text-right flex-shrink-0">
+              <div className="text-xl md:text-2xl font-bold">{criticalAlerts[0].affected_farmers.toLocaleString()}</div>
               <div className="text-red-200 text-xs">farmers at risk</div>
             </div>
           </div>
         )}
 
         {/* Stats Grid */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 md:gap-4">
           <StatsCard
             title="Active Alerts"
             value={dashboardStats.total_alerts}
@@ -72,7 +73,7 @@ export default function DashboardPage() {
           />
         </div>
 
-        <div className="grid grid-cols-3 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-2 md:gap-4">
           <StatsCard
             title="Avg Response Time"
             value={`${dashboardStats.avg_response_time_hours}h`}
@@ -96,60 +97,64 @@ export default function DashboardPage() {
         </div>
 
         {/* Main 2-col layout */}
-        <div className="grid grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-6">
           {/* Alert Trend Chart */}
-          <div className="col-span-2 bg-white rounded-xl border border-stone-200 shadow-sm p-5">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="section-title">Alert Trend — 6 Weeks</h2>
-              <div className="flex gap-3 text-xs">
+          <div className="lg:col-span-2 bg-white rounded-lg md:rounded-xl border border-stone-200 shadow-sm p-3 md:p-5">
+            <div className="flex flex-col md:flex-row md:items-center md:justify-between mb-4 gap-2">
+              <h2 className="section-title text-base md:text-lg">Alert Trend — 6 Weeks</h2>
+              <div className="flex gap-3 text-xs flex-wrap">
                 <span className="flex items-center gap-1"><span className="w-3 h-1 bg-red-500 rounded inline-block" />Critical</span>
                 <span className="flex items-center gap-1"><span className="w-3 h-1 bg-orange-400 rounded inline-block" />High</span>
                 <span className="flex items-center gap-1"><span className="w-3 h-1 bg-yellow-400 rounded inline-block" />Medium</span>
                 <span className="flex items-center gap-1"><span className="w-3 h-1 bg-green-400 rounded inline-block" />Low</span>
               </div>
             </div>
-            <ResponsiveContainer width="100%" height={220}>
-              <AreaChart data={alertTrendData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f5f5f4" />
-                <XAxis dataKey="week" tick={{ fontSize: 11 }} />
-                <YAxis tick={{ fontSize: 11 }} />
-                <Tooltip />
-                <Area type="monotone" dataKey="critical" stackId="1" stroke="#dc2626" fill="#fecaca" />
-                <Area type="monotone" dataKey="high" stackId="1" stroke="#ea580c" fill="#fed7aa" />
-                <Area type="monotone" dataKey="medium" stackId="1" stroke="#ca8a04" fill="#fef08a" />
-                <Area type="monotone" dataKey="low" stackId="1" stroke="#16a34a" fill="#bbf7d0" />
-              </AreaChart>
-            </ResponsiveContainer>
+            <div className="w-full overflow-x-auto">
+              <ResponsiveContainer width="100%" height={220}>
+                <AreaChart data={alertTrendData}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#f5f5f4" />
+                  <XAxis dataKey="week" tick={{ fontSize: 11 }} />
+                  <YAxis tick={{ fontSize: 11 }} />
+                  <Tooltip />
+                  <Area type="monotone" dataKey="critical" stackId="1" stroke="#dc2626" fill="#fecaca" />
+                  <Area type="monotone" dataKey="high" stackId="1" stroke="#ea580c" fill="#fed7aa" />
+                  <Area type="monotone" dataKey="medium" stackId="1" stroke="#ca8a04" fill="#fef08a" />
+                  <Area type="monotone" dataKey="low" stackId="1" stroke="#16a34a" fill="#bbf7d0" />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
           </div>
 
           {/* Intervention Type Pie */}
-          <div className="bg-white rounded-xl border border-stone-200 shadow-sm p-5">
-            <h2 className="section-title mb-4">Interventions by Type</h2>
-            <ResponsiveContainer width="100%" height={200}>
-              <PieChart>
-                <Pie
-                  data={interventionTypeData}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={50}
-                  outerRadius={80}
-                  dataKey="value"
-                >
-                  {interventionTypeData.map((entry, index) => (
-                    <Cell key={index} fill={entry.color} />
-                  ))}
-                </Pie>
-                <Tooltip />
-              </PieChart>
-            </ResponsiveContainer>
+          <div className="bg-white rounded-lg md:rounded-xl border border-stone-200 shadow-sm p-3 md:p-5">
+            <h2 className="section-title mb-4 text-base md:text-lg">Interventions by Type</h2>
+            <div className="w-full overflow-x-auto">
+              <ResponsiveContainer width="100%" height={200}>
+                <PieChart>
+                  <Pie
+                    data={interventionTypeData}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={50}
+                    outerRadius={80}
+                    dataKey="value"
+                  >
+                    {interventionTypeData.map((entry, index) => (
+                      <Cell key={index} fill={entry.color} />
+                    ))}
+                  </Pie>
+                  <Tooltip />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
             <div className="space-y-1 mt-1">
               {interventionTypeData.map(item => (
                 <div key={item.name} className="flex items-center justify-between text-xs">
-                  <span className="flex items-center gap-1.5">
+                  <span className="flex items-center gap-1.5 truncate">
                     <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: item.color }} />
                     {item.name}
                   </span>
-                  <span className="font-mono text-stone-500">{item.value}%</span>
+                  <span className="font-mono text-stone-500 flex-shrink-0">{item.value}%</span>
                 </div>
               ))}
             </div>
@@ -157,13 +162,13 @@ export default function DashboardPage() {
         </div>
 
         {/* Alerts + Interventions */}
-        <div className="grid grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6">
           <div>
-            <div className="flex items-center justify-between mb-3">
-              <h2 className="section-title">Active Alerts</h2>
-              <a href="/alerts" className="text-sm text-forest-600 hover:text-forest-700 font-medium">View all →</a>
+            <div className="flex items-center justify-between mb-3 gap-2">
+              <h2 className="section-title text-base md:text-lg truncate">Active Alerts</h2>
+              <a href="/alerts" className="text-xs md:text-sm text-forest-600 hover:text-forest-700 font-medium flex-shrink-0">View all →</a>
             </div>
-            <div className="space-y-3">
+            <div className="space-y-2 md:space-y-3">
               {activeAlerts.slice(0, 3).map(alert => (
                 <AlertCard key={alert.id} alert={alert} compact />
               ))}
@@ -171,21 +176,21 @@ export default function DashboardPage() {
           </div>
 
           <div>
-            <div className="flex items-center justify-between mb-3">
-              <h2 className="section-title">Current Interventions</h2>
-              <a href="/reports" className="text-sm text-forest-600 hover:text-forest-700 font-medium">View all →</a>
+            <div className="flex items-center justify-between mb-3 gap-2">
+              <h2 className="section-title text-base md:text-lg truncate">Current Interventions</h2>
+              <a href="/reports" className="text-xs md:text-sm text-forest-600 hover:text-forest-700 font-medium flex-shrink-0">View all →</a>
             </div>
-            <div className="space-y-3">
+            <div className="space-y-2 md:space-y-3">
               {interventions.map(iv => (
-                <div key={iv.id} className="bg-white rounded-xl border border-stone-200 p-4">
-                  <div className="flex items-start gap-3">
+                <div key={iv.id} className="bg-white rounded-lg md:rounded-xl border border-stone-200 p-3 md:p-4">
+                  <div className="flex items-start gap-2 md:gap-3">
                     <div className={`w-2.5 h-2.5 rounded-full mt-1.5 flex-shrink-0 ${iv.status === 'completed' ? 'bg-green-500' : iv.status === 'in_progress' ? 'bg-blue-500' : 'bg-stone-400'}`} />
                     <div className="flex-1 min-w-0">
-                      <div className="font-semibold text-sm text-stone-800">{iv.worker_name}</div>
-                      <div className="text-xs text-stone-500">{iv.region_name} — {iv.type.replace(/_/g, ' ')}</div>
+                      <div className="font-semibold text-xs md:text-sm text-stone-800 truncate">{iv.worker_name}</div>
+                      <div className="text-xs text-stone-500 truncate">{iv.region_name} — {iv.type.replace(/_/g, ' ')}</div>
                       <div className="text-xs text-stone-400 mt-1 line-clamp-1">{iv.notes}</div>
                     </div>
-                    <span className={`text-xs px-2 py-1 rounded-full font-medium flex-shrink-0 ${
+                    <span className={`text-xs px-2 py-1 rounded-full font-medium flex-shrink-0 whitespace-nowrap ${
                       iv.status === 'completed' ? 'bg-green-100 text-green-700' :
                       iv.status === 'in_progress' ? 'bg-blue-100 text-blue-700' :
                       'bg-stone-100 text-stone-600'
@@ -201,22 +206,22 @@ export default function DashboardPage() {
 
         {/* Crop Health */}
         <div>
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="section-title">Crop Health by Region</h2>
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between mb-3 gap-2">
+            <h2 className="section-title text-base md:text-lg">Crop Health by Region</h2>
             <span className="text-xs text-stone-400">NDVI + Field Reports · Updated today</span>
           </div>
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4">
             {cropHealth.map(ch => {
               const region = regions.find(r => r.id === ch.region_id);
               const ndviColor = ch.ndvi_score > 0.65 ? 'text-green-600' : ch.ndvi_score > 0.45 ? 'text-yellow-600' : 'text-red-600';
               return (
-                <div key={ch.region_id} className="bg-white rounded-xl border border-stone-200 p-4">
-                  <div className="flex items-start justify-between mb-3">
-                    <div>
-                      <div className="font-semibold text-sm text-stone-800">{region?.name}</div>
-                      <div className="text-xs text-stone-400 capitalize">{ch.crop} · {ch.stage.replace(/_/g, ' ')}</div>
+                <div key={ch.region_id} className="bg-white rounded-lg md:rounded-xl border border-stone-200 p-3 md:p-4">
+                  <div className="flex items-start justify-between mb-3 gap-2">
+                    <div className="min-w-0">
+                      <div className="font-semibold text-sm text-stone-800 truncate">{region?.name}</div>
+                      <div className="text-xs text-stone-400 capitalize truncate">{ch.crop} · {ch.stage.replace(/_/g, ' ')}</div>
                     </div>
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-1 flex-shrink-0">
                       <Leaf className={`w-4 h-4 ${ndviColor}`} />
                       <span className={`text-sm font-bold font-mono ${ndviColor}`}>{ch.ndvi_score.toFixed(2)}</span>
                     </div>
@@ -256,11 +261,11 @@ export default function DashboardPage() {
 
         {/* Weather Grid */}
         <div>
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="section-title">Weather Conditions — Today</h2>
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between mb-3 gap-2">
+            <h2 className="section-title text-base md:text-lg">Weather Conditions — Today</h2>
             <span className="text-xs text-stone-400">All 6 monitoring regions</span>
           </div>
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4">
             {weatherData.map(wd => (
               <WeatherWidget key={wd.region_id} data={wd} />
             ))}

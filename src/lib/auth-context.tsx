@@ -1,7 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
-import { User } from '@/types';
+import { RegisterUserType, User } from '@/types';
 import { getAuthRepository, getAuthApiService } from './services';
 import { ErrorHandler, ApiError } from './core/error-handler';
 
@@ -11,7 +11,7 @@ export interface AuthContextType {
   isLoading: boolean;
   error: ApiError | null;
   login: (email: string, password: string) => Promise<void>;
-  register: (fullName: string, email: string, password: string) => Promise<void>;
+  register: (data: RegisterUserType) => Promise<void>;
   logout: () => Promise<void>;
   clearError: () => void;
 }
@@ -23,15 +23,16 @@ const dummyContext: AuthContextType = {
   token: null,
   isLoading: true,
   error: null,
-  login: async () => {},
-  register: async () => {},
-  logout: async () => {},
-  clearError: () => {},
+  login: async () => { },
+  register: async () => { },
+  logout: async () => { },
+  clearError: () => { },
 };
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(null);
+  const [refreshToken, setRefreshToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const [isHydrated, setIsHydrated] = useState(false);
@@ -63,11 +64,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const authApi = getAuthApiService();
       const authRepo = getAuthRepository();
+
       const response = await authApi.login(email, password);
-      authRepo.setToken(response.token);
+
+      console.log('Login response:', response);
+
+      // Save tokens and user to repository and local state
+      authRepo.setToken(response.tokens.accessToken);
+      authRepo.setRefreshToken(response.tokens.refreshToken);
       authRepo.setUser(response.user);
-      setToken(response.token);
+
+      setToken(response.tokens.accessToken);
+      setRefreshToken(response.tokens.refreshToken);
       setUser(response.user);
+
     } catch (err: any) {
       const apiError = err instanceof ApiError ? err : ErrorHandler.handle(err);
       setError(apiError);
@@ -77,18 +87,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const register = useCallback(async (fullName: string, email: string, password: string) => {
+  const register = useCallback(async (register: RegisterUserType) => {
     setIsLoading(true);
     setError(null);
     try {
       const authApi = getAuthApiService();
       const authRepo = getAuthRepository();
-      const response = await authApi.register(fullName, email, password);
-      authRepo.setToken(response.token);
-      authRepo.setUser(response.user);
-      setToken(response.token);
-      setUser(response.user);
+      const response = await authApi.register(register);
     } catch (err: any) {
+
+      console.log('Registration error:', err);
+
       const apiError = err instanceof ApiError ? err : ErrorHandler.handle(err);
       setError(apiError);
       throw apiError;

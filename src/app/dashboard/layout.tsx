@@ -1,21 +1,16 @@
-import type { Metadata } from 'next';
-import '../globals.css';
 import Sidebar from '@/components/Sidebar';
 
-export const metadata: Metadata = {
-  title: 'FarmerXential — Agricultural Early Warning System',
-  description: 'Early Warning System for Agricultural Extension Intervention Needs',
-};
-
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default function DashboardLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
-    <html lang="en">
-      <body className="flex h-screen overflow-hidden bg-stone-50">
-        <Sidebar />
-        <main className="flex-1 overflow-y-auto">
-          {children}
-        </main>
-      </body>
-    </html>
+    <div className="flex h-screen overflow-hidden bg-stone-50">
+      <Sidebar />
+      <main className="flex-1 overflow-y-auto md:ml-0">
+        {children}
+      </main>
+    </div>
   );
 }

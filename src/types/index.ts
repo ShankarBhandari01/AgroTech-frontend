@@ -2,15 +2,16 @@
 export interface User {
   id: string;
   email: string;
-  fullName: string;
-  createdAt: string;
+  role: string;
 }
-
+export type Token = {
+  accessToken: string;
+  refreshToken: string;
+};
 export interface AuthResponse {
-  success: boolean;
-  user: User;
-  token: string;
+  tokens: Token;
   message?: string;
+  user: User;
 }
 
 export interface AuthError {
@@ -28,6 +29,7 @@ export type CropType =
   | "sorghum"
   | "cassava"
   | "soybean";
+
 export type InterventionType =
   | "pest_control"
   | "irrigation"
@@ -122,4 +124,17 @@ export interface DashboardStats {
   hectares_at_risk: number;
   alerts_resolved_this_week: number;
   avg_response_time_hours: number;
+}
+
+export interface RegisterUserType extends LoginType {
+  firstName: string;
+  lastName: string;
+  phone: string;
+  address: string;
+  roleId: string;
+}
+
+export interface LoginType {
+  email: string;
+  password: string;
 }

@@ -1,43 +1,29 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { getAuthApiService } from "@/lib/services";
-import { useAuthStore } from "@/lib/auth/auth.store";
+/**
+ * useAuth Hook
+ * Composite hook combining auth queries and mutations
+ * Provides a clean interface for auth operations
+ */
+
+import {
+  useCurrentUser,
+  useLoginMutation,
+  useRegisterMutation,
+  useLogoutMutation,
+} from "@/lib/queries";
 
 export function useAuth() {
-  const setUser = useAuthStore((s) => s.setUser);
-  const authApi = getAuthApiService();
-
-  const me = useQuery({
-    queryKey: ["me"],
-    queryFn: () => authApi.getCurrentUser(),
-    retry: false,
-  });
-
-  const login = useMutation({
-    mutationFn: ({ email, password }: { email: string; password: string }) =>
-      authApi.login(email, password),
-    onSuccess: (data) => {
-      setUser(data.user);
-    },
-  });
-
-  const register = useMutation({
-    mutationFn: ({ fullName, email, password }: any) =>
-      authApi.register(fullName, email, password),
-    onSuccess: (data) => {
-      setUser(data.user);
-    },
-  });
-
-  const logout = async () => {
-    await authApi.logout();
-    setUser(null);
-  };
+  const { data: user, isLoading, error: meError, refetch } = useCurrentUser();
+  const login = useLoginMutation();
+  const register = useRegisterMutation();
+  const logout = useLogoutMutation();
 
   return {
-    user: me.data || null,
-    isLoading: me.isLoading,
+    user: user || null,
+    isLoading,
+    error: meError,
     login,
     register,
     logout,
+    refetch,
   };
 }

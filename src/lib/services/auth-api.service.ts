@@ -6,7 +6,7 @@
 
 import { HttpClient } from "../core/http-client";
 import { ErrorHandler, ApiError } from "../core/error-handler";
-import { AuthResponse } from "@/types";
+import { AuthResponse, RegisterUserType } from "@/types";
 
 export class AuthApiService {
   constructor(private httpClient: HttpClient) {}
@@ -23,19 +23,11 @@ export class AuthApiService {
     }
   }
 
-  async register(
-    fullName: string,
-    email: string,
-    password: string,
-  ): Promise<AuthResponse> {
+  async register(register: RegisterUserType): Promise<AuthResponse> {
     try {
       const response = await this.httpClient.post<AuthResponse>(
-        "/auth/register-tenant",
-        {
-          fullName,
-          email,
-          password,
-        },
+        "/auth/register-tenant-user",
+        register,
       );
       return response.data;
     } catch (error) {

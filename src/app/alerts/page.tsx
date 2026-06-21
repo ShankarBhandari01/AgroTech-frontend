@@ -28,12 +28,12 @@ export default function AlertsPage() {
     <div className="min-h-screen bg-stone-50">
       <Header title="Alert Management" subtitle={`${filtered.length} alerts · Season 2026A`} />
 
-      <div className="p-6">
+      <div className="p-3 md:p-6">
         {/* Filters */}
-        <div className="bg-white border border-stone-200 rounded-xl p-4 mb-6 flex items-center gap-4 flex-wrap">
+        <div className="bg-white border border-stone-200 rounded-lg md:rounded-xl p-3 md:p-4 mb-4 md:mb-6 flex flex-col gap-3 md:gap-4">
           <div className="flex items-center gap-2 text-stone-500">
-            <Filter className="w-4 h-4" />
-            <span className="text-sm font-medium">Filters:</span>
+            <Filter className="w-4 h-4 flex-shrink-0" />
+            <span className="text-xs md:text-sm font-medium">Filters:</span>
           </div>
 
           <div className="flex gap-2 flex-wrap">
@@ -41,25 +41,25 @@ export default function AlertsPage() {
               <button
                 key={level}
                 onClick={() => setFilterLevel(level as any)}
-                className={`px-3 py-1 rounded-full text-xs font-semibold border transition-colors ${
+                className={`px-3 py-1 rounded-full text-xs font-semibold border transition-colors whitespace-nowrap ${
                   filterLevel === level
                     ? 'bg-forest-700 text-white border-forest-700'
                     : 'bg-stone-50 text-stone-600 border-stone-200 hover:border-stone-300'
                 }`}
               >
-                {level === 'all' ? 'All Levels' : level.toUpperCase()}
+                {level === 'all' ? 'All' : level.toUpperCase()}
               </button>
             ))}
           </div>
 
-          <div className="h-4 w-px bg-stone-200" />
+          <div className="h-4 w-px bg-stone-200 hidden md:block" />
 
-          <div className="flex gap-2">
-            {[['all', 'All Status'], ['active', 'Active'], ['acknowledged', 'Acknowledged'], ['resolved', 'Resolved']].map(([val, label]) => (
+          <div className="flex gap-2 flex-wrap">
+            {[['all', 'All'], ['active', 'Active'], ['acknowledged', 'Ack.'], ['resolved', 'Resolved']].map(([val, label]) => (
               <button
                 key={val}
                 onClick={() => setFilterStatus(val)}
-                className={`px-3 py-1 rounded-full text-xs font-medium border transition-colors ${
+                className={`px-3 py-1 rounded-full text-xs font-medium border transition-colors whitespace-nowrap ${
                   filterStatus === val
                     ? 'bg-stone-700 text-white border-stone-700'
                     : 'bg-stone-50 text-stone-600 border-stone-200 hover:border-stone-300'
@@ -70,22 +70,22 @@ export default function AlertsPage() {
             ))}
           </div>
 
-          <div className="ml-auto flex items-center gap-2">
-            <SortAsc className="w-4 h-4 text-stone-400" />
+          <div className="md:ml-auto flex items-center gap-2">
+            <SortAsc className="w-4 h-4 text-stone-400 hidden md:block" />
             <select
               value={sortBy}
               onChange={e => setSortBy(e.target.value as any)}
-              className="text-sm bg-stone-50 border border-stone-200 rounded-lg px-2 py-1 focus:outline-none focus:ring-2 focus:ring-forest-400"
+              className="text-xs md:text-sm bg-stone-50 border border-stone-200 rounded-lg px-2 py-1 focus:outline-none focus:ring-2 focus:ring-forest-400"
             >
-              <option value="risk">Sort by Risk Score</option>
-              <option value="date">Sort by Date</option>
-              <option value="farmers">Sort by Farmers Affected</option>
+              <option value="risk">Risk</option>
+              <option value="date">Date</option>
+              <option value="farmers">Farmers</option>
             </select>
           </div>
         </div>
 
         {/* Summary row */}
-        <div className="grid grid-cols-4 gap-3 mb-6">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-3 mb-4 md:mb-6">
           {allLevels.map(level => {
             const count = alerts.filter(a => a.level === level).length;
             const colors: Record<AlertLevel, string> = {
@@ -98,10 +98,10 @@ export default function AlertsPage() {
               <button
                 key={level}
                 onClick={() => setFilterLevel(filterLevel === level ? 'all' : level)}
-                className={`rounded-xl border p-3 text-left transition-all hover:shadow-sm ${colors[level]} ${filterLevel === level ? 'ring-2 ring-offset-1' : ''}`}
+                className={`rounded-lg md:rounded-xl border p-2 md:p-3 text-left transition-all hover:shadow-sm ${colors[level]} ${filterLevel === level ? 'ring-2 ring-offset-1' : ''}`}
               >
-                <div className="text-2xl font-bold">{count}</div>
-                <div className="text-xs font-semibold uppercase tracking-wide opacity-80">{level}</div>
+                <div className="text-xl md:text-2xl font-bold">{count}</div>
+                <div className="text-xs font-semibold uppercase tracking-wide opacity-80 truncate">{level}</div>
               </button>
             );
           })}
@@ -109,11 +109,11 @@ export default function AlertsPage() {
 
         {/* Alert list */}
         {filtered.length === 0 ? (
-          <div className="bg-white rounded-xl border border-stone-200 p-12 text-center text-stone-400">
+          <div className="bg-white rounded-lg md:rounded-xl border border-stone-200 p-6 md:p-12 text-center text-stone-400">
             No alerts match your current filters.
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-2 md:space-y-3">
             {filtered.map(alert => (
               <AlertCard key={alert.id} alert={alert} />
             ))}

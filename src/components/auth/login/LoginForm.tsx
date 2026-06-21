@@ -1,0 +1,200 @@
+'use client';
+import React from 'react';
+import { Formik, Form, } from 'formik';
+import Link from 'next/link';
+import { Leaf, Loader2 } from 'lucide-react';
+import { LoginFormValues, loginSchema } from "@/validation/login.schema";
+import { useRouter } from 'next/navigation';
+import { useAuth } from '@/lib/auth-context';
+import FormInput from '../register/FormInput';
+import PasswordInput from '../register/PasswordInput';
+const initialValues: LoginFormValues = {
+  email: '',
+  password: '',
+}
+
+const LoginForm: React.FC = () => {
+  const router = useRouter()
+  const { login, isLoading, error: authError } = useAuth();
+
+  const handleSumbit = async (
+    values: LoginFormValues, {
+      setSubmitting,
+      setStatus,
+    }: {
+      setSubmitting: (value: boolean) => void;
+      setStatus: (status?: string) => void;
+    }
+  ) => {
+    try {
+      setStatus(undefined);
+      await login(
+        values.email,
+        values.password,
+      );
+      setStatus("Welcome back! Redirecting...");
+      router.push('/dashboard')
+    } catch (error: any) {
+      setStatus(error?.message ?? 'Unable to Login. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-green-50 via-stone-50 to-stone-100 px-4 sm:px-6 lg:px-8 flex items-center justify-center py-12 overflow-y-auto">
+      <div className="mx-auto w-full max-w-2xl space-y-6">
+        {/* Header */}
+        <div className="text-center space-y-4">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2 text-stone-600 hover:text-stone-900 transition mb-6"
+          >
+            <span className="text-sm font-medium">← Back to Home</span>
+          </Link>
+
+          <div className="flex justify-center mb-4">
+            <div className="w-16 h-16 bg-gradient-to-br from-green-500 to-emerald-600 rounded-2xl flex items-center justify-center shadow-lg shadow-green-200/50 ring-4 ring-green-100">
+              <Leaf className="w-8 h-8 text-white" />
+            </div>
+          </div>
+
+          <h1 className="text-4xl font-bold text-stone-900 mb-3">
+            Welcome Back
+          </h1>
+          <p className="text-lg text-stone-600">
+            Sign in to FarmerXential to continue
+          </p>
+        </div>
+
+        {/* Form Card */}
+        <div className="relative bg-white/80 backdrop-blur-xl rounded-3xl shadow-2xl border border-stone-200/60 overflow-hidden transition hover:-translate-y-1 hover:shadow-3xl p-6 sm:p-8 lg:p-10">
+          <Formik
+            initialValues={initialValues}
+            validationSchema={loginSchema}
+            onSubmit={handleSumbit}
+          >
+            {({
+              values,
+              errors,
+              touched,
+              handleChange,
+              handleBlur,
+              setFieldValue,
+              isSubmitting,
+              status,
+            }) => (
+              <Form className="space-y-0">
+                {/* Error Alert */}
+                {(status || authError) && (
+                  <div className="border-b border-red-200 bg-red-50 px-8 py-4">
+                    <p className="text-sm text-red-700 font-medium">
+                      {status || authError?.message || "Something went wrong. Please try again."}
+                    </p>
+                  </div>
+                )}
+
+                <div className="space-y-6">
+
+                  <div className="space-y-6">
+                    <FormInput
+                      label="Email address"
+                      name="email"
+                      type="email"
+                      placeholder="you@example.com"
+                      value={values.email}
+                      onChange={handleChange}
+                      onBlur={handleBlur}
+                      error={errors.email}
+                      touched={touched.email}
+                      required
+                      autoComplete="email"
+                    />
+
+                    <PasswordInput
+                      label="Password"
+                      name="password"
+                      placeholder="Enter your password"
+                      value={values.password}
+                      onChange={handleChange}
+                      onBlur={handleBlur}
+                      error={errors.password}
+                      touched={touched.password}
+                      required
+                      autoComplete="current-password"
+                    />
+                  </div>
+
+                  {/* Remember + Forgot */}
+                  <div className="flex items-center justify-between text-sm pt-1">
+                    <label className="flex items-center gap-2 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        className="w-4 h-4 rounded border-stone-300 text-green-600 focus:ring-green-500"
+                      />
+                      <span className="text-stone-600">Keep me signed in</span>
+                    </label>
+
+                    <Link
+                      href="/forgot-password"
+                      className="text-green-600 hover:text-green-700 font-medium transition"
+                    >
+                      Forgot password?
+                    </Link>
+                  </div>
+
+                  {/* Submit Button */}
+                  <button
+                    type="submit"
+                    aria-busy={isSubmitting || isLoading}
+                    disabled={isSubmitting || isLoading}
+                    className={`w-full py-3 px-4 rounded-lg font-semibold text-white transition-all duration-200 flex items-center justify-center gap-2
+      ${isSubmitting || isLoading
+                        ? 'bg-green-600 opacity-70 cursor-not-allowed'
+                        : 'bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 active:scale-[0.98]'
+                      }
+    `}
+                  >
+                    {isSubmitting || isLoading ? (
+                      <>
+                        <Loader2 className="w-5 h-5 animate-spin" />
+                        <span className="opacity-90">Just a moment...</span>
+                      </>
+                    ) : (
+                        <span>Sign In</span>
+                    )}
+                  </button>
+
+                  {/* Small helper text */}
+                  <p className="text-xs text-stone-500 text-center">
+                    We’ll keep your session secure and private.
+                  </p>
+                </div>
+
+                {/* Footer */}
+                <div className="text-center pt-4">
+                  <p className="text-stone-600">
+                    Don't have an account?{" "}
+                    <Link
+                      href="/register"
+                      className="text-green-600 hover:text-green-700 font-semibold transition"
+                    >
+                      Create one
+                    </Link>
+                  </p>
+                </div>
+              </Form>
+            )}
+          </Formik>
+        </div>
+
+        {/* Terms Note */}
+        <div className="mt-8 pt-8 border-t border-stone-200">
+          <p className="text-xs text-stone-500 text-center">
+            By signing in, you agree to our Terms of Service and Privacy Policy
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+};
+export default LoginForm;
