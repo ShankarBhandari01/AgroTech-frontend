@@ -1,8 +1,47 @@
 'use client';
 
-import { AuthProvider } from '@/lib/auth-context';
-import { ReactNode } from 'react';
+import { ReactNode, useState } from 'react';
+import {
+  QueryClient,
+  QueryClientProvider,
+  QueryCache,
+} from '@tanstack/react-query';
+
+import { useNotificationStore } from '@/lib/notifications/notification.store';
+import AuthGuard from '@/components/auth/AuthGuard';
 
 export function Providers({ children }: { children: ReactNode }) {
-  return <AuthProvider>{children}</AuthProvider>;
+  const [queryClient] = useState(() =>
+    new QueryClient({
+      queryCache: new QueryCache({
+        onError: (error: any) => {
+          const message =
+            error?.status === 401
+              ? "Session expired. Please login again."
+              : error?.status === 403
+                ? "You don't have permission."
+                : error?.message || "Unexpected error";
+
+          useNotificationStore.getState().add({
+            type: 'error',
+            message,
+          });
+        },
+      }),
+
+      defaultOptions: {
+        queries: {
+          retry: 2,
+          staleTime: 5 * 60 * 1000,
+          refetchOnWindowFocus: false,
+        },
+      },
+    })
+  );
+
+  return (
+    <QueryClientProvider client={queryClient}>
+      <AuthGuard>{children}</AuthGuard>
+    </QueryClientProvider>
+  );
 }

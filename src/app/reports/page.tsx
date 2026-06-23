@@ -1,7 +1,7 @@
 'use client';
 
 import Header from '@/components/Header';
-import { interventions, alerts, regions, extensionWorkers, alertTrendData } from '@/lib/data';
+import { interventions, alerts, regions, extensionWorkers } from '@/lib/data';
 import { interventionLabel, interventionIcon, formatDate } from '@/lib/utils';
 import { Download, FileText, Users, TrendingUp, CheckCircle } from 'lucide-react';
 import {

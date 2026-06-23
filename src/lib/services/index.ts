@@ -7,23 +7,25 @@
 import { createHttpClient, StorageRepository } from "../core/index";
 import { AuthRepository } from "../repositories/auth-repository";
 import { AuthApiService } from "./auth-api.service";
+import { DashboardApiService } from "./dashboard-api.service";
 
 let httpClient: ReturnType<typeof createHttpClient> | null = null;
 let storageRepo: StorageRepository | null = null;
 let authRepository: AuthRepository | null = null;
 let authApiService: AuthApiService | null = null;
+let dashboardApiService: DashboardApiService | null = null;
 
 export function initializeServices() {
   const baseUrl =
     process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api/v1";
 
-  // Initialize storage first (can work on both client and server)
+  // Initialise storage first
   storageRepo = new StorageRepository({ prefix: "agri_" });
 
-  // Initialize auth repository
+  // Initialise auth repository
   authRepository = new AuthRepository(storageRepo);
 
-  // Initialize HTTP client with auth and error handling
+  // Initialise HTTP client with auth and error handling
   httpClient = createHttpClient({
     baseUrl,
     timeout: 30000,
@@ -48,8 +50,11 @@ export function initializeServices() {
     },
   });
 
-  // Initialize API services
+  // Initialise API services
   authApiService = new AuthApiService(httpClient);
+
+  // Initialise DashboardService
+  dashboardApiService = new DashboardApiService(httpClient);
 }
 
 export function getHttpClient() {
@@ -72,6 +77,10 @@ export function getAuthApiService() {
   return authApiService!;
 }
 
+export function getDashboardApiService() {
+  if (!dashboardApiService) initializeServices();
+  return dashboardApiService!;
+}
 // Initialize on import
 if (typeof window !== "undefined") {
   initializeServices();

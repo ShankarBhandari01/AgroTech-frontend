@@ -138,3 +138,19 @@ export interface LoginType {
   email: string;
   password: string;
 }
+
+export interface DashboardStatsReports {
+  dashboardStats: DashboardStats;
+  interventionTypeData: InterventionType;
+  alertTrendData: object;
+}
+
+export type NotificationType = "success" | "error" | "warning" | "info";
+
+export interface Notification {
+  id: string;
+  type: NotificationType;
+  title?: string;
+  message: string;
+  duration?: number;
+}

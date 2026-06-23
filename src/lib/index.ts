@@ -44,6 +44,7 @@ export { AuthRepository } from "./repositories/auth-repository";
 
 // Service exports
 export { AuthApiService } from "./services/auth-api.service";
+export { DashboardApiService } from "./services/dashboard-api.service";
 export {
   initializeServices,
   getHttpClient,
@@ -56,12 +57,12 @@ export {
 export { AuthProvider, useAuth, type AuthContextType } from "./auth-context";
 
 // Validation and utilities
+export { loginSchema, type LoginFormValues } from "../validation/login.schema";
 export {
-  loginSchema,
-  registerSchema,
-  type LoginInput,
-  type RegisterInput,
-} from "./validation-schemas";
+  registrationSchema,
+  type RegistrationFormValues,
+} from "../validation/register.schema";
+
 export {
   cn,
   alertLevelColor,

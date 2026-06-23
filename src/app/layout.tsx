@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import { Providers } from './providers';
+import NotificationContainer from '../components/notification/NotificationContainer';
+
 
 export const metadata: Metadata = {
   title: 'FarmerXential — Agricultural Early Warning System',
@@ -15,6 +17,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Providers>
           <main className="flex-1 overflow-y-auto">
             {children}
+            <NotificationContainer />
           </main>
         </Providers>
       </body>

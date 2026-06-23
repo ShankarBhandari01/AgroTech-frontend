@@ -8,34 +8,35 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
 import FormInput from '../register/FormInput';
 import PasswordInput from '../register/PasswordInput';
+import { useLoginMutation } from '../../../lib/queries/login/auth';
+import { error } from 'next/dist/build/output/log';
+import { useNotify } from '../../../lib/notifications/useNotify';
+
+
 const initialValues: LoginFormValues = {
   email: '',
   password: '',
 }
 
 const LoginForm: React.FC = () => {
+  const loginMutation = useLoginMutation();
   const router = useRouter()
-  const { login, isLoading, error: authError } = useAuth();
+  const notify = useNotify();
 
   const handleSumbit = async (
-    values: LoginFormValues, {
-      setSubmitting,
-      setStatus,
-    }: {
-      setSubmitting: (value: boolean) => void;
-      setStatus: (status?: string) => void;
-    }
+    values: LoginFormValues, { setSubmitting, }: any
   ) => {
     try {
-      setStatus(undefined);
-      await login(
-        values.email,
-        values.password,
-      );
-      setStatus("Welcome back! Redirecting...");
+      setSubmitting(true)
+      await loginMutation.mutateAsync({
+        email: values.email,
+        password: values.password,
+      });
+
+      notify.success("Welcome back!");
       router.push('/dashboard')
     } catch (error: any) {
-      setStatus(error?.message ?? 'Unable to Login. Please try again.');
+      notify.error(error?.message || "Login failed. Please try again.");
     } finally {
       setSubmitting(false);
     }
@@ -85,10 +86,10 @@ const LoginForm: React.FC = () => {
             }) => (
               <Form className="space-y-0">
                 {/* Error Alert */}
-                {(status || authError) && (
+                {(loginMutation.error) && (
                   <div className="border-b border-red-200 bg-red-50 px-8 py-4">
                     <p className="text-sm text-red-700 font-medium">
-                      {status || authError?.message || "Something went wrong. Please try again."}
+                      {loginMutation.error?.message || "Something went wrong. Please try again."}
                     </p>
                   </div>
                 )}
@@ -145,22 +146,22 @@ const LoginForm: React.FC = () => {
                   {/* Submit Button */}
                   <button
                     type="submit"
-                    aria-busy={isSubmitting || isLoading}
-                    disabled={isSubmitting || isLoading}
+                    aria-busy={loginMutation.isPending}
+                    disabled={loginMutation.isPending}
                     className={`w-full py-3 px-4 rounded-lg font-semibold text-white transition-all duration-200 flex items-center justify-center gap-2
-      ${isSubmitting || isLoading
+      ${loginMutation.isPending
                         ? 'bg-green-600 opacity-70 cursor-not-allowed'
                         : 'bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 active:scale-[0.98]'
                       }
     `}
                   >
-                    {isSubmitting || isLoading ? (
+                    {loginMutation.isPending ? (
                       <>
                         <Loader2 className="w-5 h-5 animate-spin" />
                         <span className="opacity-90">Just a moment...</span>
                       </>
                     ) : (
-                        <span>Sign In</span>
+                      <span>Sign In</span>
                     )}
                   </button>
 

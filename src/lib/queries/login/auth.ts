@@ -5,52 +5,51 @@
  */
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { getAuthApiService } from "@/lib/services";
-import { useAuthStore } from "@/lib/auth/auth.store";
-import { AuthResponse, RegisterUserType } from "@/types";
-import { QueryConfig, MutationConfig } from "./types";
+import { getAuthApiService, getAuthRepository } from "@/lib/services";
+import { AuthResponse, LoginType, RegisterUserType } from "@/types";
+import { QueryConfig, MutationConfig } from "../types";
+import { queryKeys } from "../query-keys";
 
-// Query Keys Factory
-export const authQueryKeys = {
-  all: ["auth"] as const,
-  me: () => [...authQueryKeys.all, "me"] as const,
-};
 
 // ============= QUERIES =============
 
 export function useCurrentUser(config?: QueryConfig) {
+  const token = getAuthRepository().getToken();
+
   return useQuery({
-    queryKey: authQueryKeys.me(),
+    queryKey: queryKeys.auth.me(),
+
     queryFn: async () => {
       const authApi = getAuthApiService();
       return authApi.getCurrentUser();
     },
+
+    enabled: !!token,
+
     retry: false,
+    staleTime: 1000 * 60 * 10,
+
     ...config,
   });
 }
 
 // ============= MUTATIONS =============
 
-interface LoginVariables {
-  email: string;
-  password: string;
-}
-
 export function useLoginMutation(
-  config?: MutationConfig<AuthResponse, Error, LoginVariables>,
+  config?: MutationConfig<AuthResponse, Error, LoginType>,
 ) {
-  const setUser = useAuthStore((s) => s.setUser);
   const queryClient = useQueryClient();
-
   return useMutation({
-    mutationFn: async ({ email, password }: LoginVariables) => {
+    mutationFn: async ({ email, password }: LoginType) => {
       const authApi = getAuthApiService();
       return authApi.login(email, password);
     },
     onSuccess: (data) => {
-      setUser(data.user);
-      queryClient.setQueryData(authQueryKeys.me(), data.user);
+      getAuthRepository().setTokens(
+        data.tokens.accessToken,
+        data.tokens.refreshToken,
+      );
+      queryClient.setQueryData(queryKeys.auth.me(), data.user);
     },
     ...config,
   });
@@ -59,7 +58,6 @@ export function useLoginMutation(
 export function useRegisterMutation(
   config?: MutationConfig<AuthResponse, Error, RegisterUserType>,
 ) {
-  const setUser = useAuthStore((s) => s.setUser);
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -84,15 +82,13 @@ export function useRegisterMutation(
       });
     },
     onSuccess: (data) => {
-      setUser(data.user);
-      queryClient.setQueryData(authQueryKeys.me(), data.user);
+      // queryClient.setQueryData(queryKeys.auth.me(), data.user);
     },
     ...config,
   });
 }
 
 export function useLogoutMutation(config?: MutationConfig<void, Error, void>) {
-  const setUser = useAuthStore((s) => s.setUser);
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -100,11 +96,13 @@ export function useLogoutMutation(config?: MutationConfig<void, Error, void>) {
       const authApi = getAuthApiService();
       await authApi.logout();
     },
+
     onSuccess: () => {
-      setUser(null);
-      queryClient.setQueryData(authQueryKeys.me(), null);
-      queryClient.invalidateQueries({ queryKey: authQueryKeys.all });
+      getAuthRepository().clearTokens();
+      queryClient.removeQueries({ queryKey: queryKeys.auth.all });
+      queryClient.removeQueries({ queryKey: queryKeys.auth.me() });
     },
+
     ...config,
   });
 }

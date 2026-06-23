@@ -33,7 +33,7 @@ export default function MapPage() {
 
   const selectedData = selected ? regionAlerts.find(d => d.region.id === selected) : null;
 
-  // Simplified SVG map of East Africa (Kenya-centric schematic)
+  // Simplified SVG map of East Africa 
   const mapPositions: Record<string, { x: number; y: number }> = {
     r5: { x: 310, y: 80 },   // Northern
     r2: { x: 155, y: 195 },  // Western
@@ -165,11 +165,10 @@ export default function MapPage() {
               {selectedData.topAlert && (
                 <div className="mb-4">
                   <div className="text-xs font-semibold text-stone-500 uppercase tracking-wide mb-2">Top Alert</div>
-                  <div className={`rounded-lg p-3 border-l-4 ${
-                    selectedData.topAlert.level === 'critical' ? 'bg-red-50 border-red-500' :
-                    selectedData.topAlert.level === 'high' ? 'bg-orange-50 border-orange-500' :
-                    'bg-yellow-50 border-yellow-500'
-                  }`}>
+                  <div className={`rounded-lg p-3 border-l-4 ${selectedData.topAlert.level === 'critical' ? 'bg-red-50 border-red-500' :
+                      selectedData.topAlert.level === 'high' ? 'bg-orange-50 border-orange-500' :
+                        'bg-yellow-50 border-yellow-500'
+                    }`}>
                     <div className="font-semibold text-sm text-stone-800 mb-1">{selectedData.topAlert.title}</div>
                     <div className="text-xs text-stone-500">{selectedData.topAlert.affected_farmers} farmers · {selectedData.topAlert.affected_hectares} ha</div>
                     <div className="mt-2 text-2xl font-bold font-mono text-stone-700">Risk: {selectedData.topAlert.risk_score}</div>
@@ -235,17 +234,15 @@ export default function MapPage() {
                 <button
                   key={region.id}
                   onClick={() => setSelected(region.id === selected ? null : region.id)}
-                  className={`w-full flex items-center gap-3 p-2 rounded-lg text-left transition-colors ${
-                    selected === region.id ? 'bg-stone-100' : 'hover:bg-stone-50'
-                  }`}
+                  className={`w-full flex items-center gap-3 p-2 rounded-lg text-left transition-colors ${selected === region.id ? 'bg-stone-100' : 'hover:bg-stone-50'
+                    }`}
                 >
-                  <div className={`w-3 h-3 rounded-full flex-shrink-0 ${
-                    topAlert?.level === 'critical' ? 'bg-red-500' :
-                    topAlert?.level === 'high' ? 'bg-orange-500' :
-                    topAlert?.level === 'medium' ? 'bg-yellow-500' :
-                    topAlert?.level === 'low' ? 'bg-green-500' :
-                    'bg-stone-300'
-                  }`} />
+                  <div className={`w-3 h-3 rounded-full flex-shrink-0 ${topAlert?.level === 'critical' ? 'bg-red-500' :
+                      topAlert?.level === 'high' ? 'bg-orange-500' :
+                        topAlert?.level === 'medium' ? 'bg-yellow-500' :
+                          topAlert?.level === 'low' ? 'bg-green-500' :
+                            'bg-stone-300'
+                    }`} />
                   <div className="flex-1 min-w-0">
                     <div className="text-sm font-medium text-stone-700">{region.name}</div>
                     <div className="text-xs text-stone-400">{region.farmers_count.toLocaleString()} farmers</div>

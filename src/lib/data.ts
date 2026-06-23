@@ -81,74 +81,7 @@ export const alerts = [
   },
 ];
 
-export const weatherData = [
-  {
-    region_id: 'r1',
-    region_name: 'Region 1',
-    date: new Date().toISOString(),
-    temperature_max: 32,
-    temperature_min: 18,
-    rainfall_mm: 2.5,
-    humidity_pct: 65,
-    wind_speed_kmh: 12,
-    drought_index: 0.4,
-    flood_risk: 0.1,
-  },
-  {
-    region_id: 'r2',
-    region_name: 'Region 2',
-    date: new Date().toISOString(),
-    temperature_max: 30,
-    temperature_min: 20,
-    rainfall_mm: 0.5,
-    humidity_pct: 45,
-    wind_speed_kmh: 15,
-    drought_index: 0.7,
-    flood_risk: 0.05,
-  },
-  {
-    region_id: 'r3',
-    region_name: 'Region 3',
-    date: new Date().toISOString(),
-    temperature_max: 28,
-    temperature_min: 16,
-    rainfall_mm: 5.2,
-    humidity_pct: 72,
-    wind_speed_kmh: 10,
-    drought_index: 0.2,
-    flood_risk: 0.3,
-  },
-];
 
-export const cropHealth = [
-  {
-    region_id: 'r1',
-    crop: 'wheat' as const,
-    ndvi_score: 0.85,
-    pest_pressure: 15,
-    disease_incidence: 5,
-    yield_forecast_pct: 92,
-    stage: 'grain_fill' as const,
-  },
-  {
-    region_id: 'r2',
-    crop: 'maize' as const,
-    ndvi_score: 0.72,
-    pest_pressure: 35,
-    disease_incidence: 12,
-    yield_forecast_pct: 78,
-    stage: 'flowering' as const,
-  },
-  {
-    region_id: 'r3',
-    crop: 'rice' as const,
-    ndvi_score: 0.88,
-    pest_pressure: 8,
-    disease_incidence: 3,
-    yield_forecast_pct: 95,
-    stage: 'grain_fill' as const,
-  },
-];
 
 export const interventions = [
   {
@@ -176,10 +109,6 @@ export const interventions = [
   },
 ];
 
-export const alertTrendData = [
-  { date: '2024-01-01', count: 5 },
-  { date: '2024-01-02', count: 8 },
-];
 
 export const extensionWorkers = [
   {
@@ -193,19 +122,3 @@ export const extensionWorkers = [
   },
 ];
 
-export const dashboardStats = {
-  total_alerts: 42,
-  critical_alerts: 8,
-  active_interventions: 12,
-  farmers_at_risk: 125,
-  hectares_at_risk: 3500,
-  alerts_resolved_this_week: 6,
-  avg_response_time_hours: 4.5,
-};
-
-export const interventionTypeData = [
-  { name: 'Pest Control', value: 12, color: '#ef4444' },
-  { name: 'Irrigation', value: 8, color: '#3b82f6' },
-  { name: 'Fertilizer', value: 15, color: '#10b981' },
-  { name: 'Disease Management', value: 10, color: '#f59e0b' },
-];

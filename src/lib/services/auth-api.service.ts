@@ -5,7 +5,7 @@
  */
 
 import { HttpClient } from "../core/http-client";
-import { ErrorHandler, ApiError } from "../core/error-handler";
+import { ErrorHandler } from "../core/error-handler";
 import { AuthResponse, RegisterUserType } from "@/types";
 
 export class AuthApiService {
@@ -48,7 +48,6 @@ export class AuthApiService {
     try {
       await this.httpClient.post("/auth/logout");
     } catch (error) {
-      // Don't throw on logout - it should always succeed on client side
       console.warn("Logout error:", error);
     }
   }

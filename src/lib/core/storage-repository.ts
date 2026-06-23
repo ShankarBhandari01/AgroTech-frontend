@@ -10,7 +10,7 @@ export interface StorageConfig {
 }
 
 export class StorageRepository {
-  private prefix: string;
+  private readonly prefix: string;
   private useMemory: boolean;
   private memoryCache = new Map<string, any>();
   private initialized = false;
@@ -28,28 +28,30 @@ export class StorageRepository {
     return `${this.prefix}${key}`;
   }
 
+  private syncSet(fullKey: string, value: any) {
+    this.memoryCache.set(fullKey, value);
+  }
   set<T>(key: string, value: T): void {
     const fullKey = this.getKey(key);
-    const serialized = JSON.stringify(value);
+    try {
+      const serialized = JSON.stringify(value);
 
-    this.memoryCache.set(fullKey, value);
+      this.memoryCache.set(fullKey, value);
 
-    if (this.isClient() && !this.useMemory) {
-      try {
-        localStorage.setItem(fullKey, serialized);
-      } catch (error) {
-        console.warn(`Failed to set storage key ${key}:`, error);
+      if (this.isClient() && !this.useMemory) {
+        try {
+          localStorage.setItem(fullKey, serialized);
+        } catch (error) {
+          console.warn(`Failed to set storage key ${key}:`, error);
+        }
       }
+    } catch (error) {
+      console.warn(`Storage serialization failed for ${key}`, error);
     }
   }
 
   get<T>(key: string, defaultValue?: T): T | null {
     const fullKey = this.getKey(key);
-
-    // Check memory cache first
-    if (this.memoryCache.has(fullKey)) {
-      return this.memoryCache.get(fullKey);
-    }
 
     if (!this.isClient() || this.useMemory) {
       return defaultValue ?? null;
@@ -60,14 +62,15 @@ export class StorageRepository {
       if (value === null) return defaultValue ?? null;
 
       const parsed = JSON.parse(value) as T;
+
+      // update cache
       this.memoryCache.set(fullKey, parsed);
+
       return parsed;
-    } catch (error) {
-      console.warn(`Failed to parse storage key ${key}:`, error);
+    } catch {
       return defaultValue ?? null;
     }
   }
-
   remove(key: string): void {
     const fullKey = this.getKey(key);
     this.memoryCache.delete(fullKey);
@@ -105,7 +108,14 @@ export class StorageRepository {
     if (this.initialized || !this.isClient() || this.useMemory) return;
 
     keys.forEach((key) => {
-      this.get(key); // Trigger memoization
+      const fullKey = this.getKey(key);
+      const raw = localStorage.getItem(fullKey);
+
+      if (raw) {
+        try {
+          this.memoryCache.set(fullKey, JSON.parse(raw));
+        } catch {}
+      }
     });
 
     this.initialized = true;
