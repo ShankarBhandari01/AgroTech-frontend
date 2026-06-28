@@ -81,7 +81,7 @@ const LoginForm: React.FC = () => {
               <Form className="space-y-0">
                 {/* Error Alert */}
                 {(loginMutation.error) && (
-                  <div className="border-b border-red-200 bg-red-50 px-8 py-4">
+                  <div className="border-b border-red-200 bg-red-50 p-6">
                     <p className="text-sm text-red-700 font-medium">
                       {loginMutation.error?.message || "Something went wrong. Please try again."}
                     </p>
