@@ -2,14 +2,13 @@
 import React from 'react';
 import { Formik, Form, } from 'formik';
 import Link from 'next/link';
-import { Leaf, Loader2 } from 'lucide-react';
+import { Leaf, Loader2, AlertCircle } from 'lucide-react';
 import { LoginFormValues, loginSchema } from "@/validation/login.schema";
 import { useRouter } from 'next/navigation';
 import FormInput from '../register/FormInput';
 import PasswordInput from '../register/PasswordInput';
 import { useLoginMutation } from '../../../lib/queries/login/auth';
 import { useNotify } from '../../../lib/notifications/useNotify';
-
 
 const initialValues: LoginFormValues = {
   email: '',
@@ -81,10 +80,19 @@ const LoginForm: React.FC = () => {
               <Form className="space-y-0">
                 {/* Error Alert */}
                 {(loginMutation.error) && (
-                  <div className="border-b border-red-200 bg-red-50 p-6">
-                    <p className="text-sm text-red-700 font-medium">
-                      {loginMutation.error?.message || "Something went wrong. Please try again."}
-                    </p>
+                  <div className="flex items-start gap-3 rounded-lg border border-red-200 bg-red-50 p-4">
+                    <AlertCircle className="mt-0.5 h-5 w-5 flex-shrink-0 text-red-600" />
+
+                    <div>
+                      <h3 className="text-sm font-semibold text-red-800">
+                        Sign in failed
+                      </h3>
+
+                      <p className="mt-1 text-sm text-red-700">
+                        {loginMutation.error?.message ??
+                          "We couldn't sign you in. Please check your credentials and try again."}
+                      </p>
+                    </div>
                   </div>
                 )}
 
