@@ -95,7 +95,8 @@ export class ErrorHandler {
             httpError.data?.fields,
           );
         case 401:
-          return new UnauthorizedError(httpError.message);
+          const message = httpError.data.reason.message;
+          return new UnauthorizedError(message);
         case 403:
           return new ForbiddenError(httpError.message);
         case 404:

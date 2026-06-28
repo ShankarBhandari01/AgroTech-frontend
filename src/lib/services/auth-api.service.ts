@@ -19,6 +19,7 @@ export class AuthApiService {
       });
       return response.data;
     } catch (error) {
+      console.log(JSON.stringify(error));
       throw ErrorHandler.handle(error);
     }
   }
