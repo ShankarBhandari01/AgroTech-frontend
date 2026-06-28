@@ -16,7 +16,9 @@ let authApiService: AuthApiService | null = null;
 let dashboardApiService: DashboardApiService | null = null;
 
 export function initializeServices() {
-  const baseUrl = process.env.NEXT_PUBLIC_API_URL!;
+  const baseUrl =
+    process.env.NEXT_PUBLIC_API_URL ||
+    "https://agrotech-backend-production-56f0.up.railway.app/api/v1";
 
   // Initialise storage first
   storageRepo = new StorageRepository({ prefix: "agri_" });
