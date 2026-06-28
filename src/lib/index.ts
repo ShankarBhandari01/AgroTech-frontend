@@ -53,8 +53,6 @@ export {
   getAuthApiService,
 } from "./services/index";
 
-// Context exports
-export { AuthProvider, useAuth, type AuthContextType } from "./auth-context";
 
 // Validation and utilities
 export { loginSchema, type LoginFormValues } from "../validation/login.schema";

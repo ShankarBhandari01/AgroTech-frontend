@@ -17,7 +17,7 @@ import {
 import { useState } from 'react';
 
 const navItems = [
-  { href: '/', label: 'Dashboard', icon: LayoutDashboard },
+  { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/alerts', label: 'Alerts', icon: Bell },
   { href: '/map', label: 'Risk Map', icon: Map },
   { href: '/reports', label: 'Reports', icon: FileBarChart2 },

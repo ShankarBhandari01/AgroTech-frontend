@@ -5,13 +5,13 @@ import { Formik, Form, } from 'formik';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Leaf, Loader2 } from 'lucide-react';
-import { useAuth } from '@/lib/auth-context';
 import { registrationSchema, RegistrationFormValues } from '@/validation/register.schema';
 import FormInput from './FormInput';
 import PasswordInput from './PasswordInput';
 import RoleCard from './RoleCard';
 import PasswordStrength from './PasswordStrength';
-
+import { useRegisterMutation } from '@/lib/queries';
+import { useNotify } from '../../../lib/notifications/useNotify';
 const ROLE_OPTIONS = [
   {
     id: 'farmer',
@@ -43,23 +43,18 @@ const initialValues: RegistrationFormValues = {
 };
 
 const RegisterFormNew: React.FC = () => {
+  const registeMutation = useRegisterMutation()
   const router = useRouter();
-  const { register, isLoading, error: authError } = useAuth();
+  const notify = useNotify();
+
 
   const handleSubmit = async (
-    values: RegistrationFormValues,
-    {
-      setSubmitting,
-      setStatus,
-    }: {
-      setSubmitting: (value: boolean) => void;
-      setStatus: (status?: string) => void;
-    }
+    values: RegistrationFormValues, { setSubmitting }: any
   ) => {
     try {
-      setStatus(undefined);
+      setSubmitting(true)
 
-      await register({
+      await registeMutation.mutateAsync({
         firstName: values.firstName,
         lastName: values.lastName,
         email: values.email,
@@ -68,10 +63,10 @@ const RegisterFormNew: React.FC = () => {
         roleId: values.roleId,
         password: values.password,
       });
-
+      notify.success("Welcome!");
       router.push('/login');
     } catch (err: any) {
-      setStatus(err?.message ?? 'Unable to create account. Please try again.');
+      notify.error(err?.message || "Login failed. Please try again.");
     } finally {
       setSubmitting(false);
     }
@@ -117,15 +112,13 @@ const RegisterFormNew: React.FC = () => {
               handleChange,
               handleBlur,
               setFieldValue,
-              isSubmitting,
-              status,
             }) => (
               <Form className="space-y-0">
                 {/* Error Alert */}
-                {(status || authError) && (
+                {(registeMutation.error) && (
                   <div className="border-b border-red-200 bg-red-50 px-8 py-4">
                     <p className="text-sm font-medium text-red-800">
-                      {status || authError?.message}
+                      {registeMutation.error?.message}
                     </p>
                   </div>
                 )}
@@ -326,15 +319,15 @@ const RegisterFormNew: React.FC = () => {
                   {/* Submit Button */}
                   <button
                     type="submit"
-                    disabled={isSubmitting || isLoading}
+                    disabled={registeMutation.isPending}
                     className={`w-full py-3 px-4 rounded-lg font-semibold text-white transition-all duration-200 flex items-center justify-center gap-2
-                      ${isSubmitting || isLoading
+                      ${registeMutation.isPending
                         ? 'bg-green-600 opacity-75 cursor-not-allowed'
                         : 'bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 active:scale-95'
                       }
                     `}
                   >
-                    {isSubmitting || isLoading ? (
+                    {registeMutation.isPending ? (
                       <>
                         <Loader2 className="w-5 h-5 animate-spin" />
                         <span>Creating your account...</span>

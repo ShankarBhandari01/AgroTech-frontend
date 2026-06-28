@@ -42,9 +42,10 @@ export class AuthRepository {
     this.clearTokens();
   }
 
-  hydrate(): { token: string | null } {
+  hydrate(): { token: string | null; user: User | null } {
     return {
       token: this.getToken(),
+      user: null,
     };
   }
 }

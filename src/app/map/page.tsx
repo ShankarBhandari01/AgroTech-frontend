@@ -2,9 +2,10 @@
 
 import { useState } from 'react';
 import Header from '@/components/Header';
-import { regions, alerts, weatherData, cropHealth } from '@/lib/data';
+import { regions, alerts } from '@/lib/data';
 import { Alert, AlertLevel } from '@/types';
 import { MapPin, Info } from 'lucide-react';
+import { useDashboardData } from '@/hooks/useDashboardData';
 
 const levelColors: Record<AlertLevel, string> = {
   critical: '#dc2626',
@@ -22,12 +23,27 @@ const levelBg: Record<AlertLevel, string> = {
 
 export default function MapPage() {
   const [selected, setSelected] = useState<string | null>(null);
+  const dashboard = useDashboardData('south-uk');
+
+  if (dashboard.isLoading) {
+    return (<div>Loading dashboard stats...</div>);
+  }
+
+  if (dashboard.hasAnyError) {
+    return;
+  }
+  const weatherData = dashboard.weather.data?.weather
+  const cropHealth = dashboard.cropHealth.data?.cropHealth
+
+
 
   const regionAlerts = regions.map(r => {
     const regionAlertList = alerts.filter(a => a.region_id === r.id);
     const topAlert: Alert | undefined = regionAlertList.sort((a, b) => b.risk_score - a.risk_score)[0];
-    const weather = weatherData.find(w => w.region_id === r.id);
-    const health = cropHealth.find(c => c.region_id === r.id);
+
+    const weather = weatherData!.find(w => w.region_id === r.id);
+    const health = cropHealth!.find(c => c.region_id === r.id);
+
     return { region: r, topAlert, weather, health, alertCount: regionAlertList.length };
   });
 
@@ -166,8 +182,8 @@ export default function MapPage() {
                 <div className="mb-4">
                   <div className="text-xs font-semibold text-stone-500 uppercase tracking-wide mb-2">Top Alert</div>
                   <div className={`rounded-lg p-3 border-l-4 ${selectedData.topAlert.level === 'critical' ? 'bg-red-50 border-red-500' :
-                      selectedData.topAlert.level === 'high' ? 'bg-orange-50 border-orange-500' :
-                        'bg-yellow-50 border-yellow-500'
+                    selectedData.topAlert.level === 'high' ? 'bg-orange-50 border-orange-500' :
+                      'bg-yellow-50 border-yellow-500'
                     }`}>
                     <div className="font-semibold text-sm text-stone-800 mb-1">{selectedData.topAlert.title}</div>
                     <div className="text-xs text-stone-500">{selectedData.topAlert.affected_farmers} farmers · {selectedData.topAlert.affected_hectares} ha</div>
@@ -238,10 +254,10 @@ export default function MapPage() {
                     }`}
                 >
                   <div className={`w-3 h-3 rounded-full flex-shrink-0 ${topAlert?.level === 'critical' ? 'bg-red-500' :
-                      topAlert?.level === 'high' ? 'bg-orange-500' :
-                        topAlert?.level === 'medium' ? 'bg-yellow-500' :
-                          topAlert?.level === 'low' ? 'bg-green-500' :
-                            'bg-stone-300'
+                    topAlert?.level === 'high' ? 'bg-orange-500' :
+                      topAlert?.level === 'medium' ? 'bg-yellow-500' :
+                        topAlert?.level === 'low' ? 'bg-green-500' :
+                          'bg-stone-300'
                     }`} />
                   <div className="flex-1 min-w-0">
                     <div className="text-sm font-medium text-stone-700">{region.name}</div>

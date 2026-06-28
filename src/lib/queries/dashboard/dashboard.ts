@@ -1,11 +1,20 @@
 import { useQuery } from "@tanstack/react-query";
 import { getDashboardApiService } from "@/lib/services";
-import { DashboardStatsReports } from "@/types";
+import {
+  ActiveAlertsReports,
+  ActiveAlertsView,
+  CropHealthReports,
+  CurrentInterventions,
+  DashboardStatsReports,
+  WeatherReports,
+} from "@/types";
 import { QueryConfig } from "../types";
 import { queryKeys } from "../query-keys";
 
-export function useDashboardStats(config?: QueryConfig<DashboardStatsReports>) {
-  return useQuery({
+export function useDashboardStats(
+  config?: QueryConfig<DashboardStatsReports, Error>,
+) {
+  return useQuery<DashboardStatsReports, Error>({
     queryKey: queryKeys.dashboard.stats(),
     queryFn: async () => {
       const api = getDashboardApiService();
@@ -18,8 +27,11 @@ export function useDashboardStats(config?: QueryConfig<DashboardStatsReports>) {
   });
 }
 
-export function useWeatherData(regionId?: string, config?: QueryConfig) {
-  return useQuery({
+export function useWeatherData(
+  regionId?: string,
+  config?: QueryConfig<WeatherReports, Error>,
+) {
+  return useQuery<WeatherReports, Error>({
     queryKey: queryKeys.dashboard.weather(),
     queryFn: async () => {
       const api = getDashboardApiService();
@@ -32,8 +44,8 @@ export function useWeatherData(regionId?: string, config?: QueryConfig) {
     ...config,
   });
 }
-export function useCropHeath(config?: QueryConfig) {
-  return useQuery({
+export function useCropHeath(config?: QueryConfig<CropHealthReports, Error>) {
+  return useQuery<CropHealthReports, Error>({
     queryKey: queryKeys.dashboard.crop_heath(),
     queryFn: async () => {
       const api = getDashboardApiService();
@@ -45,20 +57,22 @@ export function useCropHeath(config?: QueryConfig) {
     ...config,
   });
 }
-export function useActiveAlerts(config?: QueryConfig) {
-  return useQuery({
+export function useActiveAlerts(
+  config?: QueryConfig<ActiveAlertsReports, Error, ActiveAlertsView>,
+) {
+  return useQuery<ActiveAlertsReports, Error, ActiveAlertsView>({
     queryKey: queryKeys.alerts.list(),
-    queryFn: async () => {
+    queryFn: async (): Promise<ActiveAlertsReports> => {
       const api = getDashboardApiService();
       const response = await api.getActiveAlerts();
       return response;
     },
-    select: (alerts) => ({
-      all: alerts,
-      active: alerts.filter(
+    select: (alerts): ActiveAlertsView => ({
+      all: alerts.activeAlerts,
+      active: alerts.activeAlerts.filter(
         (a) => a.status === "active" || a.status === "acknowledged",
       ),
-      critical: alerts.filter(
+      critical: alerts.activeAlerts.filter(
         (a) => a.level === "critical" && a.status === "active",
       ),
     }),
@@ -67,14 +81,16 @@ export function useActiveAlerts(config?: QueryConfig) {
     ...config,
   });
 }
-export function useCurrentIntervention(config?: QueryConfig) {
-  return useQuery({
+export function useCurrentIntervention(
+  config?: QueryConfig<CurrentInterventions, Error>,
+) {
+  return useQuery<CurrentInterventions, Error>({
     queryKey: queryKeys.dashboard.current_intervention(),
     queryFn: async () => {
       const api = getDashboardApiService();
       return await api.getCurrentIntervention();
     },
-    placeholderData: (previousData) => previousData,
+    placeholderData: (previousData: any) => previousData,
     staleTime: 5 * 60 * 1000, // 5 minutes
     ...config,
   });

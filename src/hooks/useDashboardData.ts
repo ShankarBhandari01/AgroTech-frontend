@@ -1,4 +1,5 @@
-import { error } from "next/dist/build/output/log";
+
+import { DashboardStatsReports } from "@/types";
 import {
   useDashboardStats,
   useWeatherData,
@@ -7,7 +8,7 @@ import {
   useCurrentIntervention,
 } from "../lib/queries/dashboard/dashboard";
 
-export function useDashboardData(regionId: string) {
+export function useDashboardData(regionId?: string) {
   const dashboardQuery = useDashboardStats();
   const weatherQuery = useWeatherData(regionId);
   const cropHealthQuery = useCropHeath();

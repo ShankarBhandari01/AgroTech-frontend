@@ -38,6 +38,12 @@ export type InterventionType =
   | "harvest_advisory"
   | "credit_support";
 
+export interface InterventionName {
+  name: string;
+  value: number;
+  color: string;
+}
+
 export interface Region {
   id: string;
   name: string;
@@ -141,8 +147,8 @@ export interface LoginType {
 
 export interface DashboardStatsReports {
   dashboardStats: DashboardStats;
-  interventionTypeData: InterventionType;
-  alertTrendData: any;
+  interventionTypeData: InterventionName[];
+  alertTrendData: AlertTrendData[];
 }
 
 export type NotificationType = "success" | "error" | "warning" | "info";
@@ -153,4 +159,66 @@ export interface Notification {
   title?: string;
   message: string;
   duration?: number;
+}
+export interface AlertTrendData {
+  date: string;
+  critical: number;
+  high: number;
+  medium: number;
+  low: number;
+}
+
+export interface DashboardResponse<T> {
+  message: string;
+  reports: T;
+}
+
+export interface WeatherReport {
+  region_id: string;
+  region_name: string;
+  date: string;
+
+  temperature_max: number;
+  temperature_min: number;
+
+  rainfall_mm: number;
+  humidity_pct: number;
+  wind_speed_kmh: number;
+
+  drought_index: number;
+  flood_risk: number;
+}
+
+export interface CropHealthReport {
+  region_id: string;
+  crop: string;
+
+  ndvi_score: number;
+  pest_pressure: number;
+  disease_incidence: number;
+
+  yield_forecast_pct: number;
+
+  stage: "germination" | "vegetative" | "flowering" | "grain_fill" | "maturity";
+}
+export interface CropHealthReports {
+  cropHealth: CropHealthReport[];
+}
+
+export interface WeatherReports {
+  weather: WeatherReport[];
+}
+
+export interface ActiveAlertsReports {
+  activeAlerts: Alert[];
+}
+
+export interface ActiveAlertsView {
+  all: Alert[];
+  active: Alert[];
+  critical: Alert[];
+}
+
+export interface CurrentInterventions {
+  currentInterventions: Intervention[];
 }

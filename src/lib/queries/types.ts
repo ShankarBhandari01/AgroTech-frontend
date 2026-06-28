@@ -3,11 +3,20 @@
  * Defines common types for all query hooks
  */
 
-import { UseQueryOptions, UseMutationOptions } from "@tanstack/react-query";
+import {
+  UseQueryOptions,
+  UseMutationOptions,
+  QueryKey,
+} from "@tanstack/react-query";
 
-export interface QueryConfig<TData = unknown, TError = Error> extends Omit<
-  UseQueryOptions<TData, TError>,
-  "queryKey" | "queryFn"
+export interface QueryConfig<
+  TQueryFnData = any,
+  TError = Error,
+  TData = TQueryFnData,
+  TQueryKey extends QueryKey = QueryKey,
+> extends Omit<
+  UseQueryOptions<TQueryFnData, TError, TData, TQueryKey>,
+  "queryKey" | "queryFn" | "select"
 > {}
 
 export interface MutationConfig<

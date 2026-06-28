@@ -5,11 +5,9 @@ import Link from 'next/link';
 import { Leaf, Loader2 } from 'lucide-react';
 import { LoginFormValues, loginSchema } from "@/validation/login.schema";
 import { useRouter } from 'next/navigation';
-import { useAuth } from '@/lib/auth-context';
 import FormInput from '../register/FormInput';
 import PasswordInput from '../register/PasswordInput';
 import { useLoginMutation } from '../../../lib/queries/login/auth';
-import { error } from 'next/dist/build/output/log';
 import { useNotify } from '../../../lib/notifications/useNotify';
 
 
@@ -23,8 +21,7 @@ const LoginForm: React.FC = () => {
   const router = useRouter()
   const notify = useNotify();
 
-  const handleSumbit = async (
-    values: LoginFormValues, { setSubmitting, }: any
+  const handleSumbit = async (values: LoginFormValues, { setSubmitting, }: any
   ) => {
     try {
       setSubmitting(true)
@@ -80,9 +77,6 @@ const LoginForm: React.FC = () => {
               touched,
               handleChange,
               handleBlur,
-              setFieldValue,
-              isSubmitting,
-              status,
             }) => (
               <Form className="space-y-0">
                 {/* Error Alert */}
