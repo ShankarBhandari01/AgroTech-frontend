@@ -5,7 +5,7 @@ import AlertCard from '@/components/AlertCard';
 import WeatherWidget from '@/components/WeatherWidget';
 import { interventions, regions } from '@/lib/data';
 import { AlertTriangle, Users, MapPin, Zap, Clock, CheckCircle, TrendingDown, Leaf } from 'lucide-react';
-
+import { useNotify } from '../../lib/notifications/useNotify'
 import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   PieChart, Pie, Cell, Legend, BarChart, Bar
@@ -14,11 +14,15 @@ import { useDashboardData } from '@/hooks/useDashboardData';
 
 export default function DashboardPage() {
   const dashboard = useDashboardData('south-uk');
+  const notify = useNotify();
 
   const dashboardStats = dashboard.stats.data
 
   if (dashboard.isLoading) {
     return (<div>Loading dashboard stats...</div>);
+  }
+  if (dashboard.hasAnyError) {
+    return;
   }
 
   return (

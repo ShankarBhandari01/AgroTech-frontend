@@ -142,7 +142,7 @@ export interface LoginType {
 export interface DashboardStatsReports {
   dashboardStats: DashboardStats;
   interventionTypeData: InterventionType;
-  alertTrendData: object;
+  alertTrendData: any;
 }
 
 export type NotificationType = "success" | "error" | "warning" | "info";

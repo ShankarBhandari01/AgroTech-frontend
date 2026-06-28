@@ -4,7 +4,7 @@ import { AlertTriangle } from 'lucide-react';
 
 
 type Props = {
-  data: DashboardStats;
+  data: any;
   loading: boolean;
   error: Error | null;
 };
@@ -12,7 +12,7 @@ export default function DashboardCriticalBanner({
   data,
   loading,
   error,
-}: Props<any>) {
+}: Props) {
   if (loading) return <div>Loading...</div>;
   if (error) return <div>Error</div>;
   if (data) {

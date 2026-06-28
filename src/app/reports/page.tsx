@@ -2,6 +2,7 @@
 
 import Header from '@/components/Header';
 import { interventions, alerts, regions, extensionWorkers } from '@/lib/data';
+import { useDashboardStats } from '@/lib/queries';
 import { interventionLabel, interventionIcon, formatDate } from '@/lib/utils';
 import { Download, FileText, Users, TrendingUp, CheckCircle } from 'lucide-react';
 import {
@@ -16,6 +17,12 @@ const workerPerformance = extensionWorkers.map(w => ({
 }));
 
 export default function ReportsPage() {
+  const dashboardStats = useDashboardStats()
+  if (dashboardStats.isLoading) {
+    return (<div>Loading dashboard stats...</div>);
+  }
+
+
   return (
     <div className="min-h-screen bg-stone-50">
       <Header title="Reports & Analytics" subtitle="Intervention outcomes and system performance" />
@@ -38,7 +45,7 @@ export default function ReportsPage() {
           <div className="bg-white rounded-xl border border-stone-200 shadow-sm p-5">
             <h2 className="section-title mb-4">Alert Volume — 6 Weeks</h2>
             <ResponsiveContainer width="100%" height={220}>
-              <BarChart data={alertTrendData}>
+              <BarChart data={dashboardStats.data?.alertTrendData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f5f5f4" />
                 <XAxis dataKey="week" tick={{ fontSize: 11 }} />
                 <YAxis tick={{ fontSize: 11 }} />
@@ -102,11 +109,10 @@ export default function ReportsPage() {
                       <td className="px-5 py-4 text-stone-600 whitespace-nowrap">{iv.worker_name}</td>
                       <td className="px-5 py-4 text-stone-500 whitespace-nowrap font-mono text-xs">{iv.scheduled_date}</td>
                       <td className="px-5 py-4">
-                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${
-                          iv.status === 'completed' ? 'bg-green-100 text-green-700' :
+                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${iv.status === 'completed' ? 'bg-green-100 text-green-700' :
                           iv.status === 'in_progress' ? 'bg-blue-100 text-blue-700' :
-                          'bg-stone-100 text-stone-600'
-                        }`}>
+                            'bg-stone-100 text-stone-600'
+                          }`}>
                           {iv.status === 'completed' && <CheckCircle className="w-3 h-3" />}
                           {iv.status.replace(/_/g, ' ')}
                         </span>
