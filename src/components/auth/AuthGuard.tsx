@@ -14,7 +14,7 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
     const authRepo = getAuthRepository();
     const token = authRepo.getToken();
 
-    const publicRoutes = ['/login', '/register'];
+    const publicRoutes = ['/', '/login', '/register'];
 
     const isPublic = publicRoutes.includes(pathname);
 
