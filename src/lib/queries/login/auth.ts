@@ -10,7 +10,6 @@ import { AuthResponse, LoginType, RegisterUserType } from "@/types";
 import { QueryConfig, MutationConfig } from "../types";
 import { queryKeys } from "../query-keys";
 
-
 // ============= QUERIES =============
 
 export function useCurrentUser(config?: QueryConfig) {
@@ -49,6 +48,7 @@ export function useLoginMutation(
         data.tokens.accessToken,
         data.tokens.refreshToken,
       );
+      getAuthRepository().setUser(data.user);
       queryClient.setQueryData(queryKeys.auth.me(), data.user);
     },
     ...config,
@@ -82,6 +82,7 @@ export function useRegisterMutation(
       });
     },
     onSuccess: (data) => {
+      // getAuthRepository().setUser(data.user);
       // queryClient.setQueryData(queryKeys.auth.me(), data.user);
     },
     ...config,

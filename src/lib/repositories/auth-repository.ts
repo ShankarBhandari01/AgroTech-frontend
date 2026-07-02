@@ -4,10 +4,11 @@
  * Single Responsibility - auth state management
  */
 
-import { StorageRepository } from "../core/storage-repository";
+import { User } from "@/types";
+import { STORAGE_KEYS } from "../storage/storage-keys";
+import { StorageRepository } from "../storage/storage-repository";
 
-const AUTH_TOKEN_KEY = "authToken";
-const AUTH_REFRESH_TOKEN_KEY = "refreshToken";
+const { AUTH_TOKEN_KEY, AUTH_REFRESH_TOKEN_KEY, USER } = STORAGE_KEYS;
 
 export class AuthRepository {
   constructor(private storage: StorageRepository) {}
@@ -18,6 +19,14 @@ export class AuthRepository {
     if (refreshToken) {
       this.storage.set(AUTH_REFRESH_TOKEN_KEY, refreshToken);
     }
+  }
+
+  setUser(user: any) {
+    this.storage.set(USER, user);
+  }
+
+  getUser(): User | null {
+    return this.storage.get<User>(USER);
   }
 
   getToken(): string | null {
@@ -40,5 +49,4 @@ export class AuthRepository {
   logout(): void {
     this.clearTokens();
   }
-
 }

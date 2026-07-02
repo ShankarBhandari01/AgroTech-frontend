@@ -36,7 +36,7 @@ export { RetryInterceptor, type RetryConfig } from "./core/retry-interceptor";
 export {
   StorageRepository,
   type StorageConfig,
-} from "./core/storage-repository";
+} from "./storage/storage-repository";
 export { createHttpClient, type HttpClientFactoryConfig } from "./core/index";
 
 // Repository exports
@@ -52,7 +52,6 @@ export {
   getAuthRepository,
   getAuthApiService,
 } from "./services/index";
-
 
 // Validation and utilities
 export { loginSchema, type LoginFormValues } from "../validation/login.schema";

@@ -47,7 +47,7 @@ export class AuthApiService {
 
   async logout(): Promise<any> {
     try {
-      const response = await this.httpClient.post("/auth/logout");
+      const response = await this.httpClient.post("/auth/logout",{});
       return response.data;
     } catch (error) {
       throw ErrorHandler.handle(error);
