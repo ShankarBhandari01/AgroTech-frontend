@@ -23,10 +23,10 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    if (token && isPublic) {
+    /* if (token && isPublic) {
       router.replace('/dashboard');
       return;
-    }
+    } */
 
     setIsChecking(false);
   }, [pathname, router]);

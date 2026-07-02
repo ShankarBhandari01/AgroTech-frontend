@@ -4,7 +4,6 @@
  * Single Responsibility - auth state management
  */
 
-import { User } from "@/types";
 import { StorageRepository } from "../core/storage-repository";
 
 const AUTH_TOKEN_KEY = "authToken";
@@ -42,10 +41,4 @@ export class AuthRepository {
     this.clearTokens();
   }
 
-  hydrate(): { token: string | null; user: User | null } {
-    return {
-      token: this.getToken(),
-      user: null,
-    };
-  }
 }

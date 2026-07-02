@@ -1,16 +1,41 @@
 // Auth Types
 export interface User {
   id: string;
+  firstName: string;
+  lastName: string;
   email: string;
-  role: string;
+  phone: string;
+  address: string;
+
+  createdAt: string;
+  updatedAt: string;
+
+  roleId: string;
+  tenantId: string;
+
+  role: Role;
+  tenant: any;
+}
+export type PermissionDTO = {
+  id: string;
+  name: string;
+  description: string;
+};
+
+export interface Role {
+  id: string;
+  name: string;
+  description: string;
+  tenantId: string;
+  rolePermissions: PermissionDTO[];
 }
 export type Token = {
   accessToken: string;
   refreshToken: string;
 };
 export interface AuthResponse {
-  tokens: Token;
   message?: string;
+  tokens: Token;
   user: User;
 }
 

@@ -17,7 +17,7 @@ let dashboardApiService: DashboardApiService | null = null;
 
 export function initializeServices() {
   const baseUrl =
-    process.env.NEXT_PUBLIC_API_URL ||
+    process.env.NEXT_PUBLIC_API_URL_DEMO ||
     "https://agrotech-backend-production-56f0.up.railway.app/api/v1";
 
   // Initialise storage first

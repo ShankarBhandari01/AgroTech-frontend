@@ -35,8 +35,7 @@ export class StorageRepository {
     const fullKey = this.getKey(key);
     try {
       const serialized = JSON.stringify(value);
-
-      this.memoryCache.set(fullKey, value);
+      this.syncSet(fullKey, value);
 
       if (this.isClient() && !this.useMemory) {
         try {

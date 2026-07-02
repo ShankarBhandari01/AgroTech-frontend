@@ -22,6 +22,7 @@ export interface HttpClientFactoryConfig {
 }
 
 export function createHttpClient(config: HttpClientFactoryConfig): HttpClient {
+  console.log('base URL:', config.baseUrl);
   const client = new HttpClient(config.baseUrl, config.timeout);
 
   // Apply auth interceptor if token provider is available

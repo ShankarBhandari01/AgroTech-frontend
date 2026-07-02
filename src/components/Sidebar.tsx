@@ -15,6 +15,12 @@ import {
   X,
 } from 'lucide-react';
 import { useState } from 'react';
+import { useCurrentUser } from '@/hooks/useMe';
+import { useRouter } from 'next/navigation';
+import { LogOut, ChevronRight } from "lucide-react";
+import { getAuthApiService, getAuthRepository } from '@/lib';
+import { useQueryClient } from "@tanstack/react-query";
+
 
 const navItems = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -27,6 +33,20 @@ const navItems = [
 export default function Sidebar() {
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
+
+  const user = useCurrentUser();
+  const router = useRouter()
+  const queryClient = useQueryClient()
+
+  const handleLogout = async () => {
+    try {
+      await getAuthApiService().logout();
+    } finally {
+      getAuthRepository().logout();
+      queryClient.clear();
+      router.replace("/login");
+    }
+  };
 
   return (
     <>
@@ -47,9 +67,8 @@ export default function Sidebar() {
       )}
 
       {/* Sidebar */}
-      <aside className={`${
-        isOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
-      } w-64 flex-shrink-0 bg-forest-900 flex flex-col h-full fixed md:relative z-40 transition-transform duration-300 md:transition-none overflow-y-auto`}>
+      <aside className={`${isOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
+        } w-64 flex-shrink-0 bg-forest-900 flex flex-col h-full fixed md:relative z-40 transition-transform duration-300 md:transition-none overflow-y-auto`}>
         {/* Logo */}
         <div className="p-5 border-b border-forest-700">
           <div className="flex items-center gap-3">
@@ -87,36 +106,50 @@ export default function Sidebar() {
         </nav>
 
         {/* System Status */}
-        <div className="p-4 border-t border-forest-700">
-          <div className="bg-forest-800 rounded-lg p-3">
-            <div className="flex items-center gap-2 mb-2">
-              <Activity className="w-4 h-4 text-green-400 flex-shrink-0" />
-              <span className="text-green-400 text-xs font-semibold uppercase tracking-wide truncate">System Online</span>
-            </div>
-            <div className="text-forest-300 text-xs space-y-1">
-              <div className="flex justify-between">
-                <span className="truncate">Sensors Active</span>
-                <span className="text-white flex-shrink-0">342/360</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="truncate">Last Sync</span>
-                <span className="text-white flex-shrink-0">2 min ago</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="truncate">Data Coverage</span>
-                <span className="text-white flex-shrink-0">94.2%</span>
-              </div>
-            </div>
-          </div>
+        <div className="mt-4 border-t border-forest-700 pt-4">
+          <div className="rounded-xl bg-forest-800 p-3">
 
-          <div className="mt-3 flex items-center gap-2 min-w-0">
-            <div className="w-7 h-7 bg-forest-600 rounded-full flex items-center justify-center flex-shrink-0">
-              <Users className="w-3.5 h-3.5 text-white" />
+            <div className="flex items-center gap-3">
+              <div className="h-11 w-11 rounded-full bg-harvest-400 text-forest-900 flex items-center justify-center font-bold text-sm">
+                {user
+                  ? `${user.firstName[0]}${user.lastName[0]}`
+                  : "?"}
+              </div>
+
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold text-white">
+                  {user
+                    ? `${user.firstName} ${user.lastName}`
+                    : "Guest"}
+                </p>
+
+                <p className="truncate text-xs text-forest-300">
+                  {user?.email}
+                </p>
+
+                <div className="mt-1 flex items-center gap-2">
+                  <span className="rounded-full bg-green-500/20 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-green-300">
+                    {user?.role.name}
+                  </span>
+
+                  <span className="text-[10px] text-forest-400 truncate">
+                    {user?.tenant.name}
+                  </span>
+                </div>
+              </div>
             </div>
-            <div className="min-w-0">
-              <div className="text-white text-xs font-medium truncate">Dr. Shankar Bhandari</div>
-              <div className="text-forest-400 text-xs truncate">Data Scientist</div>
-            </div>
+
+            <button
+              onClick={handleLogout}
+              className="mt-4 flex w-full items-center justify-between rounded-lg border border-red-500/20 bg-red-500/10 px-3 py-2 text-sm font-medium text-red-300 transition hover:bg-red-500/20"
+            >
+              <div className="flex items-center gap-2">
+                <LogOut className="h-4 w-4" />
+                <span>Sign out</span>
+              </div>
+
+              <ChevronRight className="h-4 w-4" />
+            </button>
           </div>
         </div>
       </aside>

@@ -1,9 +1,8 @@
 'use client';
-import Header from '@/components/Header';
 import StatsCard from '@/components/StatsCard';
 import AlertCard from '@/components/AlertCard';
 import WeatherWidget from '@/components/WeatherWidget';
-import { interventions, regions } from '@/lib/data';
+import { regions } from '@/lib/data';
 import { AlertTriangle, Users, MapPin, Zap, Clock, CheckCircle, TrendingDown, Leaf } from 'lucide-react';
 import { useNotify } from '../../lib/notifications/useNotify'
 import {
@@ -14,7 +13,6 @@ import { useDashboardData } from '@/hooks/useDashboardData';
 
 export default function DashboardPage() {
   const dashboard = useDashboardData('south-uk');
-  const notify = useNotify();
 
   const dashboardStats = dashboard.stats.data
 
