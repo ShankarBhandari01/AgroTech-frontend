@@ -61,7 +61,6 @@ export default function MapPage() {
 
   return (
     <div className="min-h-screen bg-stone-50">
-      <Header title="Regional Risk Map" subtitle="Real-time alert severity by region" />
 
       <div className="p-6 flex gap-6 h-[calc(100vh-73px)]">
         {/* Map */}

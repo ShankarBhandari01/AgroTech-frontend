@@ -26,8 +26,6 @@ export default function AlertsPage() {
 
   return (
     <div className="min-h-screen bg-stone-50">
-      <Header title="Alert Management" subtitle={`${filtered.length} alerts · Season 2026A`} />
-
       <div className="p-3 md:p-6">
         {/* Filters */}
         <div className="bg-white border border-stone-200 rounded-lg md:rounded-xl p-3 md:p-4 mb-4 md:mb-6 flex flex-col gap-3 md:gap-4">

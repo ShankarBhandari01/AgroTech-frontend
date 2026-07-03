@@ -21,7 +21,7 @@ export class AuthRepository {
     }
   }
 
-  setUser(user: any) {
+  setUser(user: User) {
     this.storage.set(USER, user);
   }
 

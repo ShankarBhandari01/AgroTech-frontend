@@ -13,6 +13,7 @@ import { useNotify } from '../../../lib/notifications/useNotify';
 const initialValues: LoginFormValues = {
   email: '',
   password: '',
+  remember: false,
 }
 
 const LoginForm: React.FC = () => {
@@ -27,6 +28,7 @@ const LoginForm: React.FC = () => {
       await loginMutation.mutateAsync({
         email: values.email,
         password: values.password,
+        remember: values.remember,
       });
 
       notify.success("Welcome back!");
@@ -132,7 +134,10 @@ const LoginForm: React.FC = () => {
                     <label className="flex items-center gap-2 cursor-pointer select-none">
                       <input
                         type="checkbox"
+                        name="remember"
                         className="w-4 h-4 rounded border-stone-300 text-green-600 focus:ring-green-500"
+                        checked={values.remember}
+                        onChange={handleChange}
                       />
                       <span className="text-stone-600">Keep me signed in</span>
                     </label>

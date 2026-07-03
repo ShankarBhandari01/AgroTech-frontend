@@ -4,7 +4,6 @@ import AlertCard from '@/components/AlertCard';
 import WeatherWidget from '@/components/WeatherWidget';
 import { regions } from '@/lib/data';
 import { AlertTriangle, Users, MapPin, Zap, Clock, CheckCircle, TrendingDown, Leaf } from 'lucide-react';
-import { useNotify } from '../../lib/notifications/useNotify'
 import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   PieChart, Pie, Cell, Legend, BarChart, Bar

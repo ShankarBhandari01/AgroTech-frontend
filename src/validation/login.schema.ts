@@ -11,6 +11,7 @@ export const loginSchema = yup.object().shape({
     .string()
     .required("Password is required")
     .min(8, "Password must be at least 8 characters"),
+  remember: yup.boolean().default(false),
 });
 
 export type LoginFormValues = yup.InferType<typeof loginSchema>;

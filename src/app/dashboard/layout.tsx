@@ -7,8 +7,6 @@ export default async function DashboardLayout({
   children: React.ReactNode;
 }) {
 
-
-  
   return (
     <div className="flex h-screen overflow-hidden bg-stone-50">
       <Sidebar />

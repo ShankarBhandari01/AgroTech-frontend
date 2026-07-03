@@ -1,39 +1,41 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
-import { getAuthRepository } from '@/lib/services';
+import { useCurrentUser } from '@/lib/queries/login/auth';
 
-export default function AuthGuard({ children }: { children: React.ReactNode }) {
+const publicRoutes = ['/', '/login', '/register'];
+
+export default function AuthGuard({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   const router = useRouter();
   const pathname = usePathname();
 
-  const [isChecking, setIsChecking] = useState(true);
+  const isPublic = publicRoutes.includes(pathname);
+
+  const {
+    data: user,
+    isLoading,
+    isError,
+  } = useCurrentUser({
+    enabled: !isPublic,
+    retry: false,
+  });
 
   useEffect(() => {
-    const authRepo = getAuthRepository();
-    const token = authRepo.getToken();
+    if (isPublic) return;
 
-    const publicRoutes = ['/', '/login', '/register'];
-
-    const isPublic = publicRoutes.includes(pathname);
-
-    if (!token && !isPublic) {
+    if (!isLoading && isError) {
       router.replace('/login');
-      return;
     }
+  }, [isLoading, isError, isPublic, router]);
 
-    /* if (token && isPublic) {
-      router.replace('/dashboard');
-      return;
-    } */
-
-    setIsChecking(false);
-  }, [pathname, router]);
-
-  if (isChecking) {
+  if (!isPublic && isLoading) {
     return (
-      <div className="flex items-center justify-center h-screen">
+      <div className="flex h-screen items-center justify-center">
         <p className="text-stone-500">Checking authentication...</p>
       </div>
     );

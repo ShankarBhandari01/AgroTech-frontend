@@ -1,7 +1,6 @@
 /**
  * Unified HTTP Client with Interceptor System
- * Implements Dependency Inversion Principle with extensible interceptor chain
- * Single Responsibility: HTTP communication with request/response transformation
+ * Implements DI with extensible interceptor chain
  */
 
 export interface HttpResponse<T = any> {
@@ -49,7 +48,6 @@ export class HttpClient {
 
   /**
    * Register interceptor to process requests/responses
-   * Follows Open/Closed Principle - extensible without modification
    */
   use(interceptor: Interceptor): void {
     this.interceptors.push(interceptor);

@@ -9,43 +9,52 @@ import {
   FileBarChart2,
   Settings,
   Sprout,
-  Activity,
-  Users,
   Menu,
   X,
+  Users,
 } from 'lucide-react';
 import { useState } from 'react';
-import { useCurrentUser } from '@/hooks/useMe';
 import { useRouter } from 'next/navigation';
 import { LogOut, ChevronRight } from "lucide-react";
-import { getAuthApiService, getAuthRepository } from '@/lib';
-import { useQueryClient } from "@tanstack/react-query";
+import { useCurrentUser, useLogoutMutation } from '@/lib/queries/login/auth';
+import { useConfirm } from './dialog-box/ConfirmDialogProvider';
 
 
 const navItems = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { href: '/alerts', label: 'Alerts', icon: Bell },
-  { href: '/map', label: 'Risk Map', icon: Map },
-  { href: '/reports', label: 'Reports', icon: FileBarChart2 },
-  { href: '/settings', label: 'Settings', icon: Settings },
+  { href: '/dashboard/alerts', label: 'Alerts', icon: Bell },
+  { href: '/dashboard/map', label: 'Risk Map', icon: Map },
+  { href: '/dashboard/reports', label: 'Reports', icon: FileBarChart2 },
+  { href: '/dashboard/farmers', label: 'Farmers', icon: Users },
+  { href: '/dashboard/settings', label: 'Settings', icon: Settings },
 ];
 
 export default function Sidebar() {
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
 
-  const user = useCurrentUser();
   const router = useRouter()
-  const queryClient = useQueryClient()
+
+  const userQuery = useCurrentUser();
+  const user = userQuery.data;
+  const logoutMutation = useLogoutMutation();
+
+  const { confirm } = useConfirm();
 
   const handleLogout = async () => {
-    try {
-      await getAuthApiService().logout();
-    } finally {
-      getAuthRepository().logout();
-      queryClient.clear();
-      router.replace("/login");
-    }
+    const ok = await confirm({
+      title: "Sign out?",
+      description: "Are you sure you want to logout?",
+      confirmText: "Sign out",
+      cancelText: "Cancel",
+      danger: true,
+      onConfirm: async () => {
+        await logoutMutation.mutateAsync();
+        router.replace("/login");
+      },
+    });
+
+    if (!ok) return;
   };
 
   return (

@@ -1,6 +1,6 @@
 /**
  * Authentication Interceptor
- * Implements Single Responsibility - token management in requests
+ * Implements token management in requests
  * Provides token injection and 401 error handling
  */
 
@@ -19,7 +19,7 @@ export class AuthInterceptor implements Interceptor {
     if (token) {
       config.headers = {
         ...config.headers,
-        Authorization: `Bearer ${token}`,
+       // Authorization: `Bearer ${token}`,
       };
     }
     return config;

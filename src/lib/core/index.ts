@@ -1,7 +1,7 @@
 /**
  * HTTP Client Factory
  * Implements Factory Pattern with dependency injection
- * Single Responsibility - creating configured HTTP client instances
+ * creating configured HTTP client instances
  */
 
 import { HttpClient } from "./http-client";

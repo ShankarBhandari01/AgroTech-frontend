@@ -6,28 +6,18 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getAuthApiService, getAuthRepository } from "@/lib/services";
-import { AuthResponse, LoginType, RegisterUserType } from "@/types";
+import { AuthResponse, LoginType, RegisterUserType, User } from "@/types";
 import { QueryConfig, MutationConfig } from "../types";
 import { queryKeys } from "../query-keys";
 
 // ============= QUERIES =============
-
-export function useCurrentUser(config?: QueryConfig) {
-  const token = getAuthRepository().getToken();
-
-  return useQuery({
+export function useCurrentUser(config?: QueryConfig<User>) {
+  return useQuery<User>({
     queryKey: queryKeys.auth.me(),
-
-    queryFn: async () => {
-      const authApi = getAuthApiService();
-      return authApi.getCurrentUser();
-    },
-
-    enabled: !!token,
-
+    queryFn: () => getAuthApiService().me(),
+    enabled: config?.enabled ?? true,
     retry: false,
-    staleTime: 1000 * 60 * 10,
-
+    staleTime: Infinity,
     ...config,
   });
 }
@@ -39,17 +29,15 @@ export function useLoginMutation(
 ) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ email, password }: LoginType) => {
+    mutationFn: async ({ email, password, remember }: LoginType) => {
       const authApi = getAuthApiService();
-      return authApi.login(email, password);
+      return authApi.login(email, password, remember);
     },
-    onSuccess: (data) => {
-      getAuthRepository().setTokens(
-        data.tokens.accessToken,
-        data.tokens.refreshToken,
-      );
-      getAuthRepository().setUser(data.user);
-      queryClient.setQueryData(queryKeys.auth.me(), data.user);
+    onSuccess: async (data) => {
+      await queryClient.fetchQuery({
+        queryKey: queryKeys.auth.me(),
+        queryFn: () => getAuthApiService().me(),
+      });
     },
     ...config,
   });
@@ -81,7 +69,7 @@ export function useRegisterMutation(
         password,
       });
     },
-    onSuccess: (data) => {
+    onSuccess:  (data) => {
       // getAuthRepository().setUser(data.user);
       // queryClient.setQueryData(queryKeys.auth.me(), data.user);
     },
@@ -102,6 +90,7 @@ export function useLogoutMutation(config?: MutationConfig<void, Error, void>) {
       getAuthRepository().clearTokens();
       queryClient.removeQueries({ queryKey: queryKeys.auth.all });
       queryClient.removeQueries({ queryKey: queryKeys.auth.me() });
+      queryClient.clear();
     },
 
     ...config,

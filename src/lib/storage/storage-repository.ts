@@ -1,6 +1,6 @@
 /**
  * Secure Storage Repository
- * Implements Single Responsibility - safe localStorage management
+ * safe localStorage management
  * Provides memoization to reduce localStorage reads
  */
 
@@ -51,6 +51,10 @@ export class StorageRepository {
 
   get<T>(key: string, defaultValue?: T): T | null {
     const fullKey = this.getKey(key);
+
+    if (this.memoryCache.has(fullKey)) {
+      return this.memoryCache.get(fullKey);
+    }
 
     if (!this.isClient() || this.useMemory) {
       return defaultValue ?? null;

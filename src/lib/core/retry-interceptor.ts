@@ -1,7 +1,7 @@
 /**
  * Retry Strategy with Exponential Backoff
  * Implements resilience pattern for transient failures
- * Follows Open/Closed Principle - can be extended for different retry strategies
+ * can be extended for different retry strategies
  */
 
 import { Interceptor, HttpError, RequestConfig } from "./http-client";

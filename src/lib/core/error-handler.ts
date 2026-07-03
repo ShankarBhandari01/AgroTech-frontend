@@ -1,6 +1,5 @@
 /**
  * Centralized Error Handler
- * Implements Single Responsibility - error normalization and mapping
  * Provides typed error handling for different error scenarios
  */
 

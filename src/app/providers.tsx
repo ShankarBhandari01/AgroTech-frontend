@@ -9,6 +9,7 @@ import {
 
 import { useNotificationStore } from '@/lib/notifications/notification.store';
 import AuthGuard from '@/components/auth/AuthGuard';
+import { ConfirmDialogProvider } from '@/components/dialog-box/ConfirmDialogProvider';
 
 export function Providers({ children }: { children: ReactNode }) {
   const [queryClient] = useState(() =>
@@ -41,7 +42,9 @@ export function Providers({ children }: { children: ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <AuthGuard>{children}</AuthGuard>
+      <ConfirmDialogProvider>
+        <AuthGuard>{children}</AuthGuard>
+      </ConfirmDialogProvider>
     </QueryClientProvider>
   );
 }

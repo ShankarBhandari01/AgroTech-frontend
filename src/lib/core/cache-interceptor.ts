@@ -1,6 +1,5 @@
 /**
  * Request/Response Cache with TTL
- * Implements Single Responsibility Principle - caching logic only
  * Provides performance optimization through response caching and deduplication
  */
 

@@ -25,8 +25,6 @@ export default function ReportsPage() {
 
   return (
     <div className="min-h-screen bg-stone-50">
-      <Header title="Reports & Analytics" subtitle="Intervention outcomes and system performance" />
-
       <div className="p-6 space-y-6">
         {/* Action bar */}
         <div className="flex gap-3">

@@ -11,11 +11,12 @@ import { AuthResponse, RegisterUserType } from "@/types";
 export class AuthApiService {
   constructor(private httpClient: HttpClient) {}
 
-  async login(email: string, password: string): Promise<AuthResponse> {
+  async login(email: string, password: string, remember?: boolean): Promise<AuthResponse> {
     try {
       const response = await this.httpClient.post<AuthResponse>("/auth/login", {
         email,
         password,
+        remember,
       });
       return response.data;
     } catch (error) {
@@ -36,10 +37,10 @@ export class AuthApiService {
     }
   }
 
-  async getCurrentUser(): Promise<any> {
+  async me(): Promise<any> {
     try {
       const response = await this.httpClient.get("/auth/me");
-      return response.data;
+      return response.data.user;
     } catch (error) {
       throw ErrorHandler.handle(error);
     }
