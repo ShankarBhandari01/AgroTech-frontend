@@ -34,6 +34,7 @@ export function useLoginMutation(
       return authApi.login(email, password, remember);
     },
     onSuccess: async (data) => {
+      getAuthRepository().setTokens(data.tokens.accessToken, data.tokens.refreshToken);
       await queryClient.fetchQuery({
         queryKey: queryKeys.auth.me(),
         queryFn: () => getAuthApiService().me(),

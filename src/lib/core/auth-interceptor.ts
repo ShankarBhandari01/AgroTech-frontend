@@ -4,6 +4,7 @@
  * Provides token injection and 401 error handling
  */
 
+import { getAuthRepository } from "../services";
 import { Interceptor, HttpError, RequestConfig } from "./http-client";
 
 export interface AuthInterceptorConfig {
@@ -13,13 +14,12 @@ export interface AuthInterceptorConfig {
 
 export class AuthInterceptor implements Interceptor {
   constructor(private config: AuthInterceptorConfig) {}
-
   request = async (config: RequestConfig): Promise<RequestConfig> => {
     const token = this.config.getToken();
     if (token) {
       config.headers = {
         ...config.headers,
-       // Authorization: `Bearer ${token}`,
+        Authorization: `Bearer ${token}`,
       };
     }
     return config;
