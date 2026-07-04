@@ -7,10 +7,11 @@ import {
   Phone, Calendar, Ruler, Sprout, User2, Clock, AlertTriangle,
   ClipboardList, ArrowUpRight, type LucideIcon,
 } from 'lucide-react';
+import AddFarmerModal from './add-farmers/add-farmer.modal';
 
-type FarmerStatus = 'Active' | 'Inactive';
+export type FarmerStatus = 'Active' | 'Inactive';
 
-interface Farmer {
+export interface Farmer {
   name: string;
   age: number;
   phone: string;
@@ -49,7 +50,7 @@ const cropStyles: Record<string, string> = {
   Cocoyam: 'bg-stone-100 text-stone-600',
 };
 
-const farmers: Farmer[] = [
+const initialFarmers: Farmer[] = [
   { name: 'Baba Musa', age: 45, phone: '0803 123 4567', state: 'Kaduna', lga: 'Igabi', crops: ['Maize', 'Groundnut'], status: 'Active', img: 'https://images.unsplash.com/photo-1552058544-f2b08422138a?w=100&h=100&fit=crop' },
   { name: 'Aisha Bello', age: 38, phone: '0701 987 6543', state: 'Kano', lga: 'Kumbotso', crops: ['Rice', 'Tomato'], status: 'Active', img: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=100&h=100&fit=crop' },
   { name: 'John Danladi', age: 52, phone: '0806 555 1234', state: 'Niger', lga: 'Chanchaga', crops: ['Maize', 'Cowpea'], status: 'Active', img: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&h=100&fit=crop' },
@@ -122,11 +123,13 @@ function StatCard({ label, value, delta, icon: Icon }: Stat) {
 }
 
 interface FarmersTableProps {
+  farmers: Farmer[];
   selected: Farmer | null;
   onSelect: (farmer: Farmer) => void;
+  onAddFarmerClick: () => void;
 }
 
-function FarmersTable({ selected, onSelect }: FarmersTableProps) {
+function FarmersTable({ farmers, selected, onSelect, onAddFarmerClick }: FarmersTableProps) {
   const [query, setQuery] = useState('');
   const filtered = farmers.filter((f) =>
     `${f.name} ${f.phone} ${f.lga}`.toLowerCase().includes(query.toLowerCase())
@@ -152,7 +155,10 @@ function FarmersTable({ selected, onSelect }: FarmersTableProps) {
           All States
           <ChevronDown className="h-4 w-4 text-stone-400" />
         </button>
-        <button className="flex items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-emerald-700">
+        <button
+          onClick={onAddFarmerClick}
+          className="flex items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-emerald-700"
+        >
           <Plus className="h-4 w-4" />
           Add Farmer
         </button>
@@ -218,7 +224,7 @@ function FarmersTable({ selected, onSelect }: FarmersTableProps) {
       </div>
 
       <div className="mt-5 flex items-center justify-between text-sm text-stone-500">
-        <p>Showing 1 to 8 of 12,643 farmers</p>
+        <p>Showing 1 to {Math.min(8, farmers.length)} of {farmers.length.toLocaleString()} farmers</p>
         <div className="flex items-center gap-1.5">
           <button className="rounded-md p-1.5 hover:bg-stone-100">
             <ChevronLeft className="h-4 w-4" />
@@ -350,7 +356,14 @@ function FarmerDetail({ farmer }: { farmer: Farmer }) {
 }
 
 const FarmerPage = () => {
-  const [selected, setSelected] = useState(farmers[0]);
+  const [farmers, setFarmers] = useState<Farmer[]>(initialFarmers);
+  const [selected, setSelected] = useState<Farmer>(initialFarmers[0]);
+  const [isAddOpen, setIsAddOpen] = useState(false);
+
+  function handleAddFarmer(farmer: Farmer) {
+    setFarmers((prev) => [farmer, ...prev]);
+    setSelected(farmer);
+  }
 
   return (
     <div className="min-h-screen bg-[#f4f1ea]">
@@ -364,10 +377,21 @@ const FarmerPage = () => {
         </div>
 
         <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[1fr_360px]">
-          <FarmersTable selected={selected} onSelect={setSelected} />
+          <FarmersTable
+            farmers={farmers}
+            selected={selected}
+            onSelect={setSelected}
+            onAddFarmerClick={() => setIsAddOpen(true)}
+          />
           <FarmerDetail farmer={selected} />
         </div>
       </main>
+
+      <AddFarmerModal
+        open={isAddOpen}
+        onClose={() => setIsAddOpen(false)}
+        onAdd={handleAddFarmer}
+      />
     </div>
   );
 };

@@ -4,7 +4,6 @@
  * Provides token injection and 401 error handling
  */
 
-import { getAuthRepository } from "../services";
 import { Interceptor, HttpError, RequestConfig } from "./http-client";
 
 export interface AuthInterceptorConfig {
