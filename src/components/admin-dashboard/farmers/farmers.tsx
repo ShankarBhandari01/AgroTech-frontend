@@ -1,42 +1,34 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Users, MapPin, ChevronDown,
   Search, Plus, MoreVertical, ChevronLeft, ChevronRight,
-  Phone, Calendar, Ruler, Sprout, User2, Clock, AlertTriangle,
-  ClipboardList, ArrowUpRight, type LucideIcon,
+  Calendar, Ruler, Sprout, Clock, AlertTriangle,
+  ClipboardList, type LucideIcon,
+  Loader2, X,
 } from 'lucide-react';
-import AddFarmerModal from './add-farmers/add-farmer.modal';
+import { AddFarmerModal } from './add-farmers/add-farmer.modal';
+import { Farmer, FarmerStatus, Pagination } from '@/types';
+import { useFarmersQuery } from '@/lib/queries/farmers/farmers';
+import { FarmerProfileModal } from './farmer-profile/FarmerProfileModal';
 
-export type FarmerStatus = 'Active' | 'Inactive';
 
-export interface Farmer {
-  name: string;
-  age: number;
-  phone: string;
-  state: string;
-  lga: string;
-  crops: string[];
-  status: FarmerStatus;
-  img: string;
-}
-
-interface Stat {
+export interface Stat {
   label: string;
   value: string;
   delta: string;
   icon: LucideIcon;
 }
 
-interface Advisory {
+export interface Advisory {
   title: string;
   date: string;
   tag: string;
   icon: LucideIcon;
 }
 
-const cropStyles: Record<string, string> = {
+export const cropStyles: Record<string, string> = {
   Maize: 'bg-emerald-50 text-emerald-700',
   Groundnut: 'bg-emerald-50 text-emerald-700',
   Rice: 'bg-rose-50 text-rose-600',
@@ -50,32 +42,25 @@ const cropStyles: Record<string, string> = {
   Cocoyam: 'bg-stone-100 text-stone-600',
 };
 
-const initialFarmers: Farmer[] = [
-  { name: 'Baba Musa', age: 45, phone: '0803 123 4567', state: 'Kaduna', lga: 'Igabi', crops: ['Maize', 'Groundnut'], status: 'Active', img: 'https://images.unsplash.com/photo-1552058544-f2b08422138a?w=100&h=100&fit=crop' },
-  { name: 'Aisha Bello', age: 38, phone: '0701 987 6543', state: 'Kano', lga: 'Kumbotso', crops: ['Rice', 'Tomato'], status: 'Active', img: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=100&h=100&fit=crop' },
-  { name: 'John Danladi', age: 52, phone: '0806 555 1234', state: 'Niger', lga: 'Chanchaga', crops: ['Maize', 'Cowpea'], status: 'Active', img: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&h=100&fit=crop' },
-  { name: 'Hauwa Ibrahim', age: 29, phone: '0702 222 3344', state: 'Katsina', lga: 'Batagarawa', crops: ['Millet', 'Sesame'], status: 'Inactive', img: 'https://images.unsplash.com/photo-1531123897727-8f129e1688ce?w=100&h=100&fit=crop' },
-  { name: 'Sani Garba', age: 60, phone: '0809 876 5432', state: 'Oyo', lga: 'Ibarapa', crops: ['Cassava', 'Maize'], status: 'Active', img: 'https://images.unsplash.com/photo-1547425260-76bcadfb4f2c?w=100&h=100&fit=crop' },
-  { name: 'Grace Okafor', age: 34, phone: '0810 444 1122', state: 'Enugu', lga: 'Udi', crops: ['Vegetables', 'Pepper'], status: 'Active', img: 'https://images.unsplash.com/photo-1544717305-2782549b5136?w=100&h=100&fit=crop' },
-  { name: 'Haruna Yakubu', age: 41, phone: '0705 333 7788', state: 'Borno', lga: 'Maiduguri', crops: ['Rice', 'Maize'], status: 'Active', img: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=100&h=100&fit=crop' },
-  { name: 'Ngozi Eze', age: 36, phone: '0802 999 2211', state: 'Abia', lga: 'Aba North', crops: ['Cassava', 'Cocoyam'], status: 'Inactive', img: 'https://images.unsplash.com/photo-1489424731084-a5d8b219a5bb?w=100&h=100&fit=crop' },
-];
-
-const stats: Stat[] = [
+export const stats: Stat[] = [
   { label: 'Total Farmers', value: '12,643', delta: '+12.5% from last month', icon: Users },
   { label: 'Active Farmers', value: '9,782', delta: '+8.3% from last month', icon: Sprout },
   { label: 'New This Month', value: '1,243', delta: '+15.2% from last month', icon: Sprout },
   { label: 'States Covered', value: '24', delta: '+2 new states', icon: MapPin },
 ];
 
-const advisories: Advisory[] = [
+export const advisories: Advisory[] = [
   { title: 'Fall Armyworm Alert', date: 'May 28, 2025', tag: 'Maize', icon: AlertTriangle },
   { title: 'Planting Season Advisory', date: 'May 20, 2025', tag: 'General', icon: ClipboardList },
 ];
 
-const detailTabs = ['Overview', 'Farm Info', 'Activity', 'Advisories'];
+export const detailTabs = ['Overview', 'Farm Info', 'Activity'];
 
-function StatusPill({ status }: { status: FarmerStatus }) {
+
+function getCropStyle(crop: string) {
+  return cropStyles[crop] || 'bg-stone-100 text-stone-600';
+}
+export function StatusPill({ status }: { status: FarmerStatus }) {
   const styles = status === 'Active'
     ? 'bg-emerald-50 text-emerald-700'
     : 'bg-amber-50 text-amber-700';
@@ -86,28 +71,7 @@ function StatusPill({ status }: { status: FarmerStatus }) {
   );
 }
 
-function Hero() {
-  return (
-    <div className="relative mx-6 mt-6 overflow-hidden rounded-2xl lg:mx-8">
-      <div className="absolute inset-0">
-        <img
-          src="https://images.unsplash.com/photo-1594771804886-a933bb2d609b?w=1400&h=500&fit=crop"
-          alt="Farmland"
-          className="h-full w-full object-cover"
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#f4f1ea] via-[#f4f1ea]/60 to-transparent" />
-      </div>
-      <div className="relative px-8 py-10">
-        <h1 className="text-4xl font-semibold text-stone-900">Farmers</h1>
-        <p className="mt-2 max-w-xs text-[15px] text-stone-600">
-          Manage and support farmers across Nigeria's farming communities.
-        </p>
-      </div>
-    </div>
-  );
-}
-
-function StatCard({ label, value, delta, icon: Icon }: Stat) {
+export function StatCard({ label, value, delta, icon: Icon }: Stat) {
   return (
     <div className="flex items-start gap-4 rounded-2xl bg-white p-5 shadow-sm">
       <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50">
@@ -125,14 +89,25 @@ function StatCard({ label, value, delta, icon: Icon }: Stat) {
 interface FarmersTableProps {
   farmers: Farmer[];
   selected: Farmer | null;
+  pagination?: Pagination;
+  onPageChange: (page: number) => void;
   onSelect: (farmer: Farmer) => void;
   onAddFarmerClick: () => void;
 }
 
-function FarmersTable({ farmers, selected, onSelect, onAddFarmerClick }: FarmersTableProps) {
+function FarmersTable({
+  farmers,
+  selected,
+  onSelect,
+  onAddFarmerClick,
+  pagination,
+  onPageChange,
+}: FarmersTableProps) {
   const [query, setQuery] = useState('');
   const filtered = farmers.filter((f) =>
-    `${f.name} ${f.phone} ${f.lga}`.toLowerCase().includes(query.toLowerCase())
+    `${f.firstName} ${f.lastName} ${f.phone} ${f.lga}`
+      .toLowerCase()
+      .includes(query.toLowerCase())
   );
 
   return (
@@ -164,7 +139,7 @@ function FarmersTable({ farmers, selected, onSelect, onAddFarmerClick }: Farmers
         </button>
       </div>
 
-      <div className="mt-5 overflow-x-auto">
+      <div className="mt-5 overflow-x-auto overflow-y-visible">
         <table className="w-full text-left">
           <thead>
             <tr className="text-xs font-medium uppercase tracking-wide text-stone-400">
@@ -178,18 +153,25 @@ function FarmersTable({ farmers, selected, onSelect, onAddFarmerClick }: Farmers
             </tr>
           </thead>
           <tbody className="divide-y divide-stone-100">
+            {filtered.length === 0 && (
+              <tr>
+                <td colSpan={7} className="py-10 text-center text-sm text-stone-400">
+                  No farmers found.
+                </td>
+              </tr>
+            )}
             {filtered.map((f) => (
               <tr
-                key={f.name}
+                key={f.id}
                 onClick={() => onSelect(f)}
-                className={`cursor-pointer text-sm transition-colors ${selected?.name === f.name ? 'bg-emerald-50/60' : 'hover:bg-stone-50'
+                className={`cursor-pointer text-sm transition-colors ${selected?.id === f.id ? 'bg-emerald-50/60' : 'hover:bg-stone-50'
                   }`}
               >
                 <td className="py-3 pr-4">
                   <div className="flex items-center gap-3">
-                    <img src={f.img} alt={f.name} className="h-9 w-9 rounded-full object-cover" />
+                    <img src={f.profilePicture} alt={f.firstName + f.lastName} className="h-9 w-9 rounded-full object-cover" />
                     <div>
-                      <p className="font-medium text-stone-800">{f.name}</p>
+                      <p className="font-medium text-stone-800">{f.firstName} {f.lastName}</p>
                       <p className="text-xs text-stone-400">{f.age} years</p>
                     </div>
                   </div>
@@ -198,15 +180,51 @@ function FarmersTable({ farmers, selected, onSelect, onAddFarmerClick }: Farmers
                 <td className="py-3 pr-4 text-stone-600">{f.state}</td>
                 <td className="py-3 pr-4 text-stone-600">{f.lga}</td>
                 <td className="py-3 pr-4">
-                  <div className="flex flex-wrap gap-1.5">
-                    {f.crops.map((c) => (
+                  <div className="group relative flex flex-wrap gap-1.5 items-center">
+                    {/* show first 2 crops only */}
+                    {f.crops.slice(0, 2).map((c) => (
                       <span
                         key={c}
-                        className={`rounded-full px-2.5 py-1 text-xs font-medium ${cropStyles[c] || 'bg-stone-100 text-stone-600'}`}
+                        className={`rounded-full px-2.5 py-1 text-xs font-medium ${getCropStyle(c)}`}
                       >
                         {c}
                       </span>
                     ))}
+
+                    {/* overflow indicator */}
+                    {f.crops.length > 2 && (
+                      <span className="text-xs text-stone-500 cursor-default">
+                        +{f.crops.length - 2}
+                      </span>
+                    )}
+
+                    {/* hover popup */}
+                    {f.crops.length > 0 && (
+                      <div
+                        className="
+                                absolute z-20 hidden min-w-[180px]
+                                rounded-lg border border-stone-100 bg-white p-2 shadow-md
+                                group-hover:block
+                                top-8 left-1/2 -translate-x-1/2
+                                sm:left-auto sm:right-0 sm:translate-x-0
+                              "
+                      >
+                        <p className="mb-1 text-[10px] uppercase tracking-wide text-stone-400">
+                          All crops
+                        </p>
+
+                        <div className="flex flex-wrap gap-1.5">
+                          {f.crops.map((c) => (
+                            <span
+                              key={c}
+                              className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${getCropStyle(c)}`}
+                            >
+                              {c}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </td>
                 <td className="py-3 pr-4">
@@ -222,168 +240,178 @@ function FarmersTable({ farmers, selected, onSelect, onAddFarmerClick }: Farmers
           </tbody>
         </table>
       </div>
+      {pagination && (
+        <div className="mt-5 flex items-center justify-between text-sm text-stone-500">
+          <p>
+            {pagination.total === 0
+              ? 'No farmers to display'
+              : `Showing ${(pagination.page - 1) * pagination.limit + 1}–${Math.min(
+                pagination.page * pagination.limit,
+                pagination.total
+              )} of ${pagination.total}`}
+          </p>
 
-      <div className="mt-5 flex items-center justify-between text-sm text-stone-500">
-        <p>Showing 1 to {Math.min(8, farmers.length)} of {farmers.length.toLocaleString()} farmers</p>
-        <div className="flex items-center gap-1.5">
-          <button className="rounded-md p-1.5 hover:bg-stone-100">
-            <ChevronLeft className="h-4 w-4" />
-          </button>
-          {[1, 2, 3].map((n) => (
+          <div className="flex items-center gap-1.5">
             <button
-              key={n}
-              className={`h-8 w-8 rounded-md text-sm font-medium ${n === 1 ? 'bg-emerald-600 text-white' : 'text-stone-600 hover:bg-stone-100'
-                }`}
+              onClick={() => onPageChange(pagination.page - 1)}
+              disabled={!pagination.hasPreviousPage}
+              className="rounded-md p-1.5 hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {n}
+              <ChevronLeft className="h-4 w-4" />
             </button>
-          ))}
-          <span className="px-1 text-stone-400">...</span>
-          <button className="h-8 w-8 rounded-md text-sm font-medium text-stone-600 hover:bg-stone-100">
-            1,581
-          </button>
-          <button className="rounded-md p-1.5 hover:bg-stone-100">
-            <ChevronRight className="h-4 w-4" />
-          </button>
+
+            {Array.from(
+              { length: pagination.totalPages },
+              (_, i) => i + 1
+            )
+              .filter((page) => {
+                return (
+                  page === 1 ||
+                  page === pagination.totalPages ||
+                  Math.abs(page - pagination.page) <= 1
+                );
+              })
+              .map((page, index, arr) => (
+                <div key={page} className="flex items-center">
+                  {index > 0 && arr[index - 1] !== page - 1 && (
+                    <span className="px-2 text-stone-400">...</span>
+                  )}
+
+                  <button
+                    onClick={() => onPageChange(page)}
+                    disabled={page === pagination.page}
+                    className={`h-8 w-8 rounded-md text-sm font-medium ${page === pagination.page
+                      ? 'bg-emerald-600 text-white'
+                      : 'text-stone-600 hover:bg-stone-100'
+                      }`}
+                  >
+                    {page}
+                  </button>
+                </div>
+              ))}
+
+            <button
+              onClick={() => onPageChange(pagination.page + 1)}
+              disabled={!pagination.hasNextPage}
+              className="rounded-md p-1.5 hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }
 
-function FarmerDetail({ farmer }: { farmer: Farmer }) {
-  const [tab, setTab] = useState('Overview');
-
+export function InfoRow({
+  icon: Icon,
+  label,
+  value,
+}: {
+  icon: LucideIcon;
+  label: string;
+  value?: string;
+}) {
   return (
-    <div className="space-y-6">
-      <div className="rounded-2xl bg-white p-6 shadow-sm">
-        <div className="flex items-start justify-between">
-          <div className="flex items-center gap-3">
-            <img src={farmer.img} alt={farmer.name} className="h-14 w-14 rounded-full object-cover" />
-            <div>
-              <p className="font-semibold text-stone-900">{farmer.name}</p>
-              <p className="mt-1 flex items-center gap-1.5 text-xs text-stone-500">
-                <Phone className="h-3.5 w-3.5" /> {farmer.phone}
-              </p>
-              <p className="mt-1 flex items-center gap-1.5 text-xs text-stone-500">
-                <MapPin className="h-3.5 w-3.5" /> {farmer.lga}, {farmer.state} State
-              </p>
-              <p className="mt-1 flex items-center gap-1.5 text-xs text-stone-500">
-                <MapPin className="h-3.5 w-3.5" /> {farmer.age} years old
-              </p>
-            </div>
-          </div>
-          <StatusPill status={farmer.status} />
-        </div>
-
-        <div className="mt-5 flex gap-5 border-b border-stone-100 text-sm">
-          {detailTabs.map((t) => (
-            <button
-              key={t}
-              onClick={() => setTab(t)}
-              className={`-mb-px border-b-2 pb-2.5 font-medium transition-colors ${tab === t
-                  ? 'border-emerald-600 text-emerald-700'
-                  : 'border-transparent text-stone-400 hover:text-stone-600'
-                }`}
-            >
-              {t}
-            </button>
-          ))}
-        </div>
-
-        <dl className="mt-4 space-y-4 text-sm">
-          <div className="flex items-center justify-between">
-            <dt className="flex items-center gap-2 text-stone-500">
-              <Calendar className="h-4 w-4" /> Registration Date
-            </dt>
-            <dd className="font-medium text-stone-800">Jan 15, 2024</dd>
-          </div>
-          <div className="flex items-center justify-between">
-            <dt className="flex items-center gap-2 text-stone-500">
-              <Ruler className="h-4 w-4" /> Farm Size
-            </dt>
-            <dd className="font-medium text-stone-800">2.5 hectares</dd>
-          </div>
-          <div className="flex items-center justify-between">
-            <dt className="flex items-center gap-2 text-stone-500">
-              <Sprout className="h-4 w-4" /> Primary Crops
-            </dt>
-            <dd className="font-medium text-stone-800">{farmer.crops.join(', ')}</dd>
-          </div>
-          <div className="flex items-center justify-between">
-            <dt className="flex items-center gap-2 text-stone-500">
-              <User2 className="h-4 w-4" /> Extension Officer
-            </dt>
-            <dd className="font-medium text-stone-800">Maryam Usman</dd>
-          </div>
-          <div className="flex items-center justify-between">
-            <dt className="flex items-center gap-2 text-stone-500">
-              <Clock className="h-4 w-4" /> Last Contact
-            </dt>
-            <dd className="font-medium text-stone-800">May 30, 2025</dd>
-          </div>
-        </dl>
-      </div>
-
-      <div className="rounded-2xl bg-white p-6 shadow-sm">
-        <div className="flex items-center justify-between">
-          <h3 className="font-semibold text-stone-900">Recent Advisories</h3>
-          <button className="flex items-center gap-1 text-sm font-medium text-emerald-600 hover:text-emerald-700">
-            View all <ArrowUpRight className="h-3.5 w-3.5" />
-          </button>
-        </div>
-        <div className="mt-4 space-y-3">
-          {advisories.map(({ title, date, tag, icon: Icon }) => (
-            <div key={title} className="flex items-center justify-between rounded-xl bg-stone-50 p-3">
-              <div className="flex items-center gap-3">
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-50">
-                  <Icon className="h-4 w-4 text-emerald-600" />
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-stone-800">{title}</p>
-                  <p className="text-xs text-stone-400">{date}</p>
-                </div>
-              </div>
-              <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-medium text-emerald-700">
-                {tag}
-              </span>
-            </div>
-          ))}
-        </div>
-      </div>
+    <div className="flex items-center justify-between">
+      <dt className="flex items-center gap-2 text-stone-500">
+        <Icon className="h-4 w-4" />
+        {label}
+      </dt>
+      <dd className="font-medium text-stone-800">{value}</dd>
     </div>
   );
 }
 
+
+const PAGE_SIZE = 5;
 const FarmerPage = () => {
-  const [farmers, setFarmers] = useState<Farmer[]>(initialFarmers);
-  const [selected, setSelected] = useState<Farmer>(initialFarmers[0]);
+  const [page, setPage] = useState(1);
+  const [selected, setSelected] = useState<Farmer | null>(null);
   const [isAddOpen, setIsAddOpen] = useState(false);
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
+
+  const {
+    data,
+    isPending,
+    isError,
+    error,
+  } = useFarmersQuery({
+    page,
+    limit: PAGE_SIZE,
+  });
+
+  const farmers = data?.data ?? [];
+  const pagination = data?.pagination;
+
+  // Keep selected farmer valid when page changes
+  useEffect(() => {
+    if (!farmers.length) {
+      setSelected(null);
+      return;
+    }
+
+    setSelected((current) => {
+      if (!current) return farmers[0];
+      return farmers.find((farmer: Farmer) => farmer.id === current.id) ?? current;
+    });
+  }, [farmers]);
+
+  function handleSelectFarmer(farmer: Farmer) {
+    setSelected(farmer);
+    setIsProfileOpen(true);
+  }
 
   function handleAddFarmer(farmer: Farmer) {
-    setFarmers((prev) => [farmer, ...prev]);
     setSelected(farmer);
+    setIsAddOpen(false);
+    setIsProfileOpen(true);
+  }
+
+  const handlePageChange = (newPage: number) => {
+    if (!pagination) return;
+    if (newPage < 1 || newPage > pagination.totalPages) return;
+    setPage(newPage);
+  };
+
+  if (isPending) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin" />
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div className="flex min-h-screen items-center justify-center text-red-500">
+        {error instanceof Error ? error.message : 'Failed to load farmers'}
+      </div>
+    );
   }
 
   return (
-    <div className="min-h-screen bg-[#f4f1ea]">
-      <Hero />
+    <div className="min-h-screen bg-stone-50">
 
-      <main className="px-6 py-6 lg:px-8">
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <main className="px-6 pb-6 lg:px-3 space-y-6">
+
+        {/* STATS */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           {stats.map((s) => (
             <StatCard key={s.label} {...s} />
           ))}
         </div>
 
-        <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[1fr_360px]">
+        <div className="bg-white border border-stone-100 rounded-2xl p-6">
           <FarmersTable
             farmers={farmers}
             selected={selected}
-            onSelect={setSelected}
+            onSelect={handleSelectFarmer}
+            pagination={pagination}
+            onPageChange={handlePageChange}
             onAddFarmerClick={() => setIsAddOpen(true)}
           />
-          <FarmerDetail farmer={selected} />
         </div>
       </main>
 
@@ -392,6 +420,13 @@ const FarmerPage = () => {
         onClose={() => setIsAddOpen(false)}
         onAdd={handleAddFarmer}
       />
+
+      {isProfileOpen && selected && (
+        <FarmerProfileModal
+          farmer={selected}
+          onClose={() => setIsProfileOpen(false)}
+        />
+      )}
     </div>
   );
 };

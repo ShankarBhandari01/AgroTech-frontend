@@ -34,6 +34,7 @@ export interface RequestConfig {
   body?: any;
   timeout?: number;
   signal?: AbortSignal;
+  params?: Record<string, string | number | boolean | undefined>;
 }
 
 export class HttpClient {
@@ -101,9 +102,22 @@ export class HttpClient {
   ): Promise<HttpResponse<T>> {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), config.timeout);
-
     try {
-      const response = await fetch(config.url, {
+      const url = new URL(config.url, this.baseUrl);
+
+      url.search = new URLSearchParams(
+        Object.entries(config.params ?? {}).reduce(
+          (acc, [key, value]) => {
+            if (value !== undefined && value !== null) {
+              acc[key] = String(value);
+            }
+            return acc;
+          },
+          {} as Record<string, string>,
+        ),
+      ).toString();
+
+      const response = await fetch(url, {
         method: config.method,
         headers: config.headers,
         body: config.body ? JSON.stringify(config.body) : undefined,
@@ -152,8 +166,15 @@ export class HttpClient {
   }
 
   // Convenience methods
-  get<T = any>(url: string): Promise<HttpResponse<T>> {
-    return this.request<T>({ method: "GET", url });
+  get<T = any>(
+    url: string,
+    params?: Record<string, string | number | boolean | undefined>,
+  ): Promise<HttpResponse<T>> {
+    return this.request<T>({
+      method: "GET",
+      url,
+      params,
+    });
   }
 
   post<T = any>(url: string, body?: any): Promise<HttpResponse<T>> {

@@ -25,4 +25,7 @@ export const queryKeys = {
     current_intervention: () =>
       [...queryKeys.dashboard.all, "currentIntervention"] as const,
   },
+  farmers: {
+    all: ["farmers"] as const,
+  },
 };

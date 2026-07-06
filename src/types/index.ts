@@ -1,3 +1,34 @@
+export type FarmerStatus = "Active" | "Inactive";
+// farmers Reponse type
+
+export interface FarmerResponsePagination {
+  data: Farmer[];
+  pagination: Pagination;
+}
+
+export interface Pagination {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+  hasNextPage: boolean;
+  hasPreviousPage: boolean;
+}
+
+export interface Farmer {
+  id?: string;
+  firstName: string;
+  lastName?: string;
+  age: number;
+  phone: string;
+  state: string;
+  farmSize?:string;
+  location?: string;
+  lga: string;
+  crops: string[];
+  status: FarmerStatus;
+  profilePicture: string;
+}
 // Auth Types
 export interface User {
   id: string;
@@ -247,4 +278,8 @@ export interface ActiveAlertsView {
 
 export interface CurrentInterventions {
   currentInterventions: Intervention[];
+}
+export interface PaginationQueryParams {
+  page?: number;
+  limit?: number;
 }

@@ -8,12 +8,14 @@ import { createHttpClient, StorageRepository } from "../core/index";
 import { AuthRepository } from "../repositories/auth-repository";
 import { AuthApiService } from "./auth-api.service";
 import { DashboardApiService } from "./dashboard-api.service";
+import { FarmerService } from "./farmers-api.service";
 
 let httpClient: ReturnType<typeof createHttpClient> | null = null;
 let storageRepo: StorageRepository | null = null;
 let authRepository: AuthRepository | null = null;
 let authApiService: AuthApiService | null = null;
 let dashboardApiService: DashboardApiService | null = null;
+let farmerService: FarmerService | null = null;
 
 export function initializeServices() {
   const baseUrl =
@@ -56,6 +58,9 @@ export function initializeServices() {
 
   // Initialise DashboardService
   dashboardApiService = new DashboardApiService(httpClient);
+
+  // Initialise FarmerService
+  farmerService = new FarmerService(httpClient);
 }
 
 export function getHttpClient() {
@@ -82,6 +87,12 @@ export function getDashboardApiService() {
   if (!dashboardApiService) initializeServices();
   return dashboardApiService!;
 }
+
+export function getFarmerService() {
+  if (!farmerService) initializeServices();
+  return farmerService!;
+}
+
 // Initialize on import
 if (typeof window !== "undefined") {
   initializeServices();

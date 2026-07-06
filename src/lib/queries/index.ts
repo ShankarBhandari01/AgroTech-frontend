@@ -5,6 +5,7 @@
 
 export * from "./login/auth";
 export * from "./dashboard/dashboard";
+export * from "./farmers/farmers";
 export * from "./types";
 export * from "./query-keys";
 export * from "./factory";

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { X, Plus, User2 } from 'lucide-react';
-import { Farmer, FarmerStatus } from '../farmers';
+import { Farmer, FarmerStatus } from '@/types';
 
 interface AddFarmerModalProps {
   open: boolean;
@@ -77,7 +77,7 @@ function formatPhone(raw: string): string {
   return `${digits.slice(0, 4)} ${digits.slice(4, 7)} ${digits.slice(7)}`;
 }
 
-export default function AddFarmerModal({ open, onClose, onAdd }: AddFarmerModalProps) {
+export const AddFarmerModal = ({ open, onClose, onAdd }: AddFarmerModalProps) => {
   const [form, setForm] = useState<FormState>(initialForm);
   const [errors, setErrors] = useState<FormErrors>({});
   const [submitting, setSubmitting] = useState(false);
@@ -113,15 +113,16 @@ export default function AddFarmerModal({ open, onClose, onAdd }: AddFarmerModalP
     if (Object.keys(validationErrors).length > 0) return;
 
     setSubmitting(true);
-    const newFarmer: Farmer = {
-      name: form.name.trim(),
+    const newFarmer: Farmer
+      = {
+      firstName: form.name.trim(),
       age: Number(form.age),
       phone: form.phone.trim(),
       state: form.state,
       lga: form.lga.trim(),
       crops: form.crops,
       status: form.status,
-      img: `https://ui-avatars.com/api/?name=${encodeURIComponent(form.name.trim())}&background=ecfdf5&color=047857`,
+      profilePicture: `https://ui-avatars.com/api/?name=${encodeURIComponent(form.name.trim())}&background=ecfdf5&color=047857`,
     };
 
     onAdd(newFarmer);
@@ -169,8 +170,8 @@ export default function AddFarmerModal({ open, onClose, onAdd }: AddFarmerModalP
                 onChange={(e) => updateField('name', e.target.value)}
                 placeholder="e.g. Baba Musa"
                 className={`w-full rounded-lg border bg-stone-50/60 px-3.5 py-2.5 text-sm text-stone-800 placeholder:text-stone-400 focus:outline-none focus:ring-1 ${errors.name
-                    ? 'border-rose-300 focus:border-rose-400 focus:ring-rose-400'
-                    : 'border-stone-200 focus:border-emerald-500 focus:ring-emerald-500'
+                  ? 'border-rose-300 focus:border-rose-400 focus:ring-rose-400'
+                  : 'border-stone-200 focus:border-emerald-500 focus:ring-emerald-500'
                   }`}
               />
               {errors.name && <p className="mt-1 text-xs text-rose-500">{errors.name}</p>}
@@ -187,8 +188,8 @@ export default function AddFarmerModal({ open, onClose, onAdd }: AddFarmerModalP
                 onChange={(e) => updateField('age', e.target.value)}
                 placeholder="45"
                 className={`w-full rounded-lg border bg-stone-50/60 px-3.5 py-2.5 text-sm text-stone-800 placeholder:text-stone-400 focus:outline-none focus:ring-1 ${errors.age
-                    ? 'border-rose-300 focus:border-rose-400 focus:ring-rose-400'
-                    : 'border-stone-200 focus:border-emerald-500 focus:ring-emerald-500'
+                  ? 'border-rose-300 focus:border-rose-400 focus:ring-rose-400'
+                  : 'border-stone-200 focus:border-emerald-500 focus:ring-emerald-500'
                   }`}
               />
               {errors.age && <p className="mt-1 text-xs text-rose-500">{errors.age}</p>}
@@ -205,8 +206,8 @@ export default function AddFarmerModal({ open, onClose, onAdd }: AddFarmerModalP
                 placeholder="0803 123 4567"
                 inputMode="numeric"
                 className={`w-full rounded-lg border bg-stone-50/60 px-3.5 py-2.5 text-sm text-stone-800 placeholder:text-stone-400 focus:outline-none focus:ring-1 ${errors.phone
-                    ? 'border-rose-300 focus:border-rose-400 focus:ring-rose-400'
-                    : 'border-stone-200 focus:border-emerald-500 focus:ring-emerald-500'
+                  ? 'border-rose-300 focus:border-rose-400 focus:ring-rose-400'
+                  : 'border-stone-200 focus:border-emerald-500 focus:ring-emerald-500'
                   }`}
               />
               {errors.phone && <p className="mt-1 text-xs text-rose-500">{errors.phone}</p>}
@@ -219,8 +220,8 @@ export default function AddFarmerModal({ open, onClose, onAdd }: AddFarmerModalP
                 value={form.state}
                 onChange={(e) => updateField('state', e.target.value)}
                 className={`w-full rounded-lg border bg-stone-50/60 px-3.5 py-2.5 text-sm text-stone-800 focus:outline-none focus:ring-1 ${errors.state
-                    ? 'border-rose-300 focus:border-rose-400 focus:ring-rose-400'
-                    : 'border-stone-200 focus:border-emerald-500 focus:ring-emerald-500'
+                  ? 'border-rose-300 focus:border-rose-400 focus:ring-rose-400'
+                  : 'border-stone-200 focus:border-emerald-500 focus:ring-emerald-500'
                   }`}
               >
                 <option value="">Select state</option>
@@ -239,8 +240,8 @@ export default function AddFarmerModal({ open, onClose, onAdd }: AddFarmerModalP
                 onChange={(e) => updateField('lga', e.target.value)}
                 placeholder="e.g. Igabi"
                 className={`w-full rounded-lg border bg-stone-50/60 px-3.5 py-2.5 text-sm text-stone-800 placeholder:text-stone-400 focus:outline-none focus:ring-1 ${errors.lga
-                    ? 'border-rose-300 focus:border-rose-400 focus:ring-rose-400'
-                    : 'border-stone-200 focus:border-emerald-500 focus:ring-emerald-500'
+                  ? 'border-rose-300 focus:border-rose-400 focus:ring-rose-400'
+                  : 'border-stone-200 focus:border-emerald-500 focus:ring-emerald-500'
                   }`}
               />
               {errors.lga && <p className="mt-1 text-xs text-rose-500">{errors.lga}</p>}
@@ -256,10 +257,10 @@ export default function AddFarmerModal({ open, onClose, onAdd }: AddFarmerModalP
                     type="button"
                     onClick={() => updateField('status', status)}
                     className={`flex-1 rounded-lg border px-3.5 py-2.5 text-sm font-medium transition-colors ${form.status === status
-                        ? status === 'Active'
-                          ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                          : 'border-amber-200 bg-amber-50 text-amber-700'
-                        : 'border-stone-200 text-stone-500 hover:bg-stone-50'
+                      ? status === 'Active'
+                        ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                        : 'border-amber-200 bg-amber-50 text-amber-700'
+                      : 'border-stone-200 text-stone-500 hover:bg-stone-50'
                       }`}
                   >
                     {status}
@@ -282,8 +283,8 @@ export default function AddFarmerModal({ open, onClose, onAdd }: AddFarmerModalP
                       type="button"
                       onClick={() => toggleCrop(crop)}
                       className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${active
-                          ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                          : 'border-stone-200 text-stone-500 hover:bg-stone-50'
+                        ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                        : 'border-stone-200 text-stone-500 hover:bg-stone-50'
                         }`}
                     >
                       {crop}
