@@ -3,7 +3,7 @@ import { ErrorHandler } from "../core/error-handler";
 import {
   DashboardStatsReports,
   WeatherData,
-  DashboardResponse,
+  ApiResponse,
   WeatherReports,
   CropHealthReports,
   ActiveAlertsReports,
@@ -15,7 +15,7 @@ export class DashboardApiService {
   async getDashboardStatsReports(): Promise<DashboardStatsReports> {
     try {
       const response = await this.httpClient.get<
-        DashboardResponse<DashboardStatsReports>
+        ApiResponse<DashboardStatsReports, unknown>
       >("/admin-dashboard/getDashboardStatsReports");
       return response.data.reports;
     } catch (error: any) {
@@ -26,7 +26,7 @@ export class DashboardApiService {
   async getWeatherData(regionId?: string): Promise<WeatherReports> {
     try {
       const response = await this.httpClient.get<
-        DashboardResponse<WeatherReports>
+        ApiResponse<WeatherReports, unknown>
       >("/admin-dashboard/getWeatherToday");
       return response.data.reports;
     } catch (error: any) {
@@ -37,7 +37,7 @@ export class DashboardApiService {
   async getCropHealth(): Promise<CropHealthReports> {
     try {
       const response = await this.httpClient.get<
-        DashboardResponse<CropHealthReports>
+        ApiResponse<CropHealthReports, unknown>
       >("/admin-dashboard/getCropHealths");
       return response.data.reports;
     } catch (error) {
@@ -48,7 +48,7 @@ export class DashboardApiService {
   async getActiveAlerts(): Promise<ActiveAlertsReports> {
     try {
       const res = await this.httpClient.get<
-        DashboardResponse<ActiveAlertsReports>
+        ApiResponse<ActiveAlertsReports, unknown>
       >("/admin-dashboard/getActiveAlerts");
       return res.data.reports;
     } catch (error: any) {
@@ -59,7 +59,7 @@ export class DashboardApiService {
   async getCurrentIntervention(): Promise<CurrentInterventions> {
     try {
       const res = await this.httpClient.get<
-        DashboardResponse<CurrentInterventions>
+        ApiResponse<CurrentInterventions, unknown>
       >("/admin-dashboard/getCurrentInterventionsData");
       return res.data.reports;
     } catch (error: any) {

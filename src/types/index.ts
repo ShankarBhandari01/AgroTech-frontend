@@ -19,14 +19,16 @@ export interface Farmer {
   id?: string;
   firstName: string;
   lastName?: string;
-  age: number;
+  email: string;
+  age?: number;
   phone: string;
   state: string;
-  farmSize?:string;
+  farmSize?: string;
   location?: string;
   lga: string;
-  crops: string[];
+  crops?: string[];
   status: FarmerStatus;
+  tenantId?: string;
   profilePicture: string;
 }
 // Auth Types
@@ -37,22 +39,36 @@ export interface User {
   email: string;
   phone: string;
   address: string;
+  tenantId: string;
+
+  roles: UserRolesList[];
+  tenant: Tenant;
 
   createdAt: string;
   updatedAt: string;
-
-  roleId: string;
-  tenantId: string;
-
-  role: Role;
-  tenant: any;
 }
+
+export interface Tenant {
+  id: string;
+  name: string;
+  slug: string;
+  type: string;
+  status: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export type PermissionDTO = {
   id: string;
   name: string;
   description: string;
 };
-
+export interface UserRolesList {
+  userId: string;
+  roleId: string;
+  createdAt: string;
+  role: Role;
+}
 export interface Role {
   id: string;
   name: string;
@@ -225,9 +241,13 @@ export interface AlertTrendData {
   low: number;
 }
 
-export interface DashboardResponse<T> {
+export interface ApiResponse<T, M = undefined> {
+  success: boolean;
   message: string;
+  data: T;
   reports: T;
+  meta?: M;
+  timestamp: string;
 }
 
 export interface WeatherReport {

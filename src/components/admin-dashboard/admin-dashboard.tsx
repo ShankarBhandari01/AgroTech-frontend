@@ -6,7 +6,6 @@ const AdminDashboard: React.FC = () => {
   return (
     <div className="min-h-screen bg-stone-50">
       <div className="p-3 md:p-6 space-y-4 md:space-y-6">
-        {/* Critical banner */}
         <DashboardCriticalBanner
           data={dashboard.stats.data}
           loading={dashboard.stats.isLoading}

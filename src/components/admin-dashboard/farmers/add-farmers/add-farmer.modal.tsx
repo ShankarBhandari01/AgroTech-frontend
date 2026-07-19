@@ -3,11 +3,11 @@
 import { useState } from 'react';
 import { X, Plus, User2 } from 'lucide-react';
 import { Farmer, FarmerStatus } from '@/types';
+import { useAddFarmerMutation } from '@/lib/queries';
 
 interface AddFarmerModalProps {
   open: boolean;
   onClose: () => void;
-  onAdd: (farmer: Farmer) => void;
 }
 
 const NIGERIAN_STATES = [
@@ -77,10 +77,11 @@ function formatPhone(raw: string): string {
   return `${digits.slice(0, 4)} ${digits.slice(4, 7)} ${digits.slice(7)}`;
 }
 
-export const AddFarmerModal = ({ open, onClose, onAdd }: AddFarmerModalProps) => {
+export const AddFarmerModal = ({ open, onClose }: AddFarmerModalProps) => {
   const [form, setForm] = useState<FormState>(initialForm);
   const [errors, setErrors] = useState<FormErrors>({});
-  const [submitting, setSubmitting] = useState(false);
+
+  const addFarmer = useAddFarmerMutation()
 
   if (!open) return null;
 
@@ -102,31 +103,34 @@ export const AddFarmerModal = ({ open, onClose, onAdd }: AddFarmerModalProps) =>
   function resetAndClose() {
     setForm(initialForm);
     setErrors({});
-    setSubmitting(false);
     onClose();
   }
 
   async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    const validationErrors = validate(form);
-    setErrors(validationErrors);
-    if (Object.keys(validationErrors).length > 0) return;
+    try {
+      e.preventDefault();
+      const validationErrors = validate(form);
+      setErrors(validationErrors);
+      if (Object.keys(validationErrors).length > 0) return;
 
-    setSubmitting(true);
-    const newFarmer: Farmer
-      = {
-      firstName: form.name.trim(),
-      age: Number(form.age),
-      phone: form.phone.trim(),
-      state: form.state,
-      lga: form.lga.trim(),
-      crops: form.crops,
-      status: form.status,
-      profilePicture: `https://ui-avatars.com/api/?name=${encodeURIComponent(form.name.trim())}&background=ecfdf5&color=047857`,
-    };
+      const newFarmer: Farmer = {
+        firstName: form.name.trim(),
+        lastName: form.name.trim(),
+        email:"example@example.com",
+        phone: form.phone.trim(),
+        state: form.state,
+        lga: form.lga.trim(),
+        //crops: form.crops,
+        status: form.status,
+        location: "unknown",
+        farmSize: "12",
+        tenantId:"demo-01",
+        profilePicture: `https://ui-avatars.com/api/?name=${encodeURIComponent(form.name.trim())}&background=ecfdf5&color=047857`,
+      };
 
-    onAdd(newFarmer);
-    resetAndClose();
+      addFarmer.mutateAsync(newFarmer);
+    } catch (error: any) {
+    }
   }
 
   return (
@@ -306,11 +310,11 @@ export const AddFarmerModal = ({ open, onClose, onAdd }: AddFarmerModalProps) =>
             </button>
             <button
               type="submit"
-              disabled={submitting}
+              disabled={addFarmer.isPending}
               className="flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-60"
             >
               <Plus className="h-4 w-4" />
-              {submitting ? 'Adding...' : 'Add Farmer'}
+              {addFarmer.isPending ? 'Adding...' : 'Add Farmer'}
             </button>
           </div>
         </form>

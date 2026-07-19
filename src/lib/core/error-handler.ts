@@ -3,17 +3,20 @@
  * Provides typed error handling for different error scenarios
  */
 
-import { HttpError } from "./http-client";
+import { ApiErrorResponse, HttpError } from "./http-client";
 
 export class ApiError extends Error {
   constructor(
-    public message: string,
+    message: string,
     public code: string,
     public status?: number,
-    public data?: any,
+    public details?: unknown,
   ) {
     super(message);
+
     this.name = "ApiError";
+
+    Object.setPrototypeOf(this, new.target.prototype);
   }
 }
 
@@ -77,62 +80,69 @@ export class NetworkError extends ApiError {
 }
 
 export class ErrorHandler {
-  static handle(error: HttpError | Error | unknown): ApiError {
-    if (error instanceof ApiError) return error;
+  static handle(error: unknown): ApiError {
+    if (error instanceof ApiError) {
+      return error;
+    }
 
-    if (
-      error instanceof HttpError ||
-      (error instanceof Error && "status" in error)
-    ) {
-      const httpError = error as HttpError;
-      const status = httpError.status;
+    if (error instanceof HttpError) {
+      const httpError = error as HttpError<ApiErrorResponse>;
+
+      const { status, response } = httpError;
+
+      const message = response?.message ?? httpError.message;
+      const details = response?.error?.details;
 
       switch (status) {
         case 400:
-          return new ValidationError(
-            httpError.message || "Validation failed",
-            httpError.data?.fields,
-          );
+          return new ValidationError(message);
+
         case 401:
-          const message = httpError.data.reason.message;
           return new UnauthorizedError(message);
+
         case 403:
-          return new ForbiddenError(httpError.message);
+          return new ForbiddenError(message);
+
         case 404:
-          return new NotFoundError(httpError.message);
-        case 409:
-          return new ConflictError(httpError.message);
+          return new NotFoundError(message);
+
         case 408:
-          return new TimeoutError(httpError.message);
+          return new TimeoutError(message);
+
+        case 409:
+          return new ConflictError(message);
+
         case 500:
         case 502:
         case 503:
         case 504:
-          return new ServerError(
-            httpError.message || `Server error (${status})`,
-          );
+          return new ServerError(message);
+
         default:
-          if (status && status >= 400) {
-            return new ApiError(
-              httpError.message || "API error",
-              `HTTP_${status}`,
-              status,
-              httpError.data,
-            );
-          }
+          return new ApiError(
+            message,
+            response?.error?.type ?? `HTTP_${status}`,
+            status,
+            details,
+          );
       }
     }
 
     if (error instanceof Error) {
       if (
-        error.message.includes("NetworkError") ||
-        error.name === "NetworkError"
+        error.name === "NetworkError" ||
+        error.message.includes("NetworkError")
       ) {
         return new NetworkError(error.message);
       }
-      if (error.message.includes("timeout") || error.name === "AbortError") {
+
+      if (
+        error.name === "AbortError" ||
+        error.message.toLowerCase().includes("timeout")
+      ) {
         return new TimeoutError(error.message);
       }
+
       return new ApiError(error.message, "UNKNOWN_ERROR");
     }
 
@@ -140,12 +150,10 @@ export class ErrorHandler {
   }
 
   static isRetryable(error: ApiError): boolean {
-    return ["TIMEOUT", "NETWORK_ERROR", "SERVER_ERROR"].includes(error.code);
+    return ["NETWORK_ERROR", "TIMEOUT", "SERVER_ERROR"].includes(error.code);
   }
 
-  static isFatalError(error: ApiError): boolean {
-    return ["UNAUTHORIZED", "FORBIDDEN", "VALIDATION_ERROR"].includes(
-      error.code,
-    );
+  static isFatal(error: ApiError): boolean {
+    return ["UNAUTHORIZED", "FORBIDDEN"].includes(error.code);
   }
 }

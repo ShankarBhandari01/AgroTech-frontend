@@ -3,6 +3,8 @@ import { QueryConfig, MutationConfig } from "../types";
 import { queryKeys } from "../query-keys";
 import { Farmer, PaginationQueryParams } from "@/types";
 import { getFarmerService } from "../../services/index";
+import { enqueueSnackbar } from "notistack";
+import { ErrorHandler } from "@/lib";
 
 export function useFarmersQuery(
   { page = 1, limit = 5 }: PaginationQueryParams,
@@ -32,6 +34,32 @@ export function useFarmersQuery(
       return response;
     },
     placeholderData: (previousData) => previousData,
+    ...config,
+  });
+}
+
+export function useAddFarmerMutation(
+  config?: MutationConfig<Farmer, Error, Farmer>,
+) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (farmer: Farmer) => {
+      const api = getFarmerService();
+      const response = await api.addFarmer(farmer);
+      return response.data;
+    },
+    onSuccess: async (data) => {
+      enqueueSnackbar("Farmer created successfully", {
+        variant: "success",
+      });
+      queryClient.invalidateQueries({ queryKey: [queryKeys.farmers.all] });
+    },
+    onError: (error) => {
+      enqueueSnackbar(ErrorHandler.handle(error).message, {
+        variant: "error",
+      });
+    },
     ...config,
   });
 }

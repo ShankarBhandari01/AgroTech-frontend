@@ -32,6 +32,9 @@ export class AuthRepository {
   getToken(): string | null {
     return this.storage.get<string>(AUTH_TOKEN_KEY);
   }
+  getTenantId(): string | null {
+    return process.env.NEXT_PUBLIC_TENANT!;
+  }
 
   getRefreshToken(): string | null {
     return this.storage.get<string>(AUTH_REFRESH_TOKEN_KEY);

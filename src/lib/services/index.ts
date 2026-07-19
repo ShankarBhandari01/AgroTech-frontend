@@ -19,8 +19,7 @@ let farmerService: FarmerService | null = null;
 
 export function initializeServices() {
   const baseUrl =
-    process.env.NEXT_PUBLIC_API_URL_DEMO ||
-    "https://agrotech-backend-production-56f0.up.railway.app/api/v1";
+    process.env.NEXT_PUBLIC_API_URL!
 
   // Initialise storage first
   storageRepo = new StorageRepository({ prefix: "agri_" });
@@ -34,6 +33,8 @@ export function initializeServices() {
     timeout: 30000,
     enableCache: true,
     enableRetry: true,
+    getTenantId: () =>
+      authRepository?.getTenantId() ?? process.env.NEXT_PUBLIC_TENANT!,
     getToken: () => authRepository?.getToken() ?? null,
     onUnauthorized: async () => {
       // Dispatch auth event for context to handle

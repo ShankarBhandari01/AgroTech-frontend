@@ -1,3 +1,4 @@
+
 /**
  * Lib Index - Main export point
  * Provides public API for all services
@@ -45,6 +46,8 @@ export { AuthRepository } from "./repositories/auth-repository";
 // Service exports
 export { AuthApiService } from "./services/auth-api.service";
 export { DashboardApiService } from "./services/dashboard-api.service";
+export { FarmerService } from "./services/farmers-api.service";
+
 export {
   initializeServices,
   getHttpClient,

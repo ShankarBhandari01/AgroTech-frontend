@@ -1,6 +1,5 @@
 'use client';
 
-import Header from '@/components/Header';
 import { interventions, alerts, regions, extensionWorkers } from '@/lib/data';
 import { useDashboardStats } from '@/lib/queries';
 import { interventionLabel, interventionIcon, formatDate } from '@/lib/utils';

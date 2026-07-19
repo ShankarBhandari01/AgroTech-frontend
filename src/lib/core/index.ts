@@ -13,6 +13,7 @@ import { StorageRepository } from "../storage/storage-repository";
 export interface HttpClientFactoryConfig {
   baseUrl: string;
   timeout?: number;
+  getTenantId?: () => string | null;
   getToken?: () => string | null;
   onUnauthorized?: () => void | Promise<void>;
   enableCache?: boolean;
@@ -29,6 +30,7 @@ export function createHttpClient(config: HttpClientFactoryConfig): HttpClient {
   if (config.getToken) {
     client.use(
       new AuthInterceptor({
+        getTenantId: config.getTenantId!,
         getToken: config.getToken,
         onUnauthorized: config.onUnauthorized,
       }),

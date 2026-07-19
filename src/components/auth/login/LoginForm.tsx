@@ -8,7 +8,7 @@ import { useRouter } from 'next/navigation';
 import FormInput from '../register/FormInput';
 import PasswordInput from '../register/PasswordInput';
 import { useLoginMutation } from '../../../lib/queries/login/auth';
-import { useNotify } from '../../../lib/notifications/useNotify';
+import { enqueueSnackbar } from 'notistack';
 
 const initialValues: LoginFormValues = {
   email: '',
@@ -19,7 +19,6 @@ const initialValues: LoginFormValues = {
 const LoginForm: React.FC = () => {
   const loginMutation = useLoginMutation();
   const router = useRouter()
-  const notify = useNotify();
 
   const handleSumbit = async (values: LoginFormValues, { setSubmitting, }: any
   ) => {
@@ -30,11 +29,10 @@ const LoginForm: React.FC = () => {
         password: values.password,
         remember: values.remember,
       });
-
-      notify.success("Welcome back!");
+      enqueueSnackbar("Login successful!", { variant: "success" });
       router.push('/dashboard')
     } catch (error: any) {
-      notify.error(error?.message || "Login failed. Please try again.");
+      enqueueSnackbar(error?.message || "Login failed. Please try again.", { variant: "error" });
     } finally {
       setSubmitting(false);
     }

@@ -40,8 +40,6 @@ export default function SettingsPage() {
 
   return (
     <div className="min-h-screen bg-stone-50">
-      <Header title="System Settings" subtitle="Configure alert thresholds, notifications, and data sources" />
-
       <div className="p-6 space-y-6 max-w-3xl">
         {/* Alert Thresholds */}
         <Section icon={<Sliders className="w-4 h-4" />} title="Alert Thresholds">

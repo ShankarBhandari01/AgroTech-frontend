@@ -343,7 +343,7 @@ const FarmerPage = () => {
   });
 
   const farmers = data?.data ?? [];
-  const pagination = data?.pagination;
+  const pagination = data?.meta;
 
   // Keep selected farmer valid when page changes
   useEffect(() => {
@@ -418,7 +418,6 @@ const FarmerPage = () => {
       <AddFarmerModal
         open={isAddOpen}
         onClose={() => setIsAddOpen(false)}
-        onAdd={handleAddFarmer}
       />
 
       {isProfileOpen && selected && (

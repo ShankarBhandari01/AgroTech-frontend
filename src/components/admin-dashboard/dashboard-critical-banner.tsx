@@ -1,5 +1,4 @@
 'use client';
-import { DashboardStats } from '@/types';
 import { AlertTriangle } from 'lucide-react';
 
 

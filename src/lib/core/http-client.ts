@@ -8,16 +8,44 @@ export interface HttpResponse<T = any> {
   status: number;
   headers: Record<string, string>;
 }
+export interface ApiErrorDetails {
+  code: number;
+  type: string;
+  details?: unknown;
+}
 
-export class HttpError extends Error {
-  status?: number;
+export interface ApiErrorResponse {
+  success: false;
+  message: string;
+  error: ApiErrorDetails;
+  timestamp: string;
+}
+
+export class HttpError<T = unknown> extends Error {
+  status: number;
   code?: string;
-  data?: any;
-  isRetryable?: boolean;
+  response?: T;
+  isRetryable: boolean;
 
-  constructor(message: string) {
+  constructor(
+    message: string,
+    options?: {
+      status?: number;
+      code?: string;
+      response?: T;
+      isRetryable?: boolean;
+    },
+  ) {
     super(message);
+
     this.name = "HttpError";
+
+    this.status = options?.status ?? 500;
+    this.code = options?.code;
+    this.response = options?.response;
+    this.isRetryable = options?.isRetryable ?? false;
+
+    Object.setPrototypeOf(this, HttpError.prototype);
   }
 }
 
@@ -102,6 +130,7 @@ export class HttpClient {
   ): Promise<HttpResponse<T>> {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), config.timeout);
+
     try {
       const url = new URL(config.url, this.baseUrl);
 
@@ -122,47 +151,54 @@ export class HttpClient {
         headers: config.headers,
         body: config.body ? JSON.stringify(config.body) : undefined,
         credentials: "include",
-        signal: config.signal || controller.signal,
+        signal: config.signal ?? controller.signal,
       });
 
-      const responseHeaders: Record<string, string> = {};
+      const headers: Record<string, string> = {};
       response.headers.forEach((value, key) => {
-        responseHeaders[key] = value;
+        headers[key] = value;
       });
+
+      const payload = await response.json().catch(() => undefined);
 
       if (!response.ok) {
-        const data = await response.json().catch(() => ({}));
-        const error: HttpError = new Error(
-          data.message || `HTTP ${response.status}`,
-        );
-        error.status = response.status;
-        error.data = data;
-        error.isRetryable = response.status >= 500 || response.status === 408;
-        throw error;
+        throw new HttpError(payload?.message ?? `HTTP ${response.status}`, {
+          status: response.status,
+          response: payload,
+          isRetryable: response.status >= 500 || response.status === 408,
+        });
       }
 
-      const data = (await response.json()) as T;
-      return { data, status: response.status, headers: responseHeaders };
+      return {
+        data: payload as T,
+        status: response.status,
+        headers,
+      };
     } finally {
       clearTimeout(timeoutId);
     }
   }
 
-  private normalizeError(error: any): HttpError {
-    if (error instanceof HttpError) return error;
-
-    const httpError: HttpError = new Error(error?.message || "Unknown error");
-    if (error?.status) httpError.status = error.status;
-    if (error?.code) httpError.code = error.code;
-    if (error?.data) httpError.data = error.data;
-
-    // AbortError means timeout
-    if (error?.name === "AbortError") {
-      httpError.code = "TIMEOUT";
-      httpError.isRetryable = true;
+  private normalizeError(error: unknown): HttpError {
+    if (error instanceof HttpError) {
+      return error;
     }
 
-    return httpError;
+    if (error instanceof DOMException && error.name === "AbortError") {
+      return new HttpError("Request timeout", {
+        status: 408,
+        code: "TIMEOUT",
+        isRetryable: true,
+      });
+    }
+
+    if (error instanceof Error) {
+      return new HttpError(error.message, {
+        code: error.name,
+      });
+    }
+
+    return new HttpError("Unknown error");
   }
 
   // Convenience methods
