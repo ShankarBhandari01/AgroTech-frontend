@@ -63,3 +63,21 @@ export function useAddFarmerMutation(
     ...config,
   });
 }
+
+export function useRunPredictionMutation(
+  config?: MutationConfig<any, Error, { farmerId?: string; modelName: string; modelAlias: string }>
+) {
+  return useMutation({
+    mutationFn: async ({ farmerId, modelName, modelAlias }) => {
+      const api = getFarmerService();
+      const response = await api.runPrediction(farmerId!, modelName, modelAlias);
+      return response;
+    },
+    onError: (error) => {
+      enqueueSnackbar(ErrorHandler.handle(error).message, {
+        variant: "error",
+      });
+    },
+    ...config,
+  });
+}

@@ -10,13 +10,12 @@ export default async function DashboardLayout({
   return (
     <div className="flex h-screen overflow-hidden bg-stone-50">
       <Sidebar />
-      <main className="flex-1 overflow-y-auto md:ml-0">
-        <Header
-          title="Early Warning Dashboard"
-          subtitle="Agricultural Extension Intervention Needs — Season 2026A"
-        />
-        {children}
-      </main>
+      <div className="flex-1 flex flex-col min-w-0">
+        <Header />
+        <main className="flex-1 overflow-y-auto">
+          {children}
+        </main>
+      </div>
     </div>
   );
 }

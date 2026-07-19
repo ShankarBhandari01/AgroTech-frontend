@@ -10,13 +10,28 @@ import {
 } from 'recharts';
 import { useDashboardData } from '@/hooks/useDashboardData';
 
+import { ShimmerCard, ShimmerChart, ShimmerTable } from '@/components/ui/ShimmerLoader';
+
 export default function DashboardPage() {
   const dashboard = useDashboardData('south-uk');
 
   const dashboardStats = dashboard.stats.data
 
   if (dashboard.isLoading) {
-    return (<div>Loading dashboard stats...</div>);
+    return (
+      <div className="p-3 md:p-6 space-y-4 md:space-y-6 bg-stone-50 min-h-screen">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 md:gap-4">
+          <ShimmerCard />
+          <ShimmerCard />
+          <ShimmerCard />
+          <ShimmerCard />
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-6">
+          <div className="lg:col-span-2"><ShimmerChart /></div>
+          <div><ShimmerChart /></div>
+        </div>
+      </div>
+    );
   }
   if (dashboard.hasAnyError) {
     return;

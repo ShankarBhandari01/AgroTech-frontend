@@ -6,6 +6,7 @@ import { regions, alerts } from '@/lib/data';
 import { Alert, AlertLevel } from '@/types';
 import { MapPin, Info } from 'lucide-react';
 import { useDashboardData } from '@/hooks/useDashboardData';
+import { ShimmerChart } from '@/components/ui/ShimmerLoader';
 
 const levelColors: Record<AlertLevel, string> = {
   critical: '#dc2626',
@@ -26,7 +27,11 @@ export default function MapPage() {
   const dashboard = useDashboardData('south-uk');
 
   if (dashboard.isLoading) {
-    return (<div>Loading dashboard stats...</div>);
+    return (
+      <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 bg-stone-50 min-h-screen">
+        <ShimmerChart />
+      </div>
+    );
   }
 
   if (dashboard.hasAnyError) {

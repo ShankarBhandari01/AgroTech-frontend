@@ -31,7 +31,7 @@ export class StorageRepository {
   private syncSet(fullKey: string, value: any) {
     this.memoryCache.set(fullKey, value);
   }
-  set<T>(key: string, value: T): void {
+  set<T>(key: string, value: T, storageType: "local" | "session" = "local"): void {
     const fullKey = this.getKey(key);
     try {
       const serialized = JSON.stringify(value);
@@ -39,7 +39,8 @@ export class StorageRepository {
 
       if (this.isClient() && !this.useMemory) {
         try {
-          localStorage.setItem(fullKey, serialized);
+          const storage = storageType === "session" ? sessionStorage : localStorage;
+          storage.setItem(fullKey, serialized);
         } catch (error) {
           console.warn(`Failed to set storage key ${key}:`, error);
         }
@@ -49,7 +50,7 @@ export class StorageRepository {
     }
   }
 
-  get<T>(key: string, defaultValue?: T): T | null {
+  get<T>(key: string, defaultValue?: T, storageType: "local" | "session" = "local"): T | null {
     const fullKey = this.getKey(key);
 
     if (this.memoryCache.has(fullKey)) {
@@ -61,10 +62,16 @@ export class StorageRepository {
     }
 
     try {
-      const value = localStorage.getItem(fullKey);
-      if (value === null) return defaultValue ?? null;
+      const storage = storageType === "session" ? sessionStorage : localStorage;
+      const value = storage.getItem(fullKey);
+      
+      // Fallback: if not in requested storage, check the other one
+      const fallbackStorage = storageType === "session" ? localStorage : sessionStorage;
+      const finalValue = value ?? fallbackStorage.getItem(fullKey);
+      
+      if (finalValue === null) return defaultValue ?? null;
 
-      const parsed = JSON.parse(value) as T;
+      const parsed = JSON.parse(finalValue) as T;
 
       // update cache
       this.memoryCache.set(fullKey, parsed);
@@ -81,6 +88,7 @@ export class StorageRepository {
     if (this.isClient() && !this.useMemory) {
       try {
         localStorage.removeItem(fullKey);
+        sessionStorage.removeItem(fullKey);
       } catch (error) {
         console.warn(`Failed to remove storage key ${key}:`, error);
       }

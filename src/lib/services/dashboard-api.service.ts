@@ -66,4 +66,32 @@ export class DashboardApiService {
       throw ErrorHandler.handle(error);
     }
   }
+
+  async getRegions(): Promise<any[]> {
+    try {
+      const res = await this.httpClient.get<
+        ApiResponse<any[], unknown>
+      >("/admin-dashboard/getRegions");
+      return res.data.data;
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
+  async getActiveSessions(): Promise<any[]> {
+    try {
+      const res = await this.httpClient.get<ApiResponse<any[], unknown>>("/admin-dashboard/sessions");
+      return res.data.data;
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
+  async revokeSession(userId: string): Promise<void> {
+    try {
+      await this.httpClient.delete(`/admin-dashboard/sessions/${userId}`);
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
 }

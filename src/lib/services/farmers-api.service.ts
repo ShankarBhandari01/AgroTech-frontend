@@ -38,4 +38,16 @@ export class FarmerService {
       throw ErrorHandler.handle(error);
     }
   }
+
+  async runPrediction(farmerId: string, modelName: string, modelAlias: string): Promise<any> {
+    try {
+      const response = await this.httpClient.post<any>(
+        `/ml/farmers/${farmerId}/predict`,
+        { modelName, modelAlias }
+      );
+      return response.data;
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
 }

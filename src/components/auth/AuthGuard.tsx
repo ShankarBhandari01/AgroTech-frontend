@@ -35,8 +35,9 @@ export default function AuthGuard({
 
   if (!isPublic && isLoading) {
     return (
-      <div className="flex h-screen items-center justify-center">
-        <p className="text-stone-500">Checking authentication...</p>
+      <div className="flex flex-col items-center justify-center min-h-screen bg-stone-50">
+        <div className="w-10 h-10 border-4 border-stone-200 border-t-emerald-600 rounded-full animate-spin"></div>
+        <p className="mt-4 text-stone-500 font-medium">Authenticating...</p>
       </div>
     );
   }

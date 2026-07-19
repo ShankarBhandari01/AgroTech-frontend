@@ -26,6 +26,7 @@ export class HttpError<T = unknown> extends Error {
   code?: string;
   response?: T;
   isRetryable: boolean;
+  config?: RequestConfig;
 
   constructor(
     message: string,
@@ -34,6 +35,7 @@ export class HttpError<T = unknown> extends Error {
       code?: string;
       response?: T;
       isRetryable?: boolean;
+      config?: RequestConfig;
     },
   ) {
     super(message);
@@ -44,6 +46,7 @@ export class HttpError<T = unknown> extends Error {
     this.code = options?.code;
     this.response = options?.response;
     this.isRetryable = options?.isRetryable ?? false;
+    this.config = options?.config;
 
     Object.setPrototypeOf(this, HttpError.prototype);
   }
@@ -52,7 +55,7 @@ export class HttpError<T = unknown> extends Error {
 export interface Interceptor {
   request?: (config: RequestConfig) => RequestConfig | Promise<RequestConfig>;
   response?: (response: HttpResponse) => HttpResponse | Promise<HttpResponse>;
-  error?: (error: HttpError) => never | HttpError | Promise<never | HttpError>;
+  error?: (error: HttpError) => never | HttpError | HttpResponse | Promise<never | HttpError | HttpResponse>;
 }
 
 export interface RequestConfig {
@@ -111,16 +114,21 @@ export class HttpClient {
       return finalResponse;
     } catch (error) {
       // Process error interceptors
-      let finalError = this.normalizeError(error);
+      let finalError: HttpError | HttpResponse = this.normalizeError(error, finalConfig);
       for (const interceptor of this.interceptors) {
-        if (interceptor.error) {
+        if (interceptor.error && finalError instanceof HttpError) {
           try {
             finalError = await interceptor.error(finalError);
           } catch (e) {
-            finalError = this.normalizeError(e);
+            finalError = this.normalizeError(e, finalConfig);
           }
         }
       }
+      
+      if (!(finalError instanceof HttpError)) {
+        return finalError as HttpResponse<T>;
+      }
+      
       throw finalError;
     }
   }
@@ -166,6 +174,7 @@ export class HttpClient {
           status: response.status,
           response: payload,
           isRetryable: response.status >= 500 || response.status === 408,
+          config,
         });
       }
 
@@ -179,8 +188,9 @@ export class HttpClient {
     }
   }
 
-  private normalizeError(error: unknown): HttpError {
+  private normalizeError(error: unknown, config?: RequestConfig): HttpError {
     if (error instanceof HttpError) {
+      if (!error.config && config) error.config = config;
       return error;
     }
 
@@ -189,16 +199,18 @@ export class HttpClient {
         status: 408,
         code: "TIMEOUT",
         isRetryable: true,
+        config,
       });
     }
 
     if (error instanceof Error) {
       return new HttpError(error.message, {
         code: error.name,
+        config,
       });
     }
 
-    return new HttpError("Unknown error");
+    return new HttpError("Unknown error", { config });
   }
 
   // Convenience methods

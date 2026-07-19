@@ -95,3 +95,41 @@ export function useCurrentIntervention(
     ...config,
   });
 }
+export function useRegionsQuery(config?: QueryConfig<any[], Error>) {
+  return useQuery<any[], Error>({
+    queryKey: [...queryKeys.dashboard.all, "regions"],
+    queryFn: async () => {
+      const api = getDashboardApiService();
+      return await api.getRegions();
+    },
+    placeholderData: (previousData) => previousData,
+    staleTime: 5 * 60 * 1000,
+    ...config,
+  });
+}
+
+export function useActiveSessionsQuery(config?: QueryConfig<any[], Error>) {
+  return useQuery<any[], Error>({
+    queryKey: ["admin", "sessions"],
+    queryFn: async () => {
+      const api = getDashboardApiService();
+      return await api.getActiveSessions();
+    },
+    ...config,
+  });
+}
+
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+
+export function useRevokeSessionMutation() {
+  const queryClient = useQueryClient();
+  return useMutation<void, Error, string>({
+    mutationFn: async (userId: string) => {
+      const api = getDashboardApiService();
+      await api.revokeSession(userId);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin", "sessions"] });
+    },
+  });
+}

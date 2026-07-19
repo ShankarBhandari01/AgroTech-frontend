@@ -182,7 +182,7 @@ function FarmersTable({
                 <td className="py-3 pr-4">
                   <div className="group relative flex flex-wrap gap-1.5 items-center">
                     {/* show first 2 crops only */}
-                    {f.crops.slice(0, 2).map((c) => (
+                    {f.crops?.slice(0, 2).map((c) => (
                       <span
                         key={c}
                         className={`rounded-full px-2.5 py-1 text-xs font-medium ${getCropStyle(c)}`}
@@ -192,14 +192,14 @@ function FarmersTable({
                     ))}
 
                     {/* overflow indicator */}
-                    {f.crops.length > 2 && (
+                    {f.crops!.length > 2 && (
                       <span className="text-xs text-stone-500 cursor-default">
-                        +{f.crops.length - 2}
+                        +{f.crops!.length - 2}
                       </span>
                     )}
 
                     {/* hover popup */}
-                    {f.crops.length > 0 && (
+                    {f.crops!.length > 0 && (
                       <div
                         className="
                                 absolute z-20 hidden min-w-[180px]
@@ -214,7 +214,7 @@ function FarmersTable({
                         </p>
 
                         <div className="flex flex-wrap gap-1.5">
-                          {f.crops.map((c) => (
+                          {f.crops!.map((c) => (
                             <span
                               key={c}
                               className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${getCropStyle(c)}`}

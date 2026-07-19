@@ -15,7 +15,7 @@ export interface HttpClientFactoryConfig {
   timeout?: number;
   getTenantId?: () => string | null;
   getToken?: () => string | null;
-  onUnauthorized?: () => void | Promise<void>;
+  onUnauthorized?: () => boolean | Promise<boolean>;
   enableCache?: boolean;
   enableRetry?: boolean;
   cacheConfig?: any;
@@ -33,6 +33,7 @@ export function createHttpClient(config: HttpClientFactoryConfig): HttpClient {
         getTenantId: config.getTenantId!,
         getToken: config.getToken,
         onUnauthorized: config.onUnauthorized,
+        httpClient: client,
       }),
     );
   }

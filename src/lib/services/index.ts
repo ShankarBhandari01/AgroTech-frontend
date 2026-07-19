@@ -18,8 +18,7 @@ let dashboardApiService: DashboardApiService | null = null;
 let farmerService: FarmerService | null = null;
 
 export function initializeServices() {
-  const baseUrl =
-    process.env.NEXT_PUBLIC_API_URL!
+  const baseUrl = process.env.NEXT_PUBLIC_API_URL_DEMO!;
 
   // Initialise storage first
   storageRepo = new StorageRepository({ prefix: "agri_" });
@@ -37,9 +36,20 @@ export function initializeServices() {
       authRepository?.getTenantId() ?? process.env.NEXT_PUBLIC_TENANT!,
     getToken: () => authRepository?.getToken() ?? null,
     onUnauthorized: async () => {
-      // Dispatch auth event for context to handle
-      if (typeof window !== "undefined") {
-        window.dispatchEvent(new Event("auth:logout"));
+      try {
+        const authApi = getAuthApiService();
+        const refreshToken = authRepository?.getRefreshToken();
+        
+        if (!refreshToken) throw new Error("No refresh token");
+
+        const data = await authApi.refresh(refreshToken);
+        authRepository?.setTokens(data.tokens.accessToken, data.tokens.refreshToken);
+        return true;
+      } catch (err) {
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(new Event("auth:logout"));
+        }
+        return false;
       }
     },
     cacheConfig: {
@@ -98,3 +108,5 @@ export function getFarmerService() {
 if (typeof window !== "undefined") {
   initializeServices();
 }
+
+export { socketService } from "./socket.service";

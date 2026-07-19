@@ -46,6 +46,17 @@ export class AuthApiService {
     }
   }
 
+  async refresh(refreshToken: string): Promise<AuthResponse> {
+    try {
+      const response = await this.httpClient.post<AuthResponse>("/auth/refresh", {
+        refreshToken,
+      });
+      return response.data;
+    } catch (error) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
   async logout(): Promise<any> {
     try {
       const response = await this.httpClient.post("/auth/logout",{});

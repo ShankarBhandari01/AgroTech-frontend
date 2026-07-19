@@ -23,13 +23,15 @@ import {
 import { useCurrentUser, useLogoutMutation } from '@/lib/queries/login/auth';
 import { useConfirm } from './dialog-box/ConfirmDialogProvider';
 
+import { useRBAC, RoleEnum } from '@/lib/core/useRBAC';
+
 const navItems = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/dashboard/alerts', label: 'Alerts', icon: Bell, badge: 3 },
   { href: '/dashboard/map', label: 'Risk Map', icon: Map },
   { href: '/dashboard/reports', label: 'Reports', icon: FileBarChart2 },
+  { href: '/dashboard/crop-health', label: 'Crop Health', icon: Sprout },
   { href: '/dashboard/farmers', label: 'Farmers', icon: Users },
-  { href: '/dashboard/settings', label: 'Settings', icon: Settings },
 ];
 
 export default function Sidebar() {
@@ -45,6 +47,9 @@ export default function Sidebar() {
 
   const logoutMutation = useLogoutMutation();
   const { confirm } = useConfirm();
+  
+  const { hasRole } = useRBAC();
+  const isAdmin = hasRole([RoleEnum.ADMIN, RoleEnum.SUPER_ADMIN]);
 
   const initials = user
     ? `${user.firstName.charAt(0)}${user.lastName.charAt(0)}`
@@ -80,6 +85,12 @@ export default function Sidebar() {
       return () =>
         document.removeEventListener("mousedown", handleClickOutside);
     }, []);
+  }
+
+  const dynamicNavItems = [...navItems];
+  if (isAdmin) {
+    dynamicNavItems.push({ href: '/dashboard/users', label: 'System Users', icon: Users });
+    dynamicNavItems.push({ href: '/dashboard/settings', label: 'Settings', icon: Settings });
   }
 
   return (
@@ -141,7 +152,7 @@ export default function Sidebar() {
 
         {/* Navigation */}
         <nav className="flex-1 space-y-2 overflow-y-auto px-3 py-5">
-          {navItems.map(({ href, label, icon: Icon, badge }) => {
+          {dynamicNavItems.map(({ href, label, icon: Icon, badge }) => {
             const active = pathname === href;
 
             return (

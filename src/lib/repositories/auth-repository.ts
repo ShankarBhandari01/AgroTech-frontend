@@ -13,11 +13,12 @@ const { AUTH_TOKEN_KEY, AUTH_REFRESH_TOKEN_KEY, USER } = STORAGE_KEYS;
 export class AuthRepository {
   constructor(private storage: StorageRepository) {}
 
-  setTokens(accessToken: string, refreshToken?: string) {
-    this.storage.set(AUTH_TOKEN_KEY, accessToken);
+  setTokens(accessToken: string, refreshToken?: string, remember: boolean = true) {
+    const storageType = remember ? "local" : "session";
+    this.storage.set(AUTH_TOKEN_KEY, accessToken, storageType);
 
     if (refreshToken) {
-      this.storage.set(AUTH_REFRESH_TOKEN_KEY, refreshToken);
+      this.storage.set(AUTH_REFRESH_TOKEN_KEY, refreshToken, storageType);
     }
   }
 
