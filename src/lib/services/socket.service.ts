@@ -8,9 +8,11 @@ class SocketService {
 
   public connect(namespace: string = "/prediction") {
     if (!this.socket) {
-      this.socket = io(`http://localhost:8080${namespace}`, {
-        transports: ["websocket", "polling"],
-      });
+     const SOCKET_URL = process.env.NEXT_PUBLIC_SOCKET_URL!;
+
+     this.socket = io(`${SOCKET_URL}${namespace}`, {
+       transports: ["websocket", "polling"],
+     });
 
       this.socket.on("connect", () => {
         console.log(`WebSocket connected globally to ${namespace}`);
