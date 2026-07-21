@@ -15,7 +15,7 @@ const detailTabs = ['Overview', 'Farm Info', 'Activity', 'Risk Assessment'];
 
 export function FarmerProfile({ farmer, onEditingChange }: { farmer: Farmer; onEditingChange?: (editing: boolean) => void }) {
   const [tab, setTab] = useState('Overview');
-  
+
   // Prediction job states
   const [modelName, setModelName] = useState("farmerXential_model");
   const [modelAlias, setModelAlias] = useState("prod");
@@ -79,7 +79,7 @@ export function FarmerProfile({ farmer, onEditingChange }: { farmer: Farmer; onE
   const handleSaveProfile = async () => {
     try {
       await updateUserMutation.mutateAsync({
-        id: farmer.id,
+        id: farmer.id!,
         data: {
           firstName: editForm.firstName,
           lastName: editForm.lastName,
@@ -99,7 +99,7 @@ export function FarmerProfile({ farmer, onEditingChange }: { farmer: Farmer; onE
             dateOfBirth: editForm.dateOfBirth || undefined,
             householdSize: editForm.householdSize ? parseInt(editForm.householdSize) : undefined,
             dependents: editForm.dependents ? parseInt(editForm.dependents) : undefined,
-            crops: editForm.crops ? editForm.crops.split(',').map(c => c.trim()).filter(Boolean) : [],
+            crops: editForm.crops ? editForm.crops.split(',').map((c: any) => c.trim()).filter(Boolean) : [],
             latitude: editForm.latitude ? parseFloat(editForm.latitude) : undefined,
             longitude: editForm.longitude ? parseFloat(editForm.longitude) : undefined,
             profilePicture: editForm.profilePicture || undefined,
@@ -152,8 +152,8 @@ export function FarmerProfile({ farmer, onEditingChange }: { farmer: Farmer; onE
     timeoutRef.current = setTimeout(() => {
       setPredictionStatus("failed");
       setPredictionError("Risk assessment timed out. The ML service may be temporarily unavailable or overloaded. Please try again.");
-     
-      socketService.off("predictionStatus",()=>{
+
+      socketService.off("predictionStatus", () => {
 
       });
     }, 45000);
@@ -285,7 +285,7 @@ export function FarmerProfile({ farmer, onEditingChange }: { farmer: Farmer; onE
                 <p className="font-medium text-stone-800">{profile.distanceToMarket ? `${profile.distanceToMarket} km` : 'N/A'}</p>
               </div>
             </div>
-            
+
             <div className="mt-4 pt-4 border-t border-stone-100">
               <p className="text-xs text-stone-500 font-bold uppercase tracking-wider mb-3">Socio-Economic Info</p>
               <div className="grid grid-cols-2 gap-4">
@@ -409,13 +409,12 @@ export function FarmerProfile({ farmer, onEditingChange }: { farmer: Farmer; onE
                 <h3 className="text-sm font-semibold text-stone-800 uppercase tracking-wider flex items-center gap-2">
                   <Activity className="text-emerald-600 animate-pulse" size={16} /> Assessment Pipeline
                 </h3>
-                
+
                 {/* Step Stepper UI */}
                 <div className="space-y-3.5 mt-2">
                   <div className="flex items-center gap-3 text-xs">
-                    <span className={`w-5 h-5 rounded-full flex items-center justify-center border font-bold ${
-                      currentStep >= 0 ? "bg-emerald-50 text-emerald-600 border-emerald-200" : "bg-stone-50 border-stone-200 text-stone-400"
-                    }`}>
+                    <span className={`w-5 h-5 rounded-full flex items-center justify-center border font-bold ${currentStep >= 0 ? "bg-emerald-50 text-emerald-600 border-emerald-200" : "bg-stone-50 border-stone-200 text-stone-400"
+                      }`}>
                       {currentStep > 0 ? "✓" : "1"}
                     </span>
                     <span className={currentStep >= 0 ? "text-stone-800 font-semibold" : "text-stone-500"}>
@@ -424,9 +423,8 @@ export function FarmerProfile({ farmer, onEditingChange }: { farmer: Farmer; onE
                   </div>
 
                   <div className="flex items-center gap-3 text-xs">
-                    <span className={`w-5 h-5 rounded-full flex items-center justify-center border font-bold ${
-                      currentStep >= 1 ? "bg-emerald-50 text-emerald-600 border-emerald-200" : "bg-stone-50 border-stone-200 text-stone-400"
-                    }`}>
+                    <span className={`w-5 h-5 rounded-full flex items-center justify-center border font-bold ${currentStep >= 1 ? "bg-emerald-50 text-emerald-600 border-emerald-200" : "bg-stone-50 border-stone-200 text-stone-400"
+                      }`}>
                       {currentStep > 1 ? "✓" : "2"}
                     </span>
                     <span className={currentStep >= 1 ? "text-stone-800 font-semibold" : "text-stone-500"}>
@@ -435,9 +433,8 @@ export function FarmerProfile({ farmer, onEditingChange }: { farmer: Farmer; onE
                   </div>
 
                   <div className="flex items-center gap-3 text-xs">
-                    <span className={`w-5 h-5 rounded-full flex items-center justify-center border font-bold ${
-                      currentStep >= 2 ? "bg-emerald-50 text-emerald-600 border-emerald-200" : "bg-stone-50 border-stone-200 text-stone-400"
-                    }`}>
+                    <span className={`w-5 h-5 rounded-full flex items-center justify-center border font-bold ${currentStep >= 2 ? "bg-emerald-50 text-emerald-600 border-emerald-200" : "bg-stone-50 border-stone-200 text-stone-400"
+                      }`}>
                       {currentStep > 2 ? "✓" : "3"}
                     </span>
                     <span className={currentStep >= 2 ? "text-stone-800 font-semibold" : "text-stone-500"}>
@@ -446,9 +443,8 @@ export function FarmerProfile({ farmer, onEditingChange }: { farmer: Farmer; onE
                   </div>
 
                   <div className="flex items-center gap-3 text-xs">
-                    <span className={`w-5 h-5 rounded-full flex items-center justify-center border font-bold ${
-                      currentStep >= 3 ? "bg-emerald-50 text-emerald-600 border-emerald-200" : "bg-stone-50 border-stone-200 text-stone-400"
-                    }`}>
+                    <span className={`w-5 h-5 rounded-full flex items-center justify-center border font-bold ${currentStep >= 3 ? "bg-emerald-50 text-emerald-600 border-emerald-200" : "bg-stone-50 border-stone-200 text-stone-400"
+                      }`}>
                       {currentStep === 3 ? "✓" : "4"}
                     </span>
                     <span className={currentStep === 3 ? "text-stone-800 font-semibold" : "text-stone-500"}>
@@ -471,13 +467,12 @@ export function FarmerProfile({ farmer, onEditingChange }: { farmer: Farmer; onE
                     <div className="flex items-center justify-between">
                       <div>
                         <span className="text-stone-500 text-xs block uppercase tracking-wider">Assessment Status</span>
-                        <span className={`inline-block px-3 py-1 mt-1 rounded-full text-xs font-bold ${
-                          predictionResult.priority_label?.includes("High")
+                        <span className={`inline-block px-3 py-1 mt-1 rounded-full text-xs font-bold ${predictionResult.priority_label?.includes("High")
                             ? "bg-red-50 text-red-600 border border-red-200"
                             : predictionResult.priority_label?.includes("Medium")
-                            ? "bg-amber-50 text-amber-600 border border-amber-200"
-                            : "bg-emerald-50 text-emerald-600 border border-emerald-200"
-                        }`}>
+                              ? "bg-amber-50 text-amber-600 border border-amber-200"
+                              : "bg-emerald-50 text-emerald-600 border border-emerald-200"
+                          }`}>
                           {predictionResult.priority_label || 'Unknown'}
                         </span>
                       </div>
@@ -588,11 +583,10 @@ export function FarmerProfile({ farmer, onEditingChange }: { farmer: Farmer; onE
                   else setIsEditing(true);
                 }}
                 disabled={updateUserMutation.isPending}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold shadow-sm transition-all ${
-                  isEditing 
-                    ? 'bg-emerald-600 text-white hover:bg-emerald-700' 
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold shadow-sm transition-all ${isEditing
+                    ? 'bg-emerald-600 text-white hover:bg-emerald-700'
                     : 'bg-stone-100 text-stone-700 hover:bg-stone-200 border border-stone-200'
-                }`}
+                  }`}
               >
                 {updateUserMutation.isPending ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -635,31 +629,31 @@ export function FarmerProfile({ farmer, onEditingChange }: { farmer: Farmer; onE
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label className="block text-xs font-semibold text-stone-700 mb-1">First Name</label>
-                      <input value={editForm.firstName} onChange={(e) => setEditForm({...editForm, firstName: e.target.value})} className="w-full px-3.5 py-2.5 bg-stone-50/50 border border-stone-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:bg-white focus:outline-none transition-all" />
+                      <input value={editForm.firstName} onChange={(e) => setEditForm({ ...editForm, firstName: e.target.value })} className="w-full px-3.5 py-2.5 bg-stone-50/50 border border-stone-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:bg-white focus:outline-none transition-all" />
                     </div>
                     <div>
                       <label className="block text-xs font-semibold text-stone-700 mb-1">Last Name</label>
-                      <input value={editForm.lastName} onChange={(e) => setEditForm({...editForm, lastName: e.target.value})} className="w-full px-3.5 py-2.5 bg-stone-50/50 border border-stone-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:bg-white focus:outline-none transition-all" />
+                      <input value={editForm.lastName} onChange={(e) => setEditForm({ ...editForm, lastName: e.target.value })} className="w-full px-3.5 py-2.5 bg-stone-50/50 border border-stone-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:bg-white focus:outline-none transition-all" />
                     </div>
                     <div>
                       <label className="block text-xs font-semibold text-stone-700 mb-1">Phone Number</label>
-                      <input value={editForm.phone} onChange={(e) => setEditForm({...editForm, phone: e.target.value})} className="w-full px-3.5 py-2.5 bg-stone-50/50 border border-stone-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:bg-white focus:outline-none transition-all" />
+                      <input value={editForm.phone} onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })} className="w-full px-3.5 py-2.5 bg-stone-50/50 border border-stone-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:bg-white focus:outline-none transition-all" />
                     </div>
                     <div>
                       <label className="block text-xs font-semibold text-stone-700 mb-1">Email Address</label>
-                      <input value={editForm.email} onChange={(e) => setEditForm({...editForm, email: e.target.value})} className="w-full px-3.5 py-2.5 bg-stone-50/50 border border-stone-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:bg-white focus:outline-none transition-all" />
+                      <input value={editForm.email} onChange={(e) => setEditForm({ ...editForm, email: e.target.value })} className="w-full px-3.5 py-2.5 bg-stone-50/50 border border-stone-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:bg-white focus:outline-none transition-all" />
                     </div>
                     <div>
                       <label className="block text-xs font-semibold text-stone-700 mb-1">NIN (National Identity No.)</label>
-                      <input value={editForm.nin} onChange={(e) => setEditForm({...editForm, nin: e.target.value})} placeholder="11-digit NIN" className="w-full px-3.5 py-2.5 bg-stone-50/50 border border-stone-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:bg-white focus:outline-none transition-all" />
+                      <input value={editForm.nin} onChange={(e) => setEditForm({ ...editForm, nin: e.target.value })} placeholder="11-digit NIN" className="w-full px-3.5 py-2.5 bg-stone-50/50 border border-stone-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:bg-white focus:outline-none transition-all" />
                     </div>
                     <div>
                       <label className="block text-xs font-semibold text-stone-700 mb-1">Date of Birth</label>
-                      <input type="date" value={editForm.dateOfBirth} onChange={(e) => setEditForm({...editForm, dateOfBirth: e.target.value})} className="w-full px-3.5 py-2.5 bg-stone-50/50 border border-stone-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:bg-white focus:outline-none transition-all" />
+                      <input type="date" value={editForm.dateOfBirth} onChange={(e) => setEditForm({ ...editForm, dateOfBirth: e.target.value })} className="w-full px-3.5 py-2.5 bg-stone-50/50 border border-stone-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:bg-white focus:outline-none transition-all" />
                     </div>
                     <div>
                       <label className="block text-xs font-semibold text-stone-700 mb-1">Gender</label>
-                      <select value={editForm.gender} onChange={(e) => setEditForm({...editForm, gender: e.target.value})} className="w-full px-3.5 py-2.5 bg-stone-50/50 border border-stone-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:bg-white focus:outline-none transition-all">
+                      <select value={editForm.gender} onChange={(e) => setEditForm({ ...editForm, gender: e.target.value })} className="w-full px-3.5 py-2.5 bg-stone-50/50 border border-stone-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:bg-white focus:outline-none transition-all">
                         <option value="">Select Gender</option>
                         <option value="Male">Male</option>
                         <option value="Female">Female</option>
@@ -668,7 +662,7 @@ export function FarmerProfile({ farmer, onEditingChange }: { farmer: Farmer; onE
                     </div>
                     <div>
                       <label className="block text-xs font-semibold text-stone-700 mb-1">Education Level</label>
-                      <input value={editForm.educationLevel} onChange={(e) => setEditForm({...editForm, educationLevel: e.target.value})} placeholder="Primary / Secondary / Tertiary" className="w-full px-3.5 py-2.5 bg-stone-50/50 border border-stone-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:bg-white focus:outline-none transition-all" />
+                      <input value={editForm.educationLevel} onChange={(e) => setEditForm({ ...editForm, educationLevel: e.target.value })} placeholder="Primary / Secondary / Tertiary" className="w-full px-3.5 py-2.5 bg-stone-50/50 border border-stone-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:bg-white focus:outline-none transition-all" />
                     </div>
                   </div>
                 </div>
@@ -681,7 +675,7 @@ export function FarmerProfile({ farmer, onEditingChange }: { farmer: Farmer; onE
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label className="block text-xs font-semibold text-stone-700 mb-1">State</label>
-                      <select value={editForm.state} onChange={(e) => setEditForm({...editForm, state: e.target.value})} className="w-full px-3.5 py-2.5 bg-stone-50/50 border border-stone-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:bg-white focus:outline-none transition-all">
+                      <select value={editForm.state} onChange={(e) => setEditForm({ ...editForm, state: e.target.value })} className="w-full px-3.5 py-2.5 bg-stone-50/50 border border-stone-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:bg-white focus:outline-none transition-all">
                         <option value="">Select State</option>
                         {['Abia', 'Adamawa', 'Akwa Ibom', 'Anambra', 'Bauchi', 'Bayelsa', 'Benue', 'Borno', 'Cross River', 'Delta', 'Ebonyi', 'Edo', 'Ekiti', 'Enugu', 'Gombe', 'Imo', 'Jigawa', 'Kaduna', 'Kano', 'Katsina', 'Kebbi', 'Kogi', 'Kwara', 'Lagos', 'Nasarawa', 'Niger', 'Ogun', 'Ondo', 'Osun', 'Oyo', 'Plateau', 'Rivers', 'Sokoto', 'Taraba', 'Yobe', 'Zamfara', 'FCT'].map(s => (
                           <option key={s} value={s}>{s}</option>
@@ -690,19 +684,19 @@ export function FarmerProfile({ farmer, onEditingChange }: { farmer: Farmer; onE
                     </div>
                     <div>
                       <label className="block text-xs font-semibold text-stone-700 mb-1">LGA (Local Government Area)</label>
-                      <input value={editForm.lga} onChange={(e) => setEditForm({...editForm, lga: e.target.value})} className="w-full px-3.5 py-2.5 bg-stone-50/50 border border-stone-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:bg-white focus:outline-none transition-all" />
+                      <input value={editForm.lga} onChange={(e) => setEditForm({ ...editForm, lga: e.target.value })} className="w-full px-3.5 py-2.5 bg-stone-50/50 border border-stone-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:bg-white focus:outline-none transition-all" />
                     </div>
                     <div className="col-span-full">
                       <label className="block text-xs font-semibold text-stone-700 mb-1">Full Address / Location</label>
-                      <input value={editForm.location} onChange={(e) => setEditForm({...editForm, location: e.target.value})} className="w-full px-3.5 py-2.5 bg-stone-50/50 border border-stone-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:bg-white focus:outline-none transition-all" />
+                      <input value={editForm.location} onChange={(e) => setEditForm({ ...editForm, location: e.target.value })} className="w-full px-3.5 py-2.5 bg-stone-50/50 border border-stone-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:bg-white focus:outline-none transition-all" />
                     </div>
                     <div>
                       <label className="block text-xs font-semibold text-stone-700 mb-1">Latitude (°N)</label>
-                      <input type="number" step="any" value={editForm.latitude} onChange={(e) => setEditForm({...editForm, latitude: e.target.value})} placeholder="e.g. 11.8333" className="w-full px-3.5 py-2.5 bg-stone-50/50 border border-stone-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:bg-white focus:outline-none transition-all" />
+                      <input type="number" step="any" value={editForm.latitude} onChange={(e) => setEditForm({ ...editForm, latitude: e.target.value })} placeholder="e.g. 11.8333" className="w-full px-3.5 py-2.5 bg-stone-50/50 border border-stone-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:bg-white focus:outline-none transition-all" />
                     </div>
                     <div>
                       <label className="block text-xs font-semibold text-stone-700 mb-1">Longitude (°E)</label>
-                      <input type="number" step="any" value={editForm.longitude} onChange={(e) => setEditForm({...editForm, longitude: e.target.value})} placeholder="e.g. 13.1500" className="w-full px-3.5 py-2.5 bg-stone-50/50 border border-stone-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:bg-white focus:outline-none transition-all" />
+                      <input type="number" step="any" value={editForm.longitude} onChange={(e) => setEditForm({ ...editForm, longitude: e.target.value })} placeholder="e.g. 13.1500" className="w-full px-3.5 py-2.5 bg-stone-50/50 border border-stone-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:bg-white focus:outline-none transition-all" />
                     </div>
                   </div>
                 </div>
@@ -715,11 +709,11 @@ export function FarmerProfile({ farmer, onEditingChange }: { farmer: Farmer; onE
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label className="block text-xs font-semibold text-stone-700 mb-1">Farm Size (hectares)</label>
-                      <input value={editForm.farmSize} onChange={(e) => setEditForm({...editForm, farmSize: e.target.value})} placeholder="e.g. 4.5" className="w-full px-3.5 py-2.5 bg-stone-50/50 border border-stone-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:bg-white focus:outline-none transition-all" />
+                      <input value={editForm.farmSize} onChange={(e) => setEditForm({ ...editForm, farmSize: e.target.value })} placeholder="e.g. 4.5" className="w-full px-3.5 py-2.5 bg-stone-50/50 border border-stone-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:bg-white focus:outline-none transition-all" />
                     </div>
                     <div>
                       <label className="block text-xs font-semibold text-stone-700 mb-1">Land Tenure</label>
-                      <select value={editForm.landTenure} onChange={(e) => setEditForm({...editForm, landTenure: e.target.value})} className="w-full px-3.5 py-2.5 bg-stone-50/50 border border-stone-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:bg-white focus:outline-none transition-all">
+                      <select value={editForm.landTenure} onChange={(e) => setEditForm({ ...editForm, landTenure: e.target.value })} className="w-full px-3.5 py-2.5 bg-stone-50/50 border border-stone-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:bg-white focus:outline-none transition-all">
                         <option value="">Select Land Tenure</option>
                         <option value="Owned">Owned</option>
                         <option value="Leased">Leased</option>
@@ -729,7 +723,7 @@ export function FarmerProfile({ farmer, onEditingChange }: { farmer: Farmer; onE
                     </div>
                     <div>
                       <label className="block text-xs font-semibold text-stone-700 mb-1">Income Band</label>
-                      <select value={editForm.incomeBand} onChange={(e) => setEditForm({...editForm, incomeBand: e.target.value})} className="w-full px-3.5 py-2.5 bg-stone-50/50 border border-stone-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:bg-white focus:outline-none transition-all">
+                      <select value={editForm.incomeBand} onChange={(e) => setEditForm({ ...editForm, incomeBand: e.target.value })} className="w-full px-3.5 py-2.5 bg-stone-50/50 border border-stone-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:bg-white focus:outline-none transition-all">
                         <option value="">Select Income Band</option>
                         <option value="Low">Low (&lt; ₦500k / yr)</option>
                         <option value="Medium">Medium (₦500k - ₦2M / yr)</option>
@@ -738,11 +732,11 @@ export function FarmerProfile({ farmer, onEditingChange }: { farmer: Farmer; onE
                     </div>
                     <div>
                       <label className="block text-xs font-semibold text-stone-700 mb-1">Market Access</label>
-                      <input value={editForm.marketAccess} onChange={(e) => setEditForm({...editForm, marketAccess: e.target.value})} placeholder="Direct / Cooperative / Middlemen" className="w-full px-3.5 py-2.5 bg-stone-50/50 border border-stone-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:bg-white focus:outline-none transition-all" />
+                      <input value={editForm.marketAccess} onChange={(e) => setEditForm({ ...editForm, marketAccess: e.target.value })} placeholder="Direct / Cooperative / Middlemen" className="w-full px-3.5 py-2.5 bg-stone-50/50 border border-stone-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:bg-white focus:outline-none transition-all" />
                     </div>
                     <div className="col-span-full">
                       <label className="block text-xs font-semibold text-stone-700 mb-1">Crops Grown (comma separated)</label>
-                      <input value={editForm.crops} onChange={(e) => setEditForm({...editForm, crops: e.target.value})} placeholder="e.g. Maize, Cassava, Rice" className="w-full px-3.5 py-2.5 bg-stone-50/50 border border-stone-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:bg-white focus:outline-none transition-all" />
+                      <input value={editForm.crops} onChange={(e) => setEditForm({ ...editForm, crops: e.target.value })} placeholder="e.g. Maize, Cassava, Rice" className="w-full px-3.5 py-2.5 bg-stone-50/50 border border-stone-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:bg-white focus:outline-none transition-all" />
                     </div>
                   </div>
                 </div>
@@ -755,11 +749,11 @@ export function FarmerProfile({ farmer, onEditingChange }: { farmer: Farmer; onE
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label className="block text-xs font-semibold text-stone-700 mb-1">Profile Picture URL</label>
-                      <input type="url" value={editForm.profilePicture} onChange={(e) => setEditForm({...editForm, profilePicture: e.target.value})} placeholder="https://..." className="w-full px-3.5 py-2.5 bg-stone-50/50 border border-stone-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:bg-white focus:outline-none transition-all" />
+                      <input type="url" value={editForm.profilePicture} onChange={(e) => setEditForm({ ...editForm, profilePicture: e.target.value })} placeholder="https://..." className="w-full px-3.5 py-2.5 bg-stone-50/50 border border-stone-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:bg-white focus:outline-none transition-all" />
                     </div>
                     <div>
                       <label className="block text-xs font-semibold text-stone-700 mb-1">Farm Photo URL</label>
-                      <input type="url" value={editForm.farmPhoto} onChange={(e) => setEditForm({...editForm, farmPhoto: e.target.value})} placeholder="https://..." className="w-full px-3.5 py-2.5 bg-stone-50/50 border border-stone-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:bg-white focus:outline-none transition-all" />
+                      <input type="url" value={editForm.farmPhoto} onChange={(e) => setEditForm({ ...editForm, farmPhoto: e.target.value })} placeholder="https://..." className="w-full px-3.5 py-2.5 bg-stone-50/50 border border-stone-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:bg-white focus:outline-none transition-all" />
                     </div>
                   </div>
                 </div>
@@ -846,23 +840,21 @@ export function FarmerProfile({ farmer, onEditingChange }: { farmer: Farmer; onE
             <span className="text-stone-500">Account Status</span>
             <StatusPill status={farmer.status} />
           </div>
-          
+
           <div className="mt-3 flex items-center justify-between">
             <span className="text-stone-500">Verification</span>
-            <span className={`px-2 py-0.5 rounded-md text-xs font-bold ${
-              profile.verificationStatus === 'APPROVED' ? 'bg-emerald-50 text-emerald-700' :
-              profile.verificationStatus === 'REJECTED' ? 'bg-rose-50 text-rose-700' :
-              'bg-amber-50 text-amber-700'
-            }`}>
+            <span className={`px-2 py-0.5 rounded-md text-xs font-bold ${profile.verificationStatus === 'APPROVED' ? 'bg-emerald-50 text-emerald-700' :
+                profile.verificationStatus === 'REJECTED' ? 'bg-rose-50 text-rose-700' :
+                  'bg-amber-50 text-amber-700'
+              }`}>
               {profile.verificationStatus || 'N/A'}
             </span>
           </div>
 
           <div className="mt-3 flex items-center justify-between">
             <span className="text-stone-500">Risk Score</span>
-            <span className={`font-medium ${
-              riskScore >= 70 ? 'text-rose-600' : riskScore >= 40 ? 'text-amber-600' : 'text-emerald-600'
-            }`}>
+            <span className={`font-medium ${riskScore >= 70 ? 'text-rose-600' : riskScore >= 40 ? 'text-amber-600' : 'text-emerald-600'
+              }`}>
               {riskScore !== undefined && riskScore !== null ? `${riskScore}%` : 'N/A'}
             </span>
           </div>
@@ -918,7 +910,7 @@ export function FarmerProfile({ farmer, onEditingChange }: { farmer: Farmer; onE
                     className="w-full p-2 text-sm border border-stone-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-500 min-h-[80px] disabled:opacity-50"
                   />
                   <div className="flex gap-2">
-                    <button 
+                    <button
                       onClick={() => {
                         if (!farmer.id) return;
                         reviewFarmerMutation.mutate({ id: farmer.id, status: 'REJECTED', reason: rejectReason });
@@ -928,7 +920,7 @@ export function FarmerProfile({ farmer, onEditingChange }: { farmer: Farmer; onE
                     >
                       {reviewFarmerMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : reviewFarmerMutation.isSuccess ? "Rejected" : "Confirm"}
                     </button>
-                    <button 
+                    <button
                       onClick={() => setIsRejecting(false)}
                       disabled={reviewFarmerMutation.isPending || reviewFarmerMutation.isSuccess}
                       className="flex-1 border border-stone-200 py-2 rounded-lg text-sm text-stone-600 hover:bg-stone-50 disabled:opacity-50"
@@ -939,7 +931,7 @@ export function FarmerProfile({ farmer, onEditingChange }: { farmer: Farmer; onE
                 </div>
               ) : (
                 <div className="flex gap-2">
-                  <button 
+                  <button
                     onClick={() => {
                       if (!farmer.id) return;
                       reviewFarmerMutation.mutate({ id: farmer.id, status: 'APPROVED' });
@@ -955,7 +947,7 @@ export function FarmerProfile({ farmer, onEditingChange }: { farmer: Farmer; onE
                       <><CheckCircle className="w-4 h-4" /> Approve</>
                     )}
                   </button>
-                  <button 
+                  <button
                     onClick={() => setIsRejecting(true)}
                     disabled={reviewFarmerMutation.isPending || reviewFarmerMutation.isSuccess}
                     className="flex-1 bg-white border border-rose-200 text-rose-600 py-2 rounded-lg text-sm font-medium hover:bg-rose-50 disabled:opacity-50 flex items-center justify-center gap-1.5"

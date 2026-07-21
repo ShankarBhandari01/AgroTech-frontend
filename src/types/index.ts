@@ -25,6 +25,7 @@ export interface Farmer {
   state: string;
   farmSize?: string;
   location?: string;
+  address?: string;
   lga: string;
   crops?: string[];
   status: FarmerStatus;
