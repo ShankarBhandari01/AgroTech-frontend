@@ -24,7 +24,7 @@ export function initializeServices() {
   storageRepo = new StorageRepository({ prefix: "agri_" });
 
   // Initialise auth repository
-  authRepository = new AuthRepository(storageRepo);
+  authRepository = new AuthRepository();
 
   // Initialise HTTP client with auth and error handling
   httpClient = createHttpClient({
@@ -37,14 +37,25 @@ export function initializeServices() {
     getToken: () => authRepository?.getToken() ?? null,
     onUnauthorized: async () => {
       try {
-        const authApi = getAuthApiService();
-        const refreshToken = authRepository?.getRefreshToken();
+        // Hit Next.js Server Route to refresh token safely
+        const res = await fetch("/api/auth/session/refresh", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          }
+        });
         
-        if (!refreshToken) throw new Error("No refresh token");
-
-        const data = await authApi.refresh(refreshToken);
-        authRepository?.setTokens(data.tokens.accessToken, data.tokens.refreshToken);
-        return true;
+        const data = await res.json();
+        
+        if (res.ok && data.success) {
+           authRepository?.setTokens(data.tokens.accessToken);
+           return true;
+        } else {
+           if (typeof window !== "undefined") {
+             window.dispatchEvent(new Event("auth:logout"));
+           }
+           return false;
+        }
       } catch (err) {
         if (typeof window !== "undefined") {
           window.dispatchEvent(new Event("auth:logout"));

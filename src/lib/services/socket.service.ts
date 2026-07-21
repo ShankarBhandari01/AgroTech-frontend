@@ -1,16 +1,22 @@
 import { io, Socket } from "socket.io-client";
-
 class SocketService {
   private socket: Socket | null = null;
   private listeners: Map<string, Set<(data: any) => void>> = new Map();
 
   constructor() {}
 
-  public connect(namespace: string = "/prediction") {
+  public  connect(token?: string, namespace: string = "/") {
     if (!this.socket) {
-     const SOCKET_URL = process.env.NEXT_PUBLIC_SOCKET_URL!;
+     const SOCKET_URL =
+       process.env.NEXT_PUBLIC_SOCKET_URL_DEMO || "http://localhost:8080";
 
-     this.socket = io(`${SOCKET_URL}${namespace}`, {
+     // Ensure namespace starts with / or is just empty string
+     const nsp = namespace.startsWith("/") ? namespace : `/${namespace}`;
+     // If namespace is just "/", append nothing to URL because socket.io io() defaults to root
+     const url = nsp === "/" ? SOCKET_URL : `${SOCKET_URL}${nsp}`;
+    
+     this.socket = io(url, {
+       auth: token ? { token } : undefined,
        transports: ["websocket", "polling"],
      });
 

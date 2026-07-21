@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { useState, useRef, useEffect } from 'react';
 import {
   LayoutDashboard,
@@ -22,21 +22,23 @@ import {
 
 import { useCurrentUser, useLogoutMutation } from '@/lib/queries/login/auth';
 import { useConfirm } from './dialog-box/ConfirmDialogProvider';
+import { motion } from 'framer-motion';
 
-import { useRBAC, RoleEnum } from '@/lib/core/useRBAC';
+import { useRBAC } from '@/lib/core/useRBAC';
 
 const navItems = [
-  { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { href: '/dashboard/alerts', label: 'Alerts', icon: Bell, badge: 3 },
-  { href: '/dashboard/map', label: 'Risk Map', icon: Map },
-  { href: '/dashboard/reports', label: 'Reports', icon: FileBarChart2 },
-  { href: '/dashboard/crop-health', label: 'Crop Health', icon: Sprout },
-  { href: '/dashboard/farmers', label: 'Farmers', icon: Users },
+  { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard }, // Base dashboard available to all
+  { href: '/dashboard/alerts', label: 'Alerts', icon: Bell, badge: 3, resource: 'alerts', action: 'read' },
+  { href: '/dashboard/map', label: 'Risk Map', icon: Map, resource: 'map', action: 'read' },
+  { href: '/dashboard/reports', label: 'Reports', icon: FileBarChart2, resource: 'reports', action: 'read' },
+  { href: '/dashboard/crop-health', label: 'Crop Health', icon: Sprout, resource: 'crops', action: 'read' },
+  { href: '/dashboard/farmers', label: 'Farmers', icon: Users, resource: 'farmers', action: 'read' },
+  { href: '/dashboard/users', label: 'User Management', icon: Users, resource: 'users', action: 'read' },
+  { href: '/dashboard/settings', label: 'Settings', icon: Settings, resource: 'settings', action: 'read' },
 ];
 
 export default function Sidebar() {
   const pathname = usePathname();
-  const router = useRouter();
   const [accountOpen, setAccountOpen] = useState(false);
   const accountRef = useRef<HTMLDivElement>(null);
 
@@ -48,8 +50,7 @@ export default function Sidebar() {
   const logoutMutation = useLogoutMutation();
   const { confirm } = useConfirm();
   
-  const { hasRole } = useRBAC();
-  const isAdmin = hasRole([RoleEnum.ADMIN, RoleEnum.SUPER_ADMIN]);
+  const { hasPermission } = useRBAC();
 
   const initials = user
     ? `${user.firstName.charAt(0)}${user.lastName.charAt(0)}`
@@ -63,35 +64,36 @@ export default function Sidebar() {
       cancelText: 'Cancel',
       danger: true,
       onConfirm: async () => {
-        await logoutMutation.mutateAsync();
-        router.replace('/login');
+        try {
+          await logoutMutation.mutateAsync();
+        } catch (err) {
+          // If the backend logout call fails (e.g., token already invalid), we still want to log out locally
+        }
+        window.location.href = '/login?clear=1';
       },
     });
 
     if (!ok) return;
+  }
 
-    useEffect(() => {
-      function handleClickOutside(event: MouseEvent) {
-        if (
-          accountRef.current &&
-          !accountRef.current.contains(event.target as Node)
-        ) {
-          setAccountOpen(false);
-        }
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (
+        accountRef.current &&
+        !accountRef.current.contains(event.target as Node)
+      ) {
+        setAccountOpen(false);
       }
+    }
 
-      document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
-      return () =>
-        document.removeEventListener("mousedown", handleClickOutside);
-    }, []);
-  }
-
-  const dynamicNavItems = [...navItems];
-  if (isAdmin) {
-    dynamicNavItems.push({ href: '/dashboard/users', label: 'System Users', icon: Users });
-    dynamicNavItems.push({ href: '/dashboard/settings', label: 'Settings', icon: Settings });
-  }
+  const dynamicNavItems = navItems.filter((item) => {
+    if (!item.resource || !item.action) return true; // Always visible (like Dashboard home)
+    return hasPermission(item.resource, item.action);
+  });
 
   return (
     <>
@@ -120,7 +122,7 @@ export default function Sidebar() {
         className={`
           fixed inset-y-0 left-0 z-40
           flex w-72 max-w-[85vw] flex-col
-          bg-forest-900
+          bg-forest-900 border-r border-forest-800
           transition-transform duration-300
 
           ${isOpen
@@ -151,9 +153,9 @@ export default function Sidebar() {
         </div>
 
         {/* Navigation */}
-        <nav className="flex-1 space-y-2 overflow-y-auto px-3 py-5">
+        <nav className="flex-1 space-y-2 overflow-y-auto overflow-x-hidden px-3 py-5">
           {dynamicNavItems.map(({ href, label, icon: Icon, badge }) => {
-            const active = pathname === href;
+            const active = pathname === href || pathname.startsWith(href + '/');
 
             return (
               <Link
@@ -161,15 +163,24 @@ export default function Sidebar() {
                 href={href}
                 onClick={() => setIsOpen(false)}
                 className={`
-                  flex items-center gap-3 rounded-xl px-4 py-3
-                  transition-all
+                  relative flex items-center gap-3 rounded-xl px-4 py-3 z-10
+                  transition-colors
 
                   ${active
-                    ? 'border-l-4 border-harvest-400 bg-forest-700 text-white shadow'
-                    : 'text-forest-200 hover:bg-forest-800 hover:text-white'
+                    ? 'text-white'
+                    : 'text-forest-200 hover:text-white hover:bg-forest-800/50'
                   }
                 `}
               >
+                {active && (
+                  <motion.div
+                    layoutId="activeNav"
+                    className="absolute inset-0 bg-forest-700 rounded-xl border-l-4 border-harvest-400 shadow -z-10"
+                    initial={false}
+                    transition={{ type: "spring", stiffness: 350, damping: 30 }}
+                  />
+                )}
+                
                 <Icon className="h-5 w-5 shrink-0" />
 
                 <span className="flex-1">{label}</span>
@@ -242,20 +253,22 @@ export default function Sidebar() {
                     My Profile
                   </Link>
 
-                  <Link
-                    href="/dashboard/settings"
-                    className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-forest-100 transition hover:bg-forest-700"
-                    onClick={() => setAccountOpen(false)}
-                  >
-                    <Settings className="h-4 w-4" />
-                    Settings
-                  </Link>
+                  {hasPermission('settings', 'read') && (
+                    <Link
+                      href="/dashboard/settings"
+                      className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-forest-100 transition hover:bg-forest-700"
+                      onClick={() => setAccountOpen(false)}
+                    >
+                      <Settings className="h-4 w-4" />
+                      Settings
+                    </Link>
+                  )}
 
                   <div className="mx-3 my-2 border-t border-forest-700" />
 
                   <div className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-forest-200">
                     <Building2 className="h-4 w-4" />
-                    <span className="truncate">{user?.tenant.name}</span>
+                    <span className="truncate">{user?.tenant?.name}</span>
                   </div>
 
                   <div className="flex items-start gap-3 rounded-lg px-3 py-2">

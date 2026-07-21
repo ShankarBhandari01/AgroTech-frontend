@@ -8,6 +8,7 @@ import { HttpClient } from "./http-client";
 import { AuthInterceptor } from "./auth-interceptor";
 import { CacheInterceptor } from "./cache-interceptor";
 import { RetryInterceptor } from "./retry-interceptor";
+import { NotificationInterceptor } from "./notification-interceptor";
 import { StorageRepository } from "../storage/storage-repository";
 
 export interface HttpClientFactoryConfig {
@@ -45,8 +46,11 @@ export function createHttpClient(config: HttpClientFactoryConfig): HttpClient {
 
   // Apply retry interceptor if enabled
   if (config.enableRetry !== false) {
-    client.use(new RetryInterceptor(config.retryConfig));
+    client.use(new RetryInterceptor({ ...config.retryConfig, httpClient: client }));
   }
+
+  // Apply notification interceptor
+  client.use(new NotificationInterceptor());
 
   return client;
 }

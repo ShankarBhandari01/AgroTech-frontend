@@ -1,177 +1,576 @@
 'use client';
 
-import { useState } from 'react';
-import Header from '@/components/Header';
-import { Save, Bell, Shield, Database, Globe, Sliders } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { 
+  Save, Bell, Shield, Database, Sliders,
+  Building, Smartphone, Monitor, Loader2, LogOut
+} from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { useActiveSessions, useRevokeSessionMutation, useRevokeAllOtherSessionsMutation } from '@/lib/queries/login/auth';
+import { useSettings, useUpdateSettings } from '@/lib/queries/dashboard/dashboard';
+import { useSnackbar } from 'notistack';
+import { useConfirm } from '@/components/dialog-box/ConfirmDialogProvider';
 
-function Toggle({ label, description, defaultOn = false }: { label: string; description: string; defaultOn?: boolean }) {
-  const [on, setOn] = useState(defaultOn);
+function parseUserAgent(ua: string): string {
+  if (!ua || ua.toLowerCase() === 'node' || ua === 'Unknown Device') return 'Unknown Device';
+  
+  let browser = 'Unknown Browser';
+  if (ua.includes('Chrome') && !ua.includes('Edg') && !ua.includes('OPR')) browser = 'Chrome';
+  else if (ua.includes('Safari') && !ua.includes('Chrome')) browser = 'Safari';
+  else if (ua.includes('Firefox')) browser = 'Firefox';
+  else if (ua.includes('Edg')) browser = 'Edge';
+  else if (ua.includes('OPR')) browser = 'Opera';
+
+  let os = 'Unknown OS';
+  if (ua.includes('Mac OS')) os = 'macOS';
+  else if (ua.includes('Windows NT 10.0')) os = 'Windows 10/11';
+  else if (ua.includes('Windows NT')) os = 'Windows';
+  else if (ua.includes('Android')) os = 'Android';
+  else if (ua.includes('Linux')) os = 'Linux';
+  else if (ua.includes('iPhone') || ua.includes('iPad')) os = 'iOS';
+
+  return `${browser} on ${os}`;
+}
+
+function Toggle({ label, description, checked, onChange }: { label: string; description: string; checked: boolean; onChange: (checked: boolean) => void }) {
   return (
-    <div className="flex items-start justify-between py-4 border-b border-stone-100 last:border-0">
-      <div>
-        <div className="font-medium text-stone-800 text-sm">{label}</div>
-        <div className="text-xs text-stone-500 mt-0.5">{description}</div>
+    <div className="flex items-center justify-between py-4 border-b border-stone-100 last:border-0">
+      <div className="pr-8">
+        <div className="text-sm font-medium text-stone-900">{label}</div>
+        <div className="text-sm text-stone-500 mt-0.5">{description}</div>
       </div>
       <button
-        onClick={() => setOn(!on)}
-        className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors flex-shrink-0 ml-4 ${on ? 'bg-forest-600' : 'bg-stone-300'}`}
+        onClick={() => onChange(!checked)}
+        className={`relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer items-center justify-center rounded-full focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:ring-offset-2 transition-colors duration-200 ease-in-out ${checked ? 'bg-emerald-600' : 'bg-stone-200'}`}
       >
-        <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${on ? 'translate-x-6' : 'translate-x-1'}`} />
+        <span className="sr-only">Toggle {label}</span>
+        <span
+          aria-hidden="true"
+          className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${checked ? 'translate-x-2' : '-translate-x-2'}`}
+        />
       </button>
     </div>
   );
 }
 
-function Section({ icon, title, children }: { icon: React.ReactNode; title: string; children: React.ReactNode }) {
+function SettingsSection({ 
+  id, 
+  title, 
+  description, 
+  children, 
+  isActive,
+  onSave,
+  isSaving
+}: { 
+  id: string; 
+  title: string; 
+  description: string; 
+  children: React.ReactNode; 
+  isActive: boolean;
+  onSave: () => void;
+  isSaving: boolean;
+}) {
+  if (!isActive) return null;
   return (
-    <div className="bg-white rounded-xl border border-stone-200 shadow-sm">
-      <div className="flex items-center gap-3 p-5 border-b border-stone-100">
-        <div className="p-2 bg-forest-50 rounded-lg text-forest-700">{icon}</div>
-        <h2 className="font-bold text-stone-800 font-display">{title}</h2>
+    <motion.div 
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -10 }}
+      transition={{ duration: 0.3 }}
+      className="w-full"
+    >
+      <div className="mb-6">
+        <h2 className="text-lg font-medium text-stone-900">{title}</h2>
+        <p className="mt-1 text-sm text-stone-500">{description}</p>
       </div>
-      <div className="p-5">{children}</div>
-    </div>
+      <div className="bg-white shadow-sm ring-1 ring-stone-200 rounded-xl overflow-hidden">
+        <div className="px-4 py-5 sm:p-6 space-y-6">
+          {children}
+        </div>
+        <div className="bg-stone-50 border-t border-stone-200 px-4 py-3 sm:px-6 flex justify-end">
+          <button 
+            type="button" 
+            onClick={onSave}
+            disabled={isSaving}
+            className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:ring-offset-2 transition-colors disabled:opacity-50"
+          >
+            {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+            {isSaving ? 'Saving...' : 'Save Changes'}
+          </button>
+        </div>
+      </div>
+    </motion.div>
   );
 }
 
+const TABS = [
+  { id: 'organization', name: 'Organization', icon: Building },
+  { id: 'thresholds', name: 'Alert Thresholds', icon: Sliders },
+  { id: 'notifications', name: 'Notifications', icon: Bell },
+  { id: 'security', name: 'Security', icon: Shield },
+  { id: 'integrations', name: 'Integrations', icon: Database },
+];
+
 export default function SettingsPage() {
-  const [riskThreshold, setRiskThreshold] = useState(60);
-  const [syncInterval, setSyncInterval] = useState('15');
+  const [activeTab, setActiveTab] = useState('organization');
+  
+  const { data: settingsData, isLoading: isSettingsLoading } = useSettings();
+  const { mutate: updateSettings, isPending: isUpdating } = useUpdateSettings();
+
+  const { enqueueSnackbar } = useSnackbar();
+  const { confirm } = useConfirm();
+
+  const { data: activeSessions, isLoading: isLoadingSessions } = useActiveSessions();
+  const revokeSessionMutation = useRevokeSessionMutation();
+  const revokeAllMutation = useRevokeAllOtherSessionsMutation();
+
+  const [localSettings, setLocalSettings] = useState<any>({});
+
+  useEffect(() => {
+    if (settingsData) {
+      setLocalSettings(settingsData);
+    }
+  }, [settingsData]);
+
+  const handleRevoke = async (sessionId: string) => {
+    const isConfirmed = await confirm({
+      title: 'Revoke Session',
+      description: 'Are you sure you want to revoke this session? The user will be immediately logged out of that device.',
+      confirmText: 'Revoke',
+      cancelText: 'Cancel',
+      danger: true,
+    });
+    if (isConfirmed) {
+      revokeSessionMutation.mutate(sessionId);
+    }
+  };
+
+  const handleRevokeAll = async () => {
+    const isConfirmed = await confirm({
+      title: 'Sign out all other devices',
+      description: 'Are you sure you want to sign out of all other devices? You will remain logged in on this device.',
+      confirmText: 'Sign out all',
+      cancelText: 'Cancel',
+      danger: true,
+    });
+    if (isConfirmed) {
+      revokeAllMutation.mutate();
+    }
+  };
+
+  const handleChange = (key: string, value: any) => {
+    setLocalSettings((prev: any) => ({ ...prev, [key]: value }));
+  };
+
+  const handleSave = () => {
+    const { 
+      tenantId, 
+      tenant, 
+      id, 
+      createdAt, 
+      updatedAt, 
+      ...dataToSave 
+    } = localSettings;
+
+    updateSettings(dataToSave, {
+      onSuccess: () => {
+        enqueueSnackbar('Settings saved successfully', { variant: 'success' });
+      },
+      onError: (error: any) => {
+        enqueueSnackbar(error.message || 'Failed to save settings', { variant: 'error' });
+      }
+    });
+  };
+
+  if (isSettingsLoading) {
+    return (
+      <div className="min-h-screen bg-stone-50 flex items-center justify-center">
+        <div className="flex flex-col items-center gap-3">
+          <Loader2 className="h-8 w-8 animate-spin text-emerald-600" />
+          <p className="text-sm font-medium text-stone-500">Loading settings...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="min-h-screen bg-stone-50">
-      <div className="p-6 space-y-6 max-w-3xl">
-        {/* Alert Thresholds */}
-        <Section icon={<Sliders className="w-4 h-4" />} title="Alert Thresholds">
-          <div className="space-y-5">
-            <div>
-              <label className="block text-sm font-medium text-stone-700 mb-2">
-                Minimum Risk Score to Trigger Alert: <span className="font-bold text-forest-700">{riskThreshold}</span>
-              </label>
-              <input
-                type="range"
-                min="20"
-                max="90"
-                value={riskThreshold}
-                onChange={e => setRiskThreshold(Number(e.target.value))}
-                className="w-full accent-forest-600"
-              />
-              <div className="flex justify-between text-xs text-stone-400 mt-1">
-                <span>20 (sensitive)</span>
-                <span>90 (critical only)</span>
-              </div>
-            </div>
+    <div className="min-h-screen bg-stone-50 pb-12">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mt-8">
+        <div className="lg:grid lg:grid-cols-12 lg:gap-8">
+          
+          {/* Sidebar Navigation */}
+          <aside className="lg:col-span-3 pb-8 lg:pb-0">
+            <nav className="flex overflow-x-auto lg:flex-col space-x-2 lg:space-x-0 lg:space-y-1 relative pb-2 lg:pb-0 scrollbar-hide">
+              {TABS.map((tab) => {
+                const Icon = tab.icon;
+                const isActive = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`group whitespace-nowrap flex items-center px-3 py-2.5 text-sm font-medium rounded-lg transition-colors relative z-10 ${
+                      isActive
+                        ? 'text-emerald-800'
+                        : 'text-stone-700 hover:text-stone-900'
+                    }`}
+                  >
+                    {isActive && (
+                      <motion.div
+                        layoutId="activeTabIndicator"
+                        className="absolute inset-0 bg-emerald-50 rounded-lg -z-10"
+                        initial={false}
+                        transition={{ type: "spring", stiffness: 300, damping: 30 }}
+                      />
+                    )}
+                    <Icon
+                      className={`flex-shrink-0 -ml-1 mr-3 h-5 w-5 ${
+                        isActive ? 'text-emerald-600' : 'text-stone-400 group-hover:text-stone-500'
+                      }`}
+                    />
+                    <span className="truncate">{tab.name}</span>
+                  </button>
+                );
+              })}
+            </nav>
+          </aside>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-medium text-stone-600 mb-1">NDVI Drought Threshold</label>
-                <input type="number" defaultValue="0.35" step="0.01" min="0" max="1"
-                  className="w-full border border-stone-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-forest-400" />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-stone-600 mb-1">Pest Pressure Alert Level (%)</label>
-                <input type="number" defaultValue="70" min="0" max="100"
-                  className="w-full border border-stone-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-forest-400" />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-stone-600 mb-1">Rainfall Deficit Threshold (mm)</label>
-                <input type="number" defaultValue="15" min="0"
-                  className="w-full border border-stone-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-forest-400" />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-stone-600 mb-1">Auto-escalate after (hours)</label>
-                <input type="number" defaultValue="24" min="1"
-                  className="w-full border border-stone-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-forest-400" />
-              </div>
-            </div>
-          </div>
-        </Section>
+          {/* Main Content Area */}
+          <main className="lg:col-span-9">
+            <AnimatePresence mode="wait">
+              {/* Organization Settings */}
+              {activeTab === 'organization' && (
+                <SettingsSection 
+                  key="organization"
+                  id="organization" 
+                  isActive={true}
+                  onSave={handleSave}
+                  isSaving={isUpdating}
+                  title="Organization Profile" 
+                  description="Update your organization's descriptive information and tenant branding."
+                >
+                  <div className="grid grid-cols-1 gap-y-6 sm:grid-cols-6 sm:gap-x-6">
+                    <div className="sm:col-span-3">
+                      <label className="block text-sm font-medium text-stone-700">Organization Name</label>
+                      <input 
+                        type="text" 
+                        value={localSettings.organizationName || ''}
+                        onChange={(e) => handleChange('organizationName', e.target.value)}
+                        placeholder="Acme AgriTech Corp" 
+                        className="mt-2 block w-full rounded-lg border border-stone-300 px-3 py-2 text-stone-900 placeholder-stone-400 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 sm:text-sm" 
+                      />
+                    </div>
+                    <div className="sm:col-span-3">
+                      <label className="block text-sm font-medium text-stone-700">Support Email</label>
+                      <input 
+                        type="email" 
+                        value={localSettings.supportEmail || ''}
+                        onChange={(e) => handleChange('supportEmail', e.target.value)}
+                        placeholder="support@acme-agri.com" 
+                        className="mt-2 block w-full rounded-lg border border-stone-300 px-3 py-2 text-stone-900 placeholder-stone-400 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 sm:text-sm" 
+                      />
+                    </div>
+                    <div className="sm:col-span-6">
+                      <label className="block text-sm font-medium text-stone-700">Timezone</label>
+                      <select 
+                        value={localSettings.timezone || ''}
+                        onChange={(e) => handleChange('timezone', e.target.value)}
+                        className="mt-2 block w-full rounded-lg border border-stone-300 px-3 py-2 text-stone-900 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 sm:text-sm"
+                      >
+                        <option value="Africa/Nairobi (UTC+03:00)">Africa/Nairobi (UTC+03:00)</option>
+                        <option value="Africa/Lagos (UTC+01:00)">Africa/Lagos (UTC+01:00)</option>
+                        <option value="Africa/Johannesburg (UTC+02:00)">Africa/Johannesburg (UTC+02:00)</option>
+                      </select>
+                    </div>
+                  </div>
+                </SettingsSection>
+              )}
 
-        {/* Notifications */}
-        <Section icon={<Bell className="w-4 h-4" />} title="Notification Settings">
-          <Toggle label="SMS Alerts to Extension Workers" description="Send SMS when a new alert is assigned to a worker" defaultOn />
-          <Toggle label="Email Digest — Daily Summary" description="Morning email with previous day's alert summary" defaultOn />
-          <Toggle label="Critical Alert Push Notification" description="Instant push to mobile for Level: Critical alerts" defaultOn />
-          <Toggle label="Weekly Analytics Report" description="Auto-generate and email regional report every Monday" />
-          <Toggle label="Escalation Reminders" description="Remind coordinator if alert is unacknowledged after 6 hours" defaultOn />
+              {/* Alert Thresholds */}
+              {activeTab === 'thresholds' && (
+                <SettingsSection 
+                  key="thresholds"
+                  id="thresholds" 
+                  isActive={true}
+                  onSave={handleSave}
+                  isSaving={isUpdating}
+                  title="Global Alert Thresholds" 
+                  description="Configure the sensitivity of the ML pipeline across all geographic regions."
+                >
+                  <div className="space-y-6">
+                    <div>
+                      <div className="flex justify-between items-center mb-4">
+                        <label className="block text-sm font-medium text-stone-700">
+                          Minimum Risk Score (0-100)
+                        </label>
+                        <span className="inline-flex items-center rounded-md bg-emerald-50 px-2.5 py-0.5 text-sm font-medium text-emerald-700 ring-1 ring-inset ring-emerald-600/20">
+                          {localSettings.minRiskScore ?? 60}
+                        </span>
+                      </div>
+                      <input
+                        type="range" min="20" max="90"
+                        value={localSettings.minRiskScore ?? 60}
+                        onChange={e => handleChange('minRiskScore', Number(e.target.value))}
+                        className="w-full accent-emerald-600 h-2 bg-stone-200 rounded-lg appearance-none cursor-pointer"
+                      />
+                      <div className="flex justify-between text-xs text-stone-400 mt-2">
+                        <span>High Sensitivity (20)</span>
+                        <span>Critical Only (90)</span>
+                      </div>
+                    </div>
 
-          <div className="mt-4">
-            <label className="block text-xs font-medium text-stone-600 mb-1">Alert Recipient Emails (comma-separated)</label>
-            <textarea
-              defaultValue="s.kimani@extension.go.ke, coordinator@agri.go.ke"
-              rows={2}
-              className="w-full border border-stone-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-forest-400 resize-none"
-            />
-          </div>
-        </Section>
+                    <hr className="border-stone-100" />
 
-        {/* Data Sources */}
-        <Section icon={<Database className="w-4 h-4" />} title="Data Sources & Sync">
-          <div className="grid grid-cols-2 gap-4 mb-4">
-            <div>
-              <label className="block text-xs font-medium text-stone-600 mb-1">Sync Interval (minutes)</label>
-              <select
-                value={syncInterval}
-                onChange={e => setSyncInterval(e.target.value)}
-                className="w-full border border-stone-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-forest-400"
-              >
-                <option value="5">Every 5 minutes</option>
-                <option value="15">Every 15 minutes</option>
-                <option value="30">Every 30 minutes</option>
-                <option value="60">Every 1 hour</option>
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-stone-600 mb-1">Satellite Provider</label>
-              <select className="w-full border border-stone-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-forest-400">
-                <option>Sentinel-2 (ESA)</option>
-                <option>Landsat-9 (USGS)</option>
-                <option>PlanetScope</option>
-              </select>
-            </div>
-          </div>
+                    <div className="grid grid-cols-1 gap-y-6 sm:grid-cols-2 sm:gap-x-8">
+                      <div>
+                        <label className="block text-sm font-medium text-stone-700">NDVI Drought Threshold</label>
+                        <div className="mt-2 flex rounded-md shadow-sm">
+                          <input 
+                            type="number" 
+                            step="0.01" 
+                            value={localSettings.ndviDroughtThreshold ?? ''}
+                            onChange={(e) => handleChange('ndviDroughtThreshold', Number(e.target.value))}
+                            placeholder="0.35"
+                            className="block w-full rounded-none rounded-l-lg border border-stone-300 px-3 py-2 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 sm:text-sm" 
+                          />
+                          <span className="inline-flex items-center rounded-r-lg border border-l-0 border-stone-300 bg-stone-50 px-3 text-stone-500 sm:text-sm">NDVI</span>
+                        </div>
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-stone-700">Rainfall Deficit Threshold</label>
+                        <div className="mt-2 flex rounded-md shadow-sm">
+                          <input 
+                            type="number" 
+                            value={localSettings.rainfallDeficitThreshold ?? ''}
+                            onChange={(e) => handleChange('rainfallDeficitThreshold', Number(e.target.value))}
+                            placeholder="15"
+                            className="block w-full rounded-none rounded-l-lg border border-stone-300 px-3 py-2 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 sm:text-sm" 
+                          />
+                          <span className="inline-flex items-center rounded-r-lg border border-l-0 border-stone-300 bg-stone-50 px-3 text-stone-500 sm:text-sm">mm</span>
+                        </div>
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-stone-700">Pest Pressure Alert Level</label>
+                        <div className="mt-2 flex rounded-md shadow-sm">
+                          <input 
+                            type="number" 
+                            value={localSettings.pestPressureAlertLevel ?? ''}
+                            onChange={(e) => handleChange('pestPressureAlertLevel', Number(e.target.value))}
+                            placeholder="70"
+                            className="block w-full rounded-none rounded-l-lg border border-stone-300 px-3 py-2 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 sm:text-sm" 
+                          />
+                          <span className="inline-flex items-center rounded-r-lg border border-l-0 border-stone-300 bg-stone-50 px-3 text-stone-500 sm:text-sm">%</span>
+                        </div>
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-stone-700">Auto-Escalate After</label>
+                        <div className="mt-2 flex rounded-md shadow-sm">
+                          <input 
+                            type="number" 
+                            value={localSettings.autoEscalateAfterHrs ?? ''}
+                            onChange={(e) => handleChange('autoEscalateAfterHrs', Number(e.target.value))}
+                            placeholder="24"
+                            className="block w-full rounded-none rounded-l-lg border border-stone-300 px-3 py-2 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 sm:text-sm" 
+                          />
+                          <span className="inline-flex items-center rounded-r-lg border border-l-0 border-stone-300 bg-stone-50 px-3 text-stone-500 sm:text-sm">hrs</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </SettingsSection>
+              )}
 
-          <Toggle label="Weather API Integration" description="Pull real-time weather from ICPAC regional service" defaultOn />
-          <Toggle label="Soil Moisture Sensors" description="Connect to IoT sensor network (342 active nodes)" defaultOn />
-          <Toggle label="Field Survey Import" description="Auto-import ODK/KoBoCollect survey submissions" defaultOn />
-          <Toggle label="Market Price Feed" description="Integrate commodity price data for harvest advisories" />
-        </Section>
+              {/* Notifications */}
+              {activeTab === 'notifications' && (
+                <SettingsSection 
+                  key="notifications"
+                  id="notifications" 
+                  isActive={true}
+                  onSave={handleSave}
+                  isSaving={isUpdating}
+                  title="Notification Preferences" 
+                  description="Manage how your team receives automated alerts and reports."
+                >
+                  <div className="space-y-2">
+                    <Toggle 
+                      label="SMS Alerts to Extension Workers" 
+                      description="Send instant SMS when a new alert is assigned." 
+                      checked={localSettings.smsAlertsEnabled ?? false} 
+                      onChange={(v) => handleChange('smsAlertsEnabled', v)} 
+                    />
+                    <Toggle 
+                      label="Email Digest — Daily Summary" 
+                      description="Morning email with previous day's alert summary." 
+                      checked={localSettings.emailDigestEnabled ?? false} 
+                      onChange={(v) => handleChange('emailDigestEnabled', v)} 
+                    />
+                    <Toggle 
+                      label="Critical Alert Push Notification" 
+                      description="Instant push to mobile for Level: Critical alerts." 
+                      checked={localSettings.criticalAlertPushEnabled ?? false} 
+                      onChange={(v) => handleChange('criticalAlertPushEnabled', v)} 
+                    />
+                    <Toggle 
+                      label="Weekly Analytics Report" 
+                      description="Auto-generate and email regional report every Monday." 
+                      checked={localSettings.weeklyReportEnabled ?? false} 
+                      onChange={(v) => handleChange('weeklyReportEnabled', v)} 
+                    />
+                  </div>
+                  <div className="pt-4 border-t border-stone-100">
+                    <label className="block text-sm font-medium text-stone-700">CC Alert Emails</label>
+                    <p className="mt-1 text-sm text-stone-500 mb-3">These addresses will be CC'd on all critical incident emails.</p>
+                    <textarea
+                      value={localSettings.ccAlertEmails || ''}
+                      onChange={(e) => handleChange('ccAlertEmails', e.target.value)}
+                      placeholder="director@acme-agri.com, response-team@acme-agri.com"
+                      rows={2}
+                      className="block w-full rounded-lg border border-stone-300 px-3 py-2 text-stone-900 placeholder-stone-400 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 sm:text-sm resize-none"
+                    />
+                  </div>
+                </SettingsSection>
+              )}
 
-        {/* Security */}
-        <Section icon={<Shield className="w-4 h-4" />} title="Access & Security">
-          <Toggle label="Two-Factor Authentication" description="Require 2FA for all system logins" defaultOn />
-          <Toggle label="Audit Log" description="Log all alert status changes and user actions" defaultOn />
-          <Toggle label="Role-Based Access Control" description="Restrict data editing to senior extension officers" defaultOn />
-          <Toggle label="API Access" description="Allow external systems to read alert data via REST API" />
-        </Section>
+              {/* Security */}
+              {activeTab === 'security' && (
+                <SettingsSection 
+                  key="security"
+                  id="security" 
+                  isActive={true}
+                  onSave={handleSave}
+                  isSaving={isUpdating}
+                  title="Security & Access" 
+                  description="Configure tenant-level security constraints."
+                >
+                  <div className="space-y-2">
+                    <Toggle 
+                      label="Require 2FA" 
+                      description="Mandate Two-Factor Authentication for all admins." 
+                      checked={localSettings.require2Fa ?? false} 
+                      onChange={(v) => handleChange('require2Fa', v)} 
+                    />
+                    <Toggle 
+                      label="Session Timeout" 
+                      description="Automatically log out inactive users after 30 minutes." 
+                      checked={localSettings.sessionTimeoutMins ?? false} 
+                      onChange={(v) => handleChange('sessionTimeoutMins', v)} 
+                    />
+                    <Toggle 
+                      label="Audit Logging" 
+                      description="Maintain immutable logs of all configuration changes." 
+                      checked={localSettings.auditLoggingEnabled ?? false} 
+                      onChange={(v) => handleChange('auditLoggingEnabled', v)} 
+                    />
+                  </div>
+                  <div className="pt-6 mt-4 border-t border-stone-100">
+                    <div className="flex items-center justify-between mb-4">
+                      <h3 className="text-sm font-medium text-stone-900">Active Sessions</h3>
+                      {activeSessions && activeSessions.length > 1 && (
+                        <button 
+                          onClick={handleRevokeAll}
+                          disabled={revokeAllMutation.isPending}
+                          className="text-sm font-medium text-red-600 hover:text-red-700 flex items-center gap-1"
+                        >
+                          {revokeAllMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <LogOut className="w-4 h-4" />}
+                          Sign out all other devices
+                        </button>
+                      )}
+                    </div>
+                    <div className="rounded-lg border border-stone-200 overflow-hidden">
+                      {isLoadingSessions ? (
+                        <div className="p-4 text-center text-sm text-stone-500">Loading sessions...</div>
+                      ) : activeSessions?.length === 0 ? (
+                        <div className="p-4 text-center text-sm text-stone-500">No active sessions found.</div>
+                      ) : (
+                        activeSessions?.map((session, idx) => {
+                          return (
+                            <div key={session.sessionId || idx} className={`px-4 py-3 border-b border-stone-200 last:border-0 flex items-center justify-between ${session.isCurrent ? 'bg-stone-50' : 'bg-white'}`}>
+                              <div className="flex items-center gap-3">
+                                {session.userAgent?.toLowerCase().includes('mobi') ? (
+                                  <Smartphone className="h-5 w-5 text-stone-400" />
+                                ) : (
+                                  <Monitor className="h-5 w-5 text-stone-400" />
+                                )}
+                                <div className="min-w-0 flex-1">
+                                  <p className="text-sm font-medium text-stone-900 truncate">{parseUserAgent(session.userAgent)}</p>
+                                  <p className="text-xs text-stone-500 truncate">
+                                    IP: {session.ipAddress} • {session.isCurrent ? 'Active now' : `Last active: ${new Date(session.lastActiveAt).toLocaleString()}`}
+                                  </p>
+                                </div>
+                              </div>
+                              {session.isCurrent ? (
+                                <span className="inline-flex items-center rounded-md bg-emerald-50 px-2 py-1 text-xs font-medium text-emerald-700 ring-1 ring-inset ring-emerald-600/20">
+                                  Current
+                                </span>
+                              ) : (
+                                <button 
+                                  onClick={() => handleRevoke(session.sessionId)}
+                                  disabled={revokeSessionMutation.isPending}
+                                  className="text-sm font-medium text-red-600 hover:text-red-700 disabled:opacity-50"
+                                >
+                                  Revoke
+                                </button>
+                              )}
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
+                  </div>
+                </SettingsSection>
+              )}
 
-        {/* System Info */}
-        <Section icon={<Globe className="w-4 h-4" />} title="System Information">
-          <div className="grid grid-cols-2 gap-3 text-sm">
-            {[
-              ['System Version', 'FarmerXential v2.4.1'],
-              ['Database', 'PostgreSQL 16.2'],
-              ['Last Backup', '2026-05-16 03:00 UTC'],
-              ['Uptime', '99.7% (30-day)'],
-              ['Regions Monitored', '6'],
-              ['Active Sensors', '342 / 360'],
-              ['Total Alerts (Season)', '47'],
-              ['Data Retention', '5 years'],
-            ].map(([key, val]) => (
-              <div key={key} className="bg-stone-50 rounded-lg p-3">
-                <div className="text-xs text-stone-400">{key}</div>
-                <div className="font-medium text-stone-700 mt-0.5">{val}</div>
-              </div>
-            ))}
-          </div>
-        </Section>
+              {/* Integrations */}
+              {activeTab === 'integrations' && (
+                <SettingsSection 
+                  key="integrations"
+                  id="integrations" 
+                  isActive={true}
+                  onSave={handleSave}
+                  isSaving={isUpdating}
+                  title="Data Integrations" 
+                  description="Manage connections to external data providers and APIs."
+                >
+                  <div className="space-y-6">
+                    <div>
+                      <label className="block text-sm font-medium text-stone-700">Primary Satellite Provider</label>
+                      <select 
+                        value={localSettings.primarySatelliteProvider || ''}
+                        onChange={(e) => handleChange('primarySatelliteProvider', e.target.value)}
+                        className="mt-2 block w-full rounded-lg border border-stone-300 px-3 py-2 text-stone-900 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 sm:text-sm"
+                      >
+                        <option value="Sentinel-2 (ESA) - Primary">Sentinel-2 (ESA) - Primary</option>
+                        <option value="Landsat-9 (USGS)">Landsat-9 (USGS)</option>
+                        <option value="PlanetScope (Commercial)">PlanetScope (Commercial)</option>
+                      </select>
+                    </div>
+                    
+                    <hr className="border-stone-100" />
 
-        <div className="flex gap-3 pb-6">
-          <button className="btn-primary flex items-center gap-2">
-            <Save className="w-4 h-4" />
-            Save All Settings
-          </button>
-          <button className="btn-secondary">Reset to Defaults</button>
+                    <div className="space-y-2">
+                      <Toggle 
+                        label="ICPAC Weather API" 
+                        description="Pull real-time regional weather telemetry." 
+                        checked={localSettings.icpacWeatherApiEnabled ?? false} 
+                        onChange={(v) => handleChange('icpacWeatherApiEnabled', v)} 
+                      />
+                      <Toggle 
+                        label="IoT Sensor Network" 
+                        description="Ingest data from field moisture sensors." 
+                        checked={localSettings.iotSensorNetworkEnabled ?? false} 
+                        onChange={(v) => handleChange('iotSensorNetworkEnabled', v)} 
+                      />
+                      <Toggle 
+                        label="KoBoCollect Webhook" 
+                        description="Auto-import extension worker field surveys." 
+                        checked={localSettings.koboCollectWebhookEnabled ?? false} 
+                        onChange={(v) => handleChange('koboCollectWebhookEnabled', v)} 
+                      />
+                    </div>
+                  </div>
+                </SettingsSection>
+              )}
+            </AnimatePresence>
+          </main>
         </div>
       </div>
     </div>

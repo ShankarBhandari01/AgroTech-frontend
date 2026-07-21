@@ -5,45 +5,34 @@
  */
 
 import { User } from "@/types";
-import { STORAGE_KEYS } from "../storage/storage-keys";
-import { StorageRepository } from "../storage/storage-repository";
 
-const { AUTH_TOKEN_KEY, AUTH_REFRESH_TOKEN_KEY, USER } = STORAGE_KEYS;
+let memoryAccessToken: string | null = null;
+let memoryUser: User | null = null;
 
 export class AuthRepository {
-  constructor(private storage: StorageRepository) {}
-
-  setTokens(accessToken: string, refreshToken?: string, remember: boolean = true) {
-    const storageType = remember ? "local" : "session";
-    this.storage.set(AUTH_TOKEN_KEY, accessToken, storageType);
-
-    if (refreshToken) {
-      this.storage.set(AUTH_REFRESH_TOKEN_KEY, refreshToken, storageType);
-    }
+  setTokens(accessToken: string) {
+    memoryAccessToken = accessToken;
   }
 
   setUser(user: User) {
-    this.storage.set(USER, user);
+    memoryUser = user;
   }
 
   getUser(): User | null {
-    return this.storage.get<User>(USER);
+    return memoryUser;
   }
 
   getToken(): string | null {
-    return this.storage.get<string>(AUTH_TOKEN_KEY);
+    return memoryAccessToken;
   }
+
   getTenantId(): string | null {
     return process.env.NEXT_PUBLIC_TENANT!;
   }
 
-  getRefreshToken(): string | null {
-    return this.storage.get<string>(AUTH_REFRESH_TOKEN_KEY);
-  }
-
   clearTokens(): void {
-    this.storage.remove(AUTH_TOKEN_KEY);
-    this.storage.remove(AUTH_REFRESH_TOKEN_KEY);
+    memoryAccessToken = null;
+    memoryUser = null;
   }
 
   isAuthenticated(): boolean {

@@ -115,13 +115,26 @@ export function useActiveSessionsQuery(config?: QueryConfig<any[], Error>) {
       const api = getDashboardApiService();
       return await api.getActiveSessions();
     },
+    refetchInterval: (query) => (query.state.error ? false : 15000),
+    ...config,
+  });
+}
+
+export function useOnlineUsersQuery(config?: QueryConfig<string[], Error>) {
+  return useQuery<string[], Error>({
+    queryKey: ["admin", "online"],
+    queryFn: async () => {
+      const api = getDashboardApiService();
+      return await api.getOnlineUsers();
+    },
+    refetchInterval: (query) => (query.state.error ? false : 15000),
     ...config,
   });
 }
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
-export function useRevokeSessionMutation() {
+export function useAdminRevokeSessionMutation() {
   const queryClient = useQueryClient();
   return useMutation<void, Error, string>({
     mutationFn: async (userId: string) => {
@@ -133,3 +146,240 @@ export function useRevokeSessionMutation() {
     },
   });
 }
+
+// --- User Management Hooks ---
+
+export function useUsersQuery(status?: string, page = 1, limit = 10, search?: string, config?: QueryConfig<{ data: any[], pagination: any }, Error>) {
+  return useQuery<{ data: any[], pagination: any }, Error>({
+    queryKey: ["admin", "users", status, page, limit, search],
+    queryFn: async () => {
+      const api = getDashboardApiService();
+      return await api.getUsers(status, page, limit, search);
+    },
+    ...config,
+  });
+}
+
+export function useTenantsQuery(config?: QueryConfig<{ id: string, name: string }[], Error>) {
+  return useQuery<{ id: string, name: string }[], Error>({
+    queryKey: ["admin", "tenants"],
+    queryFn: async () => {
+      const api = getDashboardApiService();
+      return await api.getTenants();
+    },
+    ...config,
+  });
+}
+
+export function useRankedFarmersQuery(lga?: string, status?: string, page = 1, limit = 10, isHighRisk?: boolean, config?: QueryConfig<{ data: any[], pagination: any }, Error>) {
+  return useQuery<{ data: any[], pagination: any }, Error>({
+    queryKey: ["admin", "farmers", "ranked", lga, status, page, limit, isHighRisk],
+    queryFn: async () => {
+      const api = getDashboardApiService();
+      return await api.getRankedFarmers(lga, status, page, limit, isHighRisk);
+    },
+    ...config,
+  });
+}
+
+export function useReviewFarmerMutation() {
+  const queryClient = useQueryClient();
+  return useMutation<any, Error, { id: string; status: 'APPROVED' | 'REJECTED'; reason?: string }>({
+    mutationFn: async ({ id, status, reason }) => {
+      const api = getDashboardApiService();
+      return await api.reviewFarmer(id, status, reason);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin", "farmers", "ranked"] });
+    },
+  });
+}
+
+export function useRolesQuery(config?: QueryConfig<any[], Error>) {
+  return useQuery<any[], Error>({
+    queryKey: ["admin", "roles"],
+    queryFn: async () => {
+      const api = getDashboardApiService();
+      return await api.getRoles();
+    },
+    ...config,
+  });
+}
+
+export function useCreateRoleMutation(
+  config?: any
+) {
+  const queryClient = useQueryClient();
+  return useMutation<any, Error, { name: string; description?: string }>({
+    mutationFn: async (data) => {
+      const api = getDashboardApiService();
+      return await api.createRole(data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin", "roles"] });
+    },
+    ...config,
+  });
+}
+
+export function useCreateUserMutation() {
+  const queryClient = useQueryClient();
+  return useMutation<any, Error, any>({
+    mutationFn: async (data: any) => {
+      const api = getDashboardApiService();
+      return await api.createUser(data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
+    },
+  });
+}
+
+export function useUpdateUserMutation() {
+  const queryClient = useQueryClient();
+  return useMutation<any, Error, { id: string; data: any }>({
+    mutationFn: async ({ id, data }) => {
+      const api = getDashboardApiService();
+      return await api.updateUser(id, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
+      queryClient.invalidateQueries({ queryKey: ["rankedFarmers"] });
+      queryClient.invalidateQueries({ queryKey: ["farmers"] });
+    },
+  });
+}
+
+export function useUpdateUserStatusMutation() {
+  const queryClient = useQueryClient();
+  return useMutation<any, Error, { id: string; status: 'active' | 'disabled' }>({
+    mutationFn: async ({ id, status }) => {
+      const api = getDashboardApiService();
+      return await api.updateUserStatus(id, status);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
+    },
+  });
+}
+
+export function useDeleteUserMutation() {
+  const queryClient = useQueryClient();
+  return useMutation<void, Error, string>({
+    mutationFn: async (id: string) => {
+      const api = getDashboardApiService();
+      await api.deleteUser(id);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
+    },
+  });
+}
+
+// --- Permissions Hooks ---
+
+export function useModulesQuery(config?: QueryConfig<any[], Error>) {
+  return useQuery({
+    queryKey: ['dashboard', 'modules'],
+    queryFn: () => {
+      const api = getDashboardApiService();
+      return api.getModules();
+    },
+    ...config,
+  });
+}
+
+export function useCreateModuleMutation(
+  config?: any
+) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (data: { name: string; description?: string }) => {
+      const api = getDashboardApiService();
+      return api.createModule(data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['dashboard', 'modules'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard', 'permissions'] });
+    },
+    ...config,
+  });
+}
+
+export function usePermissionsQuery(config?: QueryConfig<any[], Error>) {
+  return useQuery<any[], Error>({
+    queryKey: ["admin", "permissions"],
+    queryFn: async () => {
+      const api = getDashboardApiService();
+      return await api.getPermissions();
+    },
+    ...config,
+  });
+}
+
+export function useCreatePermissionMutation() {
+  const queryClient = useQueryClient();
+  return useMutation<any, Error, { name: string; description: string }>({
+    mutationFn: async ({ name, description }) => {
+      const api = getDashboardApiService();
+      return await api.createPermission(name, description);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin", "permissions"] });
+    },
+  });
+}
+
+export function useAssignPermissionMutation() {
+  const queryClient = useQueryClient();
+  return useMutation<void, Error, { roleId: string; permissionId: string }>({
+    mutationFn: async ({ roleId, permissionId }) => {
+      const api = getDashboardApiService();
+      await api.assignPermissionToRole(roleId, permissionId);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin", "roles"] });
+    },
+  });
+}
+
+  export function useRevokePermissionMutation() {
+    const queryClient = useQueryClient();
+    return useMutation<void, Error, { roleId: string; permissionId: string }>({
+      mutationFn: async ({ roleId, permissionId }) => {
+        const api = getDashboardApiService();
+        await api.revokePermissionFromRole(roleId, permissionId);
+      },
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ["admin", "roles"] });
+      },
+    });
+  }
+  
+  // --- Settings Hooks ---
+  
+  export function useSettings(config?: QueryConfig<any, Error>) {
+    return useQuery<any, Error>({
+      queryKey: ["dashboard", "settings"],
+      queryFn: async () => {
+        const api = getDashboardApiService();
+        return await api.getSettings();
+      },
+      ...config,
+    });
+  }
+  
+  export function useUpdateSettings() {
+    const queryClient = useQueryClient();
+    return useMutation<any, Error, any>({
+      mutationFn: async (data: any) => {
+        const api = getDashboardApiService();
+        return await api.updateSettings(data);
+      },
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ["dashboard", "settings"] });
+      },
+    });
+  }
+

@@ -87,9 +87,208 @@ export class DashboardApiService {
     }
   }
 
+  async getOnlineUsers(): Promise<string[]> {
+    try {
+      const res = await this.httpClient.get<ApiResponse<string[], unknown>>("/admin-dashboard/online");
+      return res.data.data;
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
   async revokeSession(userId: string): Promise<void> {
     try {
       await this.httpClient.delete(`/admin-dashboard/sessions/${userId}`);
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
+  // --- User Management ---
+
+  async getTenants(): Promise<{ id: string, name: string }[]> {
+    try {
+      const res = await this.httpClient.get<ApiResponse<any[], unknown>>("/admin-dashboard/tenants");
+      return res.data.data;
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
+  async getUsers(status?: string, page = 1, limit = 10, search?: string): Promise<{ data: any[], pagination: any }> {
+    try {
+      const params = new URLSearchParams();
+      if (status && status !== 'all') params.append('status', status);
+      if (page) params.append('page', page.toString());
+      if (limit) params.append('limit', limit.toString());
+      if (search) params.append('search', search);
+
+      const query = params.toString() ? `?${params.toString()}` : "";
+      const res = await this.httpClient.get<ApiResponse<any, unknown>>(`/admin-dashboard/users${query}`);
+      return { data: res.data.data, pagination: (res.data as any).pagination };
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
+  async getUserById(id: string): Promise<any> {
+    try {
+      const res = await this.httpClient.get<ApiResponse<any, unknown>>(`/admin-dashboard/users/${id}`);
+      return res.data.data;
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
+  async createUser(data: any): Promise<any> {
+    try {
+      const res = await this.httpClient.post<ApiResponse<any, unknown>>(`/admin-dashboard/users`, data);
+      return res.data.data;
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
+  async updateUser(id: string, data: any): Promise<any> {
+    try {
+      const res = await this.httpClient.patch<ApiResponse<any, unknown>>(`/admin-dashboard/users/${id}`, data);
+      return res.data.data;
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
+  async updateUserStatus(id: string, status: 'active' | 'disabled'): Promise<any> {
+    try {
+      const res = await this.httpClient.patch<ApiResponse<any, unknown>>(`/admin-dashboard/users/${id}/status`, { status });
+      return res.data.data;
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
+  async deleteUser(id: string): Promise<void> {
+    try {
+      await this.httpClient.delete(`/admin-dashboard/users/${id}`);
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
+  async getRoles(): Promise<any[]> {
+    try {
+      const res = await this.httpClient.get<ApiResponse<any[], unknown>>(`/admin-dashboard/roles`);
+      return res.data.data;
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
+  async getModules(): Promise<any[]> {
+    try {
+      const res = await this.httpClient.get<ApiResponse<any[], unknown>>("/admin-dashboard/modules");
+      return res.data.data;
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
+  async createModule(data: { name: string; description?: string }): Promise<any> {
+    try {
+      const res = await this.httpClient.post<ApiResponse<any, unknown>>("/admin-dashboard/modules", data);
+      return res.data.data;
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
+  async getPermissions(): Promise<any[]> {
+    try {
+      const res = await this.httpClient.get<ApiResponse<any[], unknown>>(`/admin-dashboard/permissions`);
+      return res.data.data;
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
+  async createPermission(name: string, description: string): Promise<any> {
+    try {
+      const res = await this.httpClient.post<ApiResponse<any, unknown>>(`/admin-dashboard/permissions`, { name, description });
+      return res.data.data;
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
+  async createRole(data: { name: string; description?: string }): Promise<any> {
+    try {
+      const res = await this.httpClient.post<ApiResponse<any, unknown>>(`/admin-dashboard/roles`, data);
+      return res.data.data;
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
+  async assignPermissionToRole(roleId: string, permissionId: string): Promise<void> {
+    try {
+      await this.httpClient.post(`/admin-dashboard/roles/${roleId}/permissions`, { permissionId });
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
+  async revokePermissionFromRole(roleId: string, permissionId: string): Promise<void> {
+    try {
+      await this.httpClient.delete(`/admin-dashboard/roles/${roleId}/permissions/${permissionId}`,);
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
+  // --- Settings ---
+
+  async getSettings(): Promise<any> {
+    try {
+      const res = await this.httpClient.get<ApiResponse<any, unknown>>("/tenant/settings");
+      return res.data.data || {};
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
+  async updateSettings(data: any): Promise<any> {
+    try {
+      const res = await this.httpClient.patch<ApiResponse<any, unknown>>("/tenant/settings", data);
+      return res.data.data;
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
+  // --- Farmers ---
+
+  async getRankedFarmers(lga?: string, status?: string, page = 1, limit = 10, isHighRisk?: boolean): Promise<{ data: any[], pagination: any }> {
+    try {
+      const params = new URLSearchParams();
+      if (lga) params.append('lga', lga);
+      if (status) params.append('status', status);
+      if (page) params.append('page', page.toString());
+      if (limit) params.append('limit', limit.toString());
+      if (isHighRisk) params.append('isHighRisk', 'true');
+
+      const query = params.toString() ? `?${params.toString()}` : "";
+      const res = await this.httpClient.get<ApiResponse<any[], unknown>>(`/admin-dashboard/farmers/ranked${query}`);
+  
+      return { data: res.data.data, pagination: (res.data as any).pagination };
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
+  async reviewFarmer(id: string, status: 'APPROVED' | 'REJECTED', reason?: string): Promise<any> {
+    try {
+      const res = await this.httpClient.patch<ApiResponse<any, unknown>>(`/admin-dashboard/farmers/${id}/review`, { status, reason });
+      return res.data.data;
     } catch (error: any) {
       throw ErrorHandler.handle(error);
     }

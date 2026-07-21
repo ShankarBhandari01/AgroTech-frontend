@@ -3,6 +3,7 @@
 import { Bell, Search, RefreshCw, Menu } from 'lucide-react';
 import { useState } from 'react';
 import { usePathname } from 'next/navigation';
+import NotificationPopover from './notification/NotificationPopover';
 
 export default function Header() {
   const [refreshing, setRefreshing] = useState(false);
@@ -35,6 +36,9 @@ export default function Header() {
   } else if (pathname.includes('/dashboard/settings')) {
     title = "System Settings";
     subtitle = "Configure thresholds, notifications, and access";
+  } else if (pathname.includes('/dashboard/users')) {
+    title = "User Management";
+    subtitle = "Manage roles, access, and sessions across the platform";
   }
 
   return (
@@ -84,10 +88,7 @@ export default function Header() {
           </button>
 
           {/* Notifications */}
-          <button className="relative p-2 hover:bg-stone-100 rounded-lg transition text-stone-500">
-            <Bell className="w-4 h-4" />
-            <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full" />
-          </button>
+          <NotificationPopover />
 
           {/* Time - only lg+ */}
           <div className="hidden lg:block text-xs text-stone-400 font-mono ml-2">

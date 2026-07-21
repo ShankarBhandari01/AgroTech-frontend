@@ -210,6 +210,7 @@ export interface RegisterUserType extends LoginType {
   phone: string;
   address: string;
   roleId: string;
+  userProfile?: Record<string, any>;
 }
 
 export interface LoginType {

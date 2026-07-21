@@ -7,6 +7,7 @@ export interface HttpResponse<T = any> {
   data: T;
   status: number;
   headers: Record<string, string>;
+  config: RequestConfig;
 }
 export interface ApiErrorDetails {
   code: number;
@@ -55,7 +56,13 @@ export class HttpError<T = unknown> extends Error {
 export interface Interceptor {
   request?: (config: RequestConfig) => RequestConfig | Promise<RequestConfig>;
   response?: (response: HttpResponse) => HttpResponse | Promise<HttpResponse>;
-  error?: (error: HttpError) => never | HttpError | HttpResponse | Promise<never | HttpError | HttpResponse>;
+  error?: (
+    error: HttpError,
+  ) =>
+    | never
+    | HttpError
+    | HttpResponse
+    | Promise<never | HttpError | HttpResponse>;
 }
 
 export interface RequestConfig {
@@ -66,6 +73,7 @@ export interface RequestConfig {
   timeout?: number;
   signal?: AbortSignal;
   params?: Record<string, string | number | boolean | undefined>;
+  keepalive?: boolean;
 }
 
 export class HttpClient {
@@ -86,11 +94,21 @@ export class HttpClient {
   }
 
   async request<T = any>(config: RequestConfig): Promise<HttpResponse<T>> {
-    let finalConfig = { ...config, url: this.baseUrl + config.url };
-    finalConfig.headers = {
-      "Content-Type": "application/json",
-      ...finalConfig.headers,
+    const isAbsoluteUrl =
+      config.url.startsWith("http://") || config.url.startsWith("https://");
+   
+      let finalConfig = {
+      ...config,
+      url: isAbsoluteUrl ? config.url : this.baseUrl + config.url,
     };
+
+    if (finalConfig.body != null) {
+      finalConfig.headers = {
+        "Content-Type": "application/json",
+        ...finalConfig.headers,
+      };
+    }
+
     finalConfig.timeout = finalConfig.timeout ?? this.defaultTimeout;
 
     // Process request interceptors
@@ -114,7 +132,10 @@ export class HttpClient {
       return finalResponse;
     } catch (error) {
       // Process error interceptors
-      let finalError: HttpError | HttpResponse = this.normalizeError(error, finalConfig);
+      let finalError: HttpError | HttpResponse = this.normalizeError(
+        error,
+        finalConfig,
+      );
       for (const interceptor of this.interceptors) {
         if (interceptor.error && finalError instanceof HttpError) {
           try {
@@ -124,11 +145,11 @@ export class HttpClient {
           }
         }
       }
-      
+
       if (!(finalError instanceof HttpError)) {
         return finalError as HttpResponse<T>;
       }
-      
+
       throw finalError;
     }
   }
@@ -142,23 +163,21 @@ export class HttpClient {
     try {
       const url = new URL(config.url, this.baseUrl);
 
-      url.search = new URLSearchParams(
-        Object.entries(config.params ?? {}).reduce(
-          (acc, [key, value]) => {
-            if (value !== undefined && value !== null) {
-              acc[key] = String(value);
-            }
-            return acc;
-          },
-          {} as Record<string, string>,
-        ),
-      ).toString();
+      if (config.params) {
+        Object.entries(config.params).forEach(([key, value]) => {
+          if (value !== undefined && value !== null) {
+            url.searchParams.append(key, String(value));
+          }
+        });
+      }
 
       const response = await fetch(url, {
         method: config.method,
         headers: config.headers,
         body: config.body ? JSON.stringify(config.body) : undefined,
+        // Authentication uses both an in-memory Bearer token and httpOnly cookies for refresh.
         credentials: "include",
+        keepalive: config.keepalive,
         signal: config.signal ?? controller.signal,
       });
 
@@ -182,6 +201,7 @@ export class HttpClient {
         data: payload as T,
         status: response.status,
         headers,
+        config,
       };
     } finally {
       clearTimeout(timeoutId);
@@ -225,8 +245,12 @@ export class HttpClient {
     });
   }
 
-  post<T = any>(url: string, body?: any): Promise<HttpResponse<T>> {
-    return this.request<T>({ method: "POST", url, body });
+  post<T = any>(
+    url: string,
+    body?: any,
+    options?: Pick<RequestConfig, "keepalive">,
+  ): Promise<HttpResponse<T>> {
+    return this.request<T>({ method: "POST", url, body, ...options });
   }
 
   put<T = any>(url: string, body?: any): Promise<HttpResponse<T>> {

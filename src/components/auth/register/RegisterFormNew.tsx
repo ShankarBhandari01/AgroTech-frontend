@@ -10,6 +10,7 @@ import FormInput from './FormInput';
 import PasswordInput from './PasswordInput';
 import RoleCard from './RoleCard';
 import PasswordStrength from './PasswordStrength';
+import FarmerPilotFields from './FarmerPilotFields';
 import { useRegisterMutation } from '@/lib/queries';
 import { useNotify } from '../../../lib/notifications/useNotify';
 const ROLE_OPTIONS = [
@@ -40,6 +41,20 @@ const initialValues: RegistrationFormValues = {
   password: '',
   confirmPassword: '',
   agreeToTerms: false,
+  // Pilot Farmer Fields
+  nin: '',
+  gender: '',
+  dateOfBirth: undefined,
+  householdSize: '' as unknown as number,
+  dependents: '' as unknown as number,
+  educationLevel: '',
+  landTenure: '',
+  farmSize: '' as unknown as number,
+  incomeBand: '',
+  shocksExperienced: [],
+  supportReceived: '',
+  marketAccess: '',
+  distanceToMarket: '' as unknown as number,
 };
 
 const RegisterFormNew: React.FC = () => {
@@ -62,6 +77,21 @@ const RegisterFormNew: React.FC = () => {
         address: values.address,
         roleId: values.roleId,
         password: values.password,
+        userProfile: values.roleId === 'farmer' ? {
+          nin: values.nin,
+          gender: values.gender,
+          dateOfBirth: values.dateOfBirth,
+          householdSize: values.householdSize,
+          dependents: values.dependents,
+          educationLevel: values.educationLevel,
+          landTenure: values.landTenure,
+          farmSize: values.farmSize?.toString(),
+          incomeBand: values.incomeBand,
+          shocksExperienced: values.shocksExperienced,
+          supportReceived: values.supportReceived,
+          marketAccess: values.marketAccess,
+          distanceToMarket: values.distanceToMarket,
+        } : undefined
       });
       notify.success("Welcome!");
       router.push('/login');
@@ -231,6 +261,16 @@ const RegisterFormNew: React.FC = () => {
                       </p>
                     )}
                   </div>
+
+                  {/* Pilot Farmer Fields (Renders if roleId === 'farmer') */}
+                  <FarmerPilotFields 
+                    values={values} 
+                    errors={errors} 
+                    touched={touched} 
+                    handleChange={handleChange} 
+                    handleBlur={handleBlur} 
+                    setFieldValue={setFieldValue} 
+                  />
 
                   {/* Security Section */}
                   <div>

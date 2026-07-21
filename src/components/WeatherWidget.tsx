@@ -1,9 +1,9 @@
 import { WeatherData } from '@/types';
-import { regions } from '@/lib/data';
 import { Droplets, Wind, Thermometer, Sun } from 'lucide-react';
 
 interface WeatherWidgetProps {
-  data: WeatherData;
+  data: WeatherData | any;
+  regionNameOverride?: string;
 }
 
 function DroughtBar({ value }: { value: number }) {
@@ -18,12 +18,10 @@ function DroughtBar({ value }: { value: number }) {
   );
 }
 
-export default function WeatherWidget({ data }: WeatherWidgetProps) {
-  const region = regions.find(r => r.id === data.region_id);
-
+export default function WeatherWidget({ data, regionNameOverride }: WeatherWidgetProps) {
   return (
     <div className="bg-white rounded-lg md:rounded-xl border border-stone-200 p-3 md:p-4 hover:shadow-sm transition-shadow">
-      <div className="font-semibold text-stone-700 text-xs md:text-sm mb-2 md:mb-3 truncate">{region?.name ?? data.region_id}</div>
+      <div className="font-semibold text-stone-700 text-xs md:text-sm mb-2 md:mb-3 truncate">{regionNameOverride ?? data.region_name ?? data.region_id}</div>
 
       <div className="grid grid-cols-2 gap-1.5 md:gap-2 mb-2 md:mb-3">
         <div className="flex items-center gap-1.5 text-xs text-stone-500 truncate">

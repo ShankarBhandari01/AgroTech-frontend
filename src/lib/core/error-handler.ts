@@ -79,8 +79,19 @@ export class NetworkError extends ApiError {
   }
 }
 
+let isPageUnloading = false;
+if (typeof window !== "undefined") {
+  window.addEventListener("beforeunload", () => {
+    isPageUnloading = true;
+  });
+}
+
 export class ErrorHandler {
   static handle(error: unknown): ApiError {
+    if (typeof window !== "undefined" && isPageUnloading) {
+      return new ApiError("Request cancelled due to page navigation", "PAGE_UNLOADING", 499);
+    }
+
     if (error instanceof ApiError) {
       return error;
     }

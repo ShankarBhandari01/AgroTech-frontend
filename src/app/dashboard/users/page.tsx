@@ -1,142 +1,368 @@
 "use client";
 
-import { useActiveSessionsQuery, useRevokeSessionMutation } from "@/lib/queries/dashboard/dashboard";
-import { Users, LogOut, ShieldAlert, CheckCircle2, Shield } from "lucide-react";
-import { useRBAC, RoleEnum } from "@/lib/core/useRBAC";
-import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import React, { useState } from "react";
+import { Users, Shield } from "lucide-react";
 import { useConfirm } from "@/components/dialog-box/ConfirmDialogProvider";
+import {
+  useUsersQuery, useRolesQuery, useActiveSessionsQuery, useOnlineUsersQuery,
+  useCreateUserMutation, useUpdateUserMutation, useUpdateUserStatusMutation,
+  useDeleteUserMutation, useAdminRevokeSessionMutation,
+  usePermissionsQuery, useCreatePermissionMutation, useAssignPermissionMutation, useRevokePermissionMutation, useCreateRoleMutation,
+  useModulesQuery, useCreateModuleMutation
+} from "@/lib/queries/dashboard/dashboard";
+import { Permission } from "@/lib/constants/permissions";
+import { PermissionGuard } from "@/components/auth/PermissionGuard";
+
+import { UserDirectoryTab } from "./components/UserDirectoryTab";
+import { RolesPermissionsTab } from "./components/RolesPermissionsTab";
+import { UserModal } from "./components/UserModal";
+import { UserProfileModal } from "./components/UserProfileModal";
+import { CreateRoleModal, CreateModuleModal } from "./components/RoleModals";
 
 export default function UsersPage() {
-  const { data: sessions, isLoading, refetch } = useActiveSessionsQuery();
-  const revokeMutation = useRevokeSessionMutation();
-  const { hasRole, isLoading: isRBACLoading } = useRBAC();
-  const router = useRouter();
+  const [activeTab, setActiveTab] = useState<'directory' | 'roles'>('directory');
+  
+  // Directory State
+  const [searchTerm, setSearchTerm] = useState("");
+  const [debouncedSearchTerm, setDebouncedSearchTerm] = useState("");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
+  const [isUserModalOpen, setIsUserModalOpen] = useState(false);
+  const [editingUser, setEditingUser] = useState<any>(null);
+  const [isUserProfileModalOpen, setIsUserProfileModalOpen] = useState(false);
+  const [selectedUser, setSelectedUser] = useState<any>(null);
+
+  // Roles State
+  const [isCreatePermissionModalOpen, setIsCreatePermissionModalOpen] = useState(false);
+  const [newPermissionName, setNewPermissionName] = useState<string>(Permission.USER_WILD_CARD);
+  const [newPermissionDesc, setNewPermissionDesc] = useState('');
+
+  const [isCreateRoleModalOpen, setIsCreateRoleModalOpen] = useState(false);
+  const [newRoleName, setNewRoleName] = useState('');
+  const [newRoleDesc, setNewRoleDesc] = useState('');
+
+  const [isCreateModuleModalOpen, setIsCreateModuleModalOpen] = useState(false);
+  const [newModuleName, setNewModuleName] = useState('');
+  const [newModuleDesc, setNewModuleDesc] = useState('');
+
+  const [selectedRoleId, setSelectedRoleId] = useState<string | null>(null);
+
+  React.useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearchTerm(searchTerm), 500);
+    return () => clearTimeout(timer);
+  }, [searchTerm]);
+
+  React.useEffect(() => {
+    setPage(1);
+  }, [debouncedSearchTerm, statusFilter]);
+
   const { confirm } = useConfirm();
 
-  const isAdmin = hasRole([RoleEnum.ADMIN, RoleEnum.SUPER_ADMIN]);
+  // Queries
+  const { data: usersData, isLoading: isLoadingUsers } = useUsersQuery(statusFilter, page, limit, debouncedSearchTerm);
+  const users = usersData?.data || [];
+  const pagination = usersData?.pagination || { total: 0, totalPages: 1, page: 1, limit: 10 };
+  
+  const { data: roles = [], isLoading: isLoadingRoles } = useRolesQuery();
+  const { data: permissions = [], isLoading: isLoadingPermissions } = usePermissionsQuery();
+  const { data: modules = [], isLoading: isLoadingModules } = useModulesQuery();
+  const { data: sessions = [] } = useActiveSessionsQuery();
+  const { data: onlineUsers = [] } = useOnlineUsersQuery();
 
-  useEffect(() => {
-    if (!isRBACLoading && !isAdmin) {
-      router.replace("/dashboard");
+  // Mutations
+  const createUserMutation = useCreateUserMutation();
+  const updateUserMutation = useUpdateUserMutation();
+  const updateStatusMutation = useUpdateUserStatusMutation();
+  const deleteUserMutation = useDeleteUserMutation();
+  const revokeSessionMutation = useAdminRevokeSessionMutation();
+  
+  const createPermission = useCreatePermissionMutation();
+  const createRole = useCreateRoleMutation({
+    onSuccess: () => {
+      setIsCreateRoleModalOpen(false);
+      setNewRoleName('');
+      setNewRoleDesc('');
+    },
+    onError: (error: any) => {
+      console.error(error.message || 'Failed to create role');
     }
-  }, [isAdmin, isRBACLoading, router]);
+  });
+  const createModule = useCreateModuleMutation({
+    onSuccess: () => {
+      setIsCreateModuleModalOpen(false);
+      setNewModuleName('');
+      setNewModuleDesc('');
+    },
+    onError: (error: any) => {
+      console.error(error.message || 'Failed to create module');
+    }
+  });
+  const assignPermission = useAssignPermissionMutation();
+  const revokePermission = useRevokePermissionMutation();
 
-  if (isRBACLoading || !isAdmin) {
-    return null;
-  }
+  React.useEffect(() => {
+    if (roles?.length > 0 && !selectedRoleId) {
+      setSelectedRoleId(roles[0].id);
+    }
+  }, [roles, selectedRoleId]);
 
-  const handleRevoke = async (userId: string, name: string) => {
-    const ok = await confirm({
-      title: "Revoke Session?",
-      description: `Are you sure you want to revoke the session for ${name}? They will be immediately logged out.`,
-      confirmText: "Revoke",
-      cancelText: "Cancel",
-      danger: true,
-      onConfirm: async () => {
-        await revokeMutation.mutateAsync(userId);
-      },
-    });
+  const selectedRole = roles?.find((r: any) => r.id === selectedRoleId);
+
+  // Form State
+  const [formData, setFormData] = useState({
+    firstName: "",
+    lastName: "",
+    email: "",
+    phone: "",
+    address: "",
+    password: "",
+    roles: [] as string[],
+    profileData: {} as Record<string, any>,
+  });
+
+  const activeSessionsCount = sessions.length;
+  const activeUsersCount = users.filter((u: any) => u.status === "active").length;
+  const disabledUsersCount = users.filter((u: any) => u.status === "disabled").length;
+
+  const hasActiveSession = (userId: string) => sessions.some((s) => s.id === userId);
+  const isOnline = (userId: string) => onlineUsers.includes(userId);
+
+  // User Handlers
+  const handleOpenProfile = (user: any) => {
+    setSelectedUser(user);
+    setIsUserProfileModalOpen(true);
+  };
+
+  const handleOpenUserModal = (user?: any) => {
+    if (user) {
+      setEditingUser(user);
+      setFormData({
+        firstName: user.firstName,
+        lastName: user.lastName,
+        email: user.email,
+        phone: user.phone,
+        address: user.address || "",
+        password: "",
+        roles: user.roles.map((r: any) => r.role.name),
+        profileData: user.profile || {},
+      });
+    } else {
+      setEditingUser(null);
+      setFormData({
+        firstName: "", lastName: "", email: "", phone: "", address: "", password: "", roles: [], profileData: {},
+      });
+    }
+    setIsUserModalOpen(true);
+  };
+
+  const handleUserSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      if (editingUser) {
+        await updateUserMutation.mutateAsync({
+          id: editingUser.id,
+          data: {
+            firstName: formData.firstName, lastName: formData.lastName, email: formData.email,
+            phone: formData.phone, address: formData.address, roles: formData.roles,
+            userProfile: Object.keys(formData.profileData).length > 0 ? formData.profileData : undefined,
+          },
+        });
+      } else {
+        await createUserMutation.mutateAsync({
+          ...formData,
+          userProfile: Object.keys(formData.profileData).length > 0 ? formData.profileData : undefined,
+        });
+      }
+      setIsUserModalOpen(false);
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
+  const handleDeleteUser = async (id: string) => {
+    if (await confirm({ title: "Delete User", description: "Are you sure you want to delete this user? This action cannot be undone.", confirmText: "Delete" })) {
+      deleteUserMutation.mutate(id);
+    }
+  };
+
+  const handleToggleStatus = async (id: string, currentStatus: string) => {
+    const newStatus = currentStatus === "active" ? "disabled" : "active";
+    if (await confirm({ title: `${newStatus === "active" ? "Activate" : "Disable"} User`, description: `Are you sure you want to ${newStatus === "active" ? "activate" : "disable"} this user?`, confirmText: "Yes" })) {
+      updateStatusMutation.mutate({ id, status: newStatus });
+    }
+  };
+
+  const handleRevokeSession = async (id: string) => {
+    if (await confirm({ title: "Revoke Session", description: "Are you sure you want to revoke this user's active session? They will be logged out immediately.", confirmText: "Revoke" })) {
+      revokeSessionMutation.mutate(id);
+    }
+  };
+
+  // Roles & Permissions Handlers
+  const handleCreateRole = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newRoleName) return;
+    await createRole.mutateAsync({ name: newRoleName, description: newRoleDesc });
+  };
+
+  const handleCreateModule = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newModuleName) return;
+    createModule.mutate({ name: newModuleName.toLowerCase().replace(/[^a-z0-9]/g, ''), description: newModuleDesc });
+  };
+
+  const handleTogglePermission = async (roleId: string, permissionId: string, hasPermission: boolean) => {
+    console.log("handleTogglePermission called", { roleId, permissionId, hasPermission });
+    try {
+      if (hasPermission) {
+        await revokePermission.mutateAsync({ roleId, permissionId });
+      } else {
+        await assignPermission.mutateAsync({ roleId, permissionId });
+      }
+      console.log("Mutation successful");
+    } catch (e) {
+      console.error("Mutation failed", e);
+    }
   };
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
-      <div className="flex flex-col sm:flex-row gap-4 justify-between items-start sm:items-center mb-8">
-        <div>
-          <h1 className="text-2xl font-bold text-stone-800 flex items-center gap-2">
-            <Users className="w-6 h-6 text-emerald-600" />
-            System Users & Sessions
-          </h1>
-          <p className="text-stone-500 mt-1">Manage active user sessions and roles</p>
+    <div className="min-h-screen bg-stone-50 pb-12">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mt-8">
+        
+        {/* Tabs */}
+        <div className="border-b border-stone-200 mb-8">
+          <nav className="-mb-px flex space-x-8">
+            <button
+              onClick={() => setActiveTab('directory')}
+              className={`whitespace-nowrap pb-4 px-1 border-b-2 font-medium text-sm flex items-center gap-2 transition-colors ${
+                activeTab === 'directory' 
+                  ? 'border-emerald-500 text-emerald-600' 
+                  : 'border-transparent text-stone-500 hover:border-stone-300 hover:text-stone-700'
+              }`}
+            >
+              <Users className="w-4 h-4" />
+              User Directory
+            </button>
+            <PermissionGuard resource="roles" action="read">
+              <button
+                onClick={() => setActiveTab('roles')}
+                className={`whitespace-nowrap pb-4 px-1 border-b-2 font-medium text-sm flex items-center gap-2 transition-colors ${
+                  activeTab === 'roles' 
+                    ? 'border-emerald-500 text-emerald-600' 
+                    : 'border-transparent text-stone-500 hover:border-stone-300 hover:text-stone-700'
+                }`}
+              >
+                <Shield className="w-4 h-4" />
+                Roles & Permissions
+              </button>
+            </PermissionGuard>
+          </nav>
         </div>
-        <button
-          onClick={() => refetch()}
-          className="px-4 py-2 bg-white border border-stone-200 rounded-lg text-sm font-medium text-stone-600 hover:bg-stone-50 transition shadow-sm"
-        >
-          Refresh Data
-        </button>
+
+        {activeTab === 'directory' && (
+          <UserDirectoryTab 
+            users={users}
+            isLoadingUsers={isLoadingUsers}
+            pagination={pagination}
+            activeSessionsCount={activeSessionsCount}
+            activeUsersCount={activeUsersCount}
+            disabledUsersCount={disabledUsersCount}
+            searchTerm={searchTerm}
+            setSearchTerm={setSearchTerm}
+            statusFilter={statusFilter}
+            setStatusFilter={setStatusFilter}
+            page={page}
+            setPage={setPage}
+            limit={limit}
+            handleOpenUserModal={handleOpenUserModal}
+            handleOpenProfile={handleOpenProfile}
+            handleToggleStatus={handleToggleStatus}
+            handleRevokeSession={handleRevokeSession}
+            handleDeleteUser={handleDeleteUser}
+            hasActiveSession={hasActiveSession}
+            isOnline={isOnline}
+          />
+        )}
+
+        {activeTab === 'roles' && (
+          <RolesPermissionsTab 
+            roles={roles}
+            isLoadingRoles={isLoadingRoles}
+            isLoadingPermissions={isLoadingPermissions}
+            selectedRole={selectedRole}
+            selectedRoleId={selectedRoleId}
+            setSelectedRoleId={setSelectedRoleId}
+            permissions={permissions}
+            modules={modules}
+            assignPermission={assignPermission}
+            revokePermission={revokePermission}
+            handleTogglePermission={handleTogglePermission}
+            setNewRoleName={setNewRoleName}
+            setNewRoleDesc={setNewRoleDesc}
+            setIsCreateRoleModalOpen={setIsCreateRoleModalOpen}
+            setNewModuleName={setNewModuleName}
+            setNewModuleDesc={setNewModuleDesc}
+            setIsCreateModuleModalOpen={setIsCreateModuleModalOpen}
+          />
+        )}
+
       </div>
 
-      {isLoading ? (
-        <div className="flex items-center justify-center h-64">
-          <div className="w-8 h-8 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin" />
-        </div>
-      ) : (
-        <div className="bg-white border border-stone-200 rounded-2xl shadow-sm overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm whitespace-nowrap">
-              <thead className="bg-stone-50 border-b border-stone-200 text-stone-500">
-                <tr>
-                  <th className="px-6 py-4 font-semibold">User</th>
-                  <th className="px-6 py-4 font-semibold">Contact</th>
-                  <th className="px-6 py-4 font-semibold">Roles</th>
-                  <th className="px-6 py-4 font-semibold">Tenant</th>
-                  <th className="px-6 py-4 font-semibold text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-stone-100">
-                {sessions?.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} className="px-6 py-8 text-center text-stone-500">
-                      No active sessions found.
-                    </td>
-                  </tr>
-                ) : (
-                  sessions?.map((session) => (
-                    <tr key={session.id} className="hover:bg-stone-50/50 transition">
-                      <td className="px-6 py-4">
-                        <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold">
-                            {session.firstName?.charAt(0)}
-                          </div>
-                          <div>
-                            <p className="font-semibold text-stone-800">
-                              {session.firstName} {session.lastName}
-                            </p>
-                            <p className="text-xs text-emerald-600 flex items-center gap-1 mt-0.5">
-                              <CheckCircle2 className="w-3 h-3" /> Active Now
-                            </p>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-6 py-4 text-stone-600">
-                        <p>{session.email}</p>
-                        <p className="text-xs text-stone-400">{session.phone}</p>
-                      </td>
-                      <td className="px-6 py-4">
-                        <div className="flex flex-wrap gap-1">
-                          {session.roles?.map((r: any) => (
-                            <span
-                              key={r.role.id}
-                              className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 text-xs font-medium border border-blue-100 flex items-center gap-1"
-                            >
-                              <Shield className="w-3 h-3" />
-                              {r.role.name}
-                            </span>
-                          ))}
-                        </div>
-                      </td>
-                      <td className="px-6 py-4 text-stone-600">
-                        {session.tenant?.name || "N/A"}
-                      </td>
-                      <td className="px-6 py-4 text-right">
-                        <button
-                          onClick={() => handleRevoke(session.id, session.firstName)}
-                          disabled={revokeMutation.isPending}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-red-50 text-red-600 hover:bg-red-100 rounded-lg text-sm font-medium transition"
-                        >
-                          <LogOut className="w-4 h-4" />
-                          Revoke Session
-                        </button>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
+      <UserModal 
+        isOpen={isUserModalOpen}
+        onClose={() => setIsUserModalOpen(false)}
+        editingUser={editingUser}
+        formData={formData}
+        setFormData={setFormData}
+        onSubmit={handleUserSubmit}
+        roles={roles}
+        isPending={createUserMutation.isPending || updateUserMutation.isPending}
+      />
+
+      <UserProfileModal
+        isOpen={isUserProfileModalOpen}
+        onClose={() => { setIsUserProfileModalOpen(false); setSelectedUser(null); }}
+        user={selectedUser}
+        roles={roles}
+        onUpdateUser={async (data: any) => {
+          if (selectedUser) {
+            await updateUserMutation.mutateAsync({ id: selectedUser.id, data });
+            setSelectedUser((prev: any) => ({ ...prev, ...data }));
+          }
+        }}
+        onEdit={() => handleOpenUserModal(selectedUser)}
+        onToggleStatus={() => handleToggleStatus(selectedUser?.id, selectedUser?.status)}
+        onRevokeSession={() => handleRevokeSession(selectedUser?.id)}
+        onDelete={() => {
+          setIsUserProfileModalOpen(false);
+          handleDeleteUser(selectedUser?.id);
+        }}
+        hasActiveSession={selectedUser ? hasActiveSession(selectedUser.id) : false}
+        isOnline={selectedUser ? isOnline(selectedUser.id) : false}
+      />
+
+      <CreateRoleModal 
+        isOpen={isCreateRoleModalOpen}
+        onClose={() => setIsCreateRoleModalOpen(false)}
+        newRoleName={newRoleName}
+        setNewRoleName={setNewRoleName}
+        newRoleDesc={newRoleDesc}
+        setNewRoleDesc={setNewRoleDesc}
+        onSubmit={handleCreateRole}
+        isPending={createRole.isPending}
+      />
+
+      <CreateModuleModal 
+        isOpen={isCreateModuleModalOpen}
+        onClose={() => setIsCreateModuleModalOpen(false)}
+        newModuleName={newModuleName}
+        setNewModuleName={setNewModuleName}
+        newModuleDesc={newModuleDesc}
+        setNewModuleDesc={setNewModuleDesc}
+        onSubmit={handleCreateModule}
+        isPending={createModule.isPending}
+      />
     </div>
   );
 }

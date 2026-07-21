@@ -34,6 +34,7 @@ export {
   type CacheConfig,
 } from "./core/cache-interceptor";
 export { RetryInterceptor, type RetryConfig } from "./core/retry-interceptor";
+export { NotificationInterceptor } from "./core/notification-interceptor";
 export {
   StorageRepository,
   type StorageConfig,

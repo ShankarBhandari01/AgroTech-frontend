@@ -17,28 +17,47 @@ export function useCurrentUser(config?: QueryConfig<User>) {
     queryFn: () => getAuthApiService().me(),
     enabled: config?.enabled ?? true,
     retry: false,
-    staleTime: Infinity,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    ...config,
+  });
+}
+
+export function useActiveSessions(config?: QueryConfig<any[]>) {
+  return useQuery<any[]>({
+    queryKey: ['auth', 'sessions'],
+    queryFn: () => getAuthApiService().getSessions(),
     ...config,
   });
 }
 
 // ============= MUTATIONS =============
 
+import { logoutUser } from "@/app/actions/auth";
+
 export function useLoginMutation(
-  config?: MutationConfig<AuthResponse, Error, LoginType>,
+  config?: MutationConfig<any, Error, LoginType>,
 ) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async ({ email, password, remember }: LoginType) => {
-      const authApi = getAuthApiService();
-      return authApi.login(email, password, remember);
+      const response = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "include",
+        body: JSON.stringify({ email, password, remember }),
+      });
+
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.success) {
+        throw new Error(data.error || "Login failed");
+      }
+
+      return data;
     },
-    onSuccess: async (data, variables) => {
-      getAuthRepository().setTokens(
-        data.tokens.accessToken, 
-        data.tokens.refreshToken,
-        variables.remember
-      );
+    onSuccess: async (data) => {
+      getAuthRepository().setTokens(data.accessToken);
       await queryClient.fetchQuery({
         queryKey: queryKeys.auth.me(),
         queryFn: () => getAuthApiService().me(),
@@ -87,8 +106,10 @@ export function useLogoutMutation(config?: MutationConfig<void, Error, void>) {
 
   return useMutation({
     mutationFn: async () => {
-      const authApi = getAuthApiService();
-      await authApi.logout();
+      const response = await logoutUser();
+      if (!response.success) {
+        throw new Error("Logout failed");
+      }
     },
 
     onSuccess: () => {
@@ -98,6 +119,34 @@ export function useLogoutMutation(config?: MutationConfig<void, Error, void>) {
       queryClient.clear();
     },
 
+    ...config,
+  });
+}
+
+export function useRevokeSessionMutation(config?: MutationConfig<any, Error, string>) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (sessionId: string) => {
+      const authApi = getAuthApiService();
+      return authApi.revokeSession(sessionId);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['auth', 'sessions'] });
+    },
+    ...config,
+  });
+}
+
+export function useRevokeAllOtherSessionsMutation(config?: MutationConfig<any, Error, void>) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const authApi = getAuthApiService();
+      return authApi.revokeAllOtherSessions();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['auth', 'sessions'] });
+    },
     ...config,
   });
 }

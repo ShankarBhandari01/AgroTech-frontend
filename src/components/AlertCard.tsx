@@ -1,6 +1,8 @@
+'use client';
 import { Alert } from '@/types';
 import { alertLevelBorder, alertLevelColor, interventionLabel, interventionIcon, formatDate, riskScoreColor, riskScoreBar } from '@/lib/utils';
 import { Clock, Users, Maximize2, CheckCircle2, AlertCircle, Eye } from 'lucide-react';
+import { motion } from 'framer-motion';
 import Link from 'next/link';
 
 interface AlertCardProps {
@@ -22,7 +24,13 @@ const statusLabel = {
 
 export default function AlertCard({ alert, compact = false }: AlertCardProps) {
   return (
-    <div className={`alert-card ${alertLevelBorder(alert.level)} ${alert.level === 'critical' ? 'ring-1 ring-red-200' : ''}`}>
+    <motion.div 
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      whileHover={{ scale: 1.01, translateY: -2 }}
+      transition={{ duration: 0.2 }}
+      className={`alert-card cursor-pointer shadow-sm hover:shadow-md transition-shadow ${alertLevelBorder(alert.level)} ${alert.level === 'critical' ? 'ring-1 ring-red-200' : ''}`}
+    >
       {/* Header Row */}
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 mb-3">
         <div className="flex-1 min-w-0">
@@ -83,6 +91,6 @@ export default function AlertCard({ alert, compact = false }: AlertCardProps) {
           Assigned to: <span className="font-medium text-stone-700">{alert.assigned_to}</span>
         </div>
       )}
-    </div>
+    </motion.div>
   );
 }

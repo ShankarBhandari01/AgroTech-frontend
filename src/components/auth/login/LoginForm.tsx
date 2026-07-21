@@ -13,7 +13,7 @@ import { enqueueSnackbar } from 'notistack';
 const initialValues: LoginFormValues = {
   email: '',
   password: '',
-  remember: false,
+  remember: true,
 }
 
 const LoginForm: React.FC = () => {
@@ -127,17 +127,29 @@ const LoginForm: React.FC = () => {
                     />
                   </div>
 
-                  {/* Remember + Forgot */}
                   <div className="flex items-center justify-between text-sm pt-1">
-                    <label className="flex items-center gap-2 cursor-pointer select-none">
-                      <input
-                        type="checkbox"
-                        name="remember"
-                        className="w-4 h-4 rounded border-stone-300 text-green-600 focus:ring-green-500"
-                        checked={values.remember}
-                        onChange={handleChange}
-                      />
-                      <span className="text-stone-600">Keep me signed in</span>
+                    <label className="flex items-center gap-2 cursor-pointer group">
+                      <div className="relative flex items-center justify-center w-5 h-5">
+                        <input
+                          type="checkbox"
+                          name="remember"
+                          checked={values.remember}
+                          onChange={handleChange}
+                          className="peer appearance-none w-5 h-5 rounded border border-stone-300 checked:bg-green-600 checked:border-green-600 focus:ring-2 focus:ring-green-600/20 focus:outline-none transition-all cursor-pointer"
+                        />
+                        <svg
+                          className="absolute w-3 h-3 text-white pointer-events-none opacity-0 peer-checked:opacity-100 transition-opacity"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                          strokeWidth={3}
+                        >
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                        </svg>
+                      </div>
+                      <span className="text-stone-600 group-hover:text-stone-900 transition-colors">
+                        Remember me for 30 days
+                      </span>
                     </label>
 
                     <Link
@@ -170,10 +182,7 @@ const LoginForm: React.FC = () => {
                     )}
                   </button>
 
-                  {/* Small helper text */}
-                  <p className="text-xs text-stone-500 text-center">
-                    We’ll keep your session secure and private.
-                  </p>
+
                 </div>
 
                 {/* Footer */}

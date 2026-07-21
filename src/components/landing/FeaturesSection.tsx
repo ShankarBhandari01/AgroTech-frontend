@@ -1,11 +1,11 @@
 'use client';
 import { useRouter } from 'next/navigation';
-import { useCurrentUser } from '@/lib/queries/login/auth';
+import { useSession } from '@/components/providers/SessionProvider';
 import { ArrowRight, Shield, BarChart3, MapPin, Users, Zap, AlertTriangle, Leaf, Cloud, TrendingUp, CheckCircle, Eye } from 'lucide-react';
 
 export default function FeaturesSection() {
   const router = useRouter();
-  const { data: user, isLoading } = useCurrentUser();
+  const { user, isLoading } = useSession();
 
   const handleNavigation = (path: string) => {
     if (isLoading) return;

@@ -18,10 +18,12 @@ interface Region {
   id: string;
   name: string;
   district: string;
-  latitude: number;
-  longitude: number;
-  areaHectares: number;
-  farmersCount: number;
+  coordinates: {
+    lat: number;
+    lng: number;
+  };
+  area_hectares: number;
+  farmers_count: number;
 }
 
 interface MapWidgetProps {
@@ -29,8 +31,8 @@ interface MapWidgetProps {
 }
 
 export default function MapWidget({ regions }: MapWidgetProps) {
-  // Center roughly on Kenya/East Africa based on typical data, or average of regions
-  const defaultCenter: [number, number] = [0.0236, 37.9062]; 
+  // Center roughly on Nigeria
+  const defaultCenter: [number, number] = [9.0820, 8.6753]; 
 
   useEffect(() => {
     // Force a resize event after map loads to fix rendering issues
@@ -50,7 +52,7 @@ export default function MapWidget({ regions }: MapWidgetProps) {
   return (
     <div className="w-full h-full rounded-xl overflow-hidden relative z-0">
       <MapContainer
-        center={regions.length > 0 ? [regions[0].latitude, regions[0].longitude] : defaultCenter}
+        center={regions.length > 0 ? [regions[0].coordinates.lat, regions[0].coordinates.lng] : defaultCenter}
         zoom={6}
         scrollWheelZoom={false}
         className="w-full h-full"
@@ -63,7 +65,7 @@ export default function MapWidget({ regions }: MapWidgetProps) {
         {regions.map((region) => (
           <Marker 
             key={region.id} 
-            position={[region.latitude, region.longitude]} 
+            position={[region.coordinates.lat, region.coordinates.lng]} 
             icon={icon}
           >
             <Popup>
@@ -73,11 +75,11 @@ export default function MapWidget({ regions }: MapWidgetProps) {
                 <div className="grid grid-cols-2 gap-2 mt-2 text-xs">
                   <div>
                     <span className="font-semibold block">Area</span>
-                    {region.areaHectares} ha
+                    {region.area_hectares} ha
                   </div>
                   <div>
                     <span className="font-semibold block">Farmers</span>
-                    {region.farmersCount}
+                    {region.farmers_count}
                   </div>
                 </div>
               </div>

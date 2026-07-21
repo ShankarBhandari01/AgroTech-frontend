@@ -71,6 +71,58 @@ export const registrationSchema = yup.object().shape({
   agreeToTerms: yup
     .boolean()
     .oneOf([true], "You must agree to the terms and conditions"),
+    
+  // Pilot Farmer Fields (Optional for other roles)
+  nin: yup.string().when('roleId', {
+    is: 'farmer',
+    then: (schema) => schema.required('NIN is required for farmers'),
+  }),
+  gender: yup.string().when('roleId', {
+    is: 'farmer',
+    then: (schema) => schema.required('Gender is required'),
+  }),
+  dateOfBirth: yup.date().when('roleId', {
+    is: 'farmer',
+    then: (schema) => schema.required('Date of birth is required'),
+  }),
+  householdSize: yup.number().min(1, 'Must be at least 1').when('roleId', {
+    is: 'farmer',
+    then: (schema) => schema.required('Household size is required'),
+  }),
+  dependents: yup.number().min(0, 'Cannot be negative').when('roleId', {
+    is: 'farmer',
+    then: (schema) => schema.required('Number of dependents is required'),
+  }),
+  educationLevel: yup.string().when('roleId', {
+    is: 'farmer',
+    then: (schema) => schema.required('Education level is required'),
+  }),
+  landTenure: yup.string().when('roleId', {
+    is: 'farmer',
+    then: (schema) => schema.required('Land tenure status is required'),
+  }),
+  farmSize: yup.number().min(0.1, 'Must be greater than 0').when('roleId', {
+    is: 'farmer',
+    then: (schema) => schema.required('Farm size in hectares is required'),
+  }),
+  incomeBand: yup.string().when('roleId', {
+    is: 'farmer',
+    then: (schema) => schema.required('Income band is required'),
+  }),
+  supportReceived: yup.string().when('roleId', {
+    is: 'farmer',
+    then: (schema) => schema.required('Please indicate if support was received'),
+  }),
+  marketAccess: yup.string().when('roleId', {
+    is: 'farmer',
+    then: (schema) => schema.required('Market access level is required'),
+  }),
+  distanceToMarket: yup.number().min(0, 'Distance cannot be negative').when('roleId', {
+    is: 'farmer',
+    then: (schema) => schema.required('Distance to market is required'),
+  }),
+  // For shocksExperienced, we could use an array of strings
+  shocksExperienced: yup.array().of(yup.string()).default([]),
 });
 
 export type RegistrationFormValues = yup.InferType<typeof registrationSchema>;

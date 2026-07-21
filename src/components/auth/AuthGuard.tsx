@@ -33,6 +33,26 @@ export default function AuthGuard({
     }
   }, [isLoading, isError, isPublic, router]);
 
+  // Presence Tracking Logic
+  useEffect(() => {
+    if (user) {
+      import('@/lib/services').then(({ getAuthRepository }) => {
+        const token = getAuthRepository().getToken();
+        if (token) {
+          import('@/lib/services').then(({ socketService }) => {
+            socketService.connect(token, "/");
+          });
+        }
+      });
+    }
+
+    return () => {
+      import('@/lib/services').then(({ socketService }) => {
+        socketService.disconnect();
+      });
+    };
+  }, [user]);
+
   if (!isPublic && isLoading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen bg-stone-50">
