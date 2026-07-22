@@ -3,7 +3,7 @@ import { X, User, Mail, Phone, MapPin, Calendar, Shield, Activity, PowerOff, Shi
 import { PermissionGuard } from '@/components/auth/PermissionGuard';
 import { useRBAC } from '@/lib/core/useRBAC';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useTenantsQuery, useUserActivityQuery } from '@/lib/queries/dashboard/dashboard';
+import { useTenantsQuery, useUserActivityQuery, useRegionsQuery, useSpecialtiesQuery } from '@/lib/queries/dashboard/dashboard';
 
 interface UserProfileModalProps {
   isOpen: boolean;
@@ -35,6 +35,9 @@ export function UserProfileModal({
   const { hasPermission } = useRBAC();
   const { data: tenants = [], isLoading: isLoadingTenants } = useTenantsQuery();
   const { data: userActivities = [], isLoading: isLoadingActivity } = useUserActivityQuery(user?.id);
+  const { data: regions = [] } = useRegionsQuery();
+  const { data: specialties = [] } = useSpecialtiesQuery();
+
   const [isEditingRoles, setIsEditingRoles] = useState(false);
   const [selectedRoles, setSelectedRoles] = useState<string[]>([]);
   const [isUpdatingRoles, setIsUpdatingRoles] = useState(false);
@@ -67,7 +70,7 @@ export function UserProfileModal({
     nin: '', dateOfBirth: '', householdSize: '', dependents: '', shocksExperienced: '', supportReceived: '', marketAccess: '', distanceToMarket: '',
     latitude: '', longitude: '', profilePicture: '', farmPhoto: '',
     // Extension Worker fields
-    region: '', specialization: '',
+    regionId: '', region: '', specialtyIds: [] as string[], specialization: '',
     // Office User fields
     department: '', designation: ''
   });
@@ -79,7 +82,11 @@ export function UserProfileModal({
       }
       const farmerObj = user.profile || user.farmer || {};
       const extObj = user.extensionWorker || user.profile || {};
-      const officeObj = user.officeProfile || user.profile || {};
+      const officeObj = user.officeProfile || user.office_profile || user.officeUserProfile || user.office_user_profile || user.profile || {};
+
+      const currentRegionId = extObj.regionId || extObj.region_id || (typeof extObj.region === 'object' ? extObj.region?.id : '') || farmerObj.regionId || farmerObj.region?.id || '';
+      const currentRegionName = typeof extObj.region === 'object' ? (extObj.region?.name || '') : (extObj.region || extObj.regionName || extObj.assignedRegion || farmerObj.region?.name || '');
+      const currentSpecialties = extObj.specialties ? extObj.specialties.map((s: any) => s.specialtyId || s.specialty?.id || s.id || (typeof s === 'string' ? s : '')) : [];
 
       setProfileFormData({
         firstName: user.firstName || '',
@@ -108,10 +115,12 @@ export function UserProfileModal({
         longitude: farmerObj.longitude?.toString() || '',
         profilePicture: farmerObj.profilePicture || '',
         farmPhoto: farmerObj.farmPhoto || '',
-        region: extObj.region || extObj.regionName || extObj.assignedRegion || '',
+        regionId: currentRegionId,
+        region: currentRegionName,
+        specialtyIds: currentSpecialties,
         specialization: extObj.specialization || (extObj.activeCases ? `${extObj.activeCases} active cases` : ''),
-        department: officeObj.department || officeObj.jobTitle || '',
-        designation: officeObj.designation || officeObj.employeeCode || ''
+        department: officeObj.department || officeObj.dept || '',
+        designation: officeObj.designation || officeObj.jobTitle || officeObj.job_title || ''
       });
       setIsEditingProfile(false);
       setIsEditingRoles(false);
@@ -137,7 +146,8 @@ export function UserProfileModal({
     }
   };
 
-  const handleSaveProfile = async () => {
+  const handleSaveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
     if (!onUpdateUser) return;
     setIsUpdatingProfile(true);
     
@@ -167,11 +177,24 @@ export function UserProfileModal({
           shocksExperienced: shocksExperienced ? shocksExperienced.split(',').map(s => s.trim()) : []
         };
       }
-      if (user.extensionWorker) {
-        payload.userProfile = { ...payload.userProfile, region, specialization };
+      if (user.extensionWorker || selectedRoles.includes('EXTENSION_WORKER')) {
+        payload.userProfile = {
+          ...payload.userProfile,
+          region: profileFormData.region,
+          regionId: profileFormData.regionId,
+          specialization: profileFormData.specialization,
+          specialtyIds: profileFormData.specialtyIds,
+          specialties: profileFormData.specialtyIds,
+        };
       }
-      if (user.officeProfile) {
-        payload.userProfile = { ...payload.userProfile, department, designation };
+      if (user.officeProfile || selectedRoles.includes('OFFICE_USER') || (!selectedRoles.includes('EXTENSION_WORKER') && !selectedRoles.includes('FARMER') && (selectedRoles.includes('ADMIN') || selectedRoles.includes('SUPER_ADMIN')))) {
+        payload.userProfile = {
+          ...payload.userProfile,
+          department,
+          designation,
+          jobTitle: designation,
+          employeeCode: designation,
+        };
       }
 
       await onUpdateUser(payload);
@@ -529,7 +552,7 @@ export function UserProfileModal({
                                 <div className="bg-stone-50 p-4 rounded-2xl border border-stone-100">
                                   <p className="text-xs font-semibold text-stone-500 uppercase tracking-wider mb-1">Assigned Region</p>
                                   <p className="text-base font-semibold text-stone-900">
-                                    {user.extensionWorker?.region?.name || (typeof user.extensionWorker?.region === 'string' ? user.extensionWorker.region : null) || user.extensionWorker?.regionName || profileFormData.region || 'N/A'}
+                                    {user.extensionWorker?.region?.name || (typeof user.extensionWorker?.region === 'string' ? user.extensionWorker.region : null) || user.extensionWorker?.regionName || (typeof profileFormData.region === 'string' ? profileFormData.region : (profileFormData.region as any)?.name) || 'N/A'}
                                   </p>
                                 </div>
                                 <div className="bg-stone-50 p-4 rounded-2xl border border-stone-100">
@@ -550,14 +573,72 @@ export function UserProfileModal({
                                 </div>
                               </>
                             ) : (
-                              <div className="grid grid-cols-2 gap-4">
+                              <div className="space-y-4">
                                 <div>
-                                  <label className="block text-xs font-semibold text-stone-700 mb-1">Region</label>
-                                  <input type="text" value={profileFormData.region} onChange={e => setProfileFormData(p => ({...p, region: e.target.value}))} className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs font-medium focus:bg-white focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:outline-none" />
+                                  <label className="block text-xs font-semibold text-stone-700 uppercase tracking-wider mb-1">
+                                    Assigned Region *
+                                  </label>
+                                  <select
+                                    className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs font-medium focus:bg-white focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:outline-none"
+                                    value={profileFormData.regionId || regions.find((r: any) => r.name === profileFormData.region)?.id || ''}
+                                    onChange={(e) => {
+                                      const selectedId = e.target.value;
+                                      const selectedReg = regions.find((r: any) => r.id === selectedId);
+                                      setProfileFormData((p) => ({
+                                        ...p,
+                                        regionId: selectedId,
+                                        region: selectedReg ? selectedReg.name : selectedId,
+                                      }));
+                                    }}
+                                  >
+                                    <option value="">Select Assigned Region...</option>
+                                    {regions.map((reg: any) => (
+                                      <option key={reg.id} value={reg.id}>
+                                        {reg.name} {reg.district ? `(${reg.district})` : ''}
+                                      </option>
+                                    ))}
+                                  </select>
                                 </div>
+
                                 <div>
-                                  <label className="block text-xs font-semibold text-stone-700 mb-1">Specialization</label>
-                                  <input type="text" value={profileFormData.specialization} onChange={e => setProfileFormData(p => ({...p, specialization: e.target.value}))} className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs font-medium focus:bg-white focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:outline-none" />
+                                  <label className="block text-xs font-semibold text-stone-700 uppercase tracking-wider mb-2">
+                                    Specialties
+                                  </label>
+                                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 bg-stone-50 p-3 rounded-xl border border-stone-200 max-h-48 overflow-y-auto">
+                                    {(specialties.length > 0
+                                      ? specialties
+                                      : [
+                                          { id: 'Agronomy', name: 'Agronomy' },
+                                          { id: 'Soil Science', name: 'Soil Science' },
+                                          { id: 'Crop Protection', name: 'Crop Protection' },
+                                          { id: 'Irrigation & Water', name: 'Irrigation & Water' },
+                                          { id: 'Pest Control', name: 'Pest Control' },
+                                        ]
+                                    ).map((spec: any) => {
+                                      const specId = spec.id || spec.name;
+                                      const isSelected = profileFormData.specialtyIds.includes(specId) || profileFormData.specialtyIds.includes(spec.name);
+                                      return (
+                                        <label key={specId} className="flex items-center gap-2 p-2 rounded-lg hover:bg-white cursor-pointer transition-colors border border-transparent hover:border-stone-200">
+                                          <input
+                                            type="checkbox"
+                                            checked={isSelected}
+                                            onChange={(e) => {
+                                              const updated = e.target.checked
+                                                ? [...profileFormData.specialtyIds, specId]
+                                                : profileFormData.specialtyIds.filter((id) => id !== specId && id !== spec.name);
+                                              setProfileFormData((p) => ({
+                                                ...p,
+                                                specialtyIds: updated,
+                                                specialization: updated.join(', '),
+                                              }));
+                                            }}
+                                            className="w-4 h-4 rounded text-emerald-600 border-stone-300 focus:ring-emerald-500"
+                                          />
+                                          <span className="text-xs font-medium text-stone-800">{spec.name}</span>
+                                        </label>
+                                      );
+                                    })}
+                                  </div>
                                 </div>
                               </div>
                             )}
@@ -565,7 +646,7 @@ export function UserProfileModal({
                         )}
                         
                         {/* Office User Specifics */}
-                        {(selectedRoles.includes('OFFICE_USER') || selectedRoles.includes('ADMIN') || selectedRoles.includes('SUPER_ADMIN') || user.officeProfile) && (
+                        {(selectedRoles.includes('OFFICE_USER') || (!selectedRoles.includes('EXTENSION_WORKER') && !selectedRoles.includes('FARMER') && (selectedRoles.includes('ADMIN') || selectedRoles.includes('SUPER_ADMIN') || user.officeProfile))) && (
                           <div className={!isEditingProfile ? "grid grid-cols-1 sm:grid-cols-2 gap-4" : "space-y-4"}>
                             <h4 className="col-span-full text-xs font-bold text-emerald-700 uppercase tracking-widest border-b border-stone-100 pb-2 mb-1">Office Profile</h4>
                             {!isEditingProfile ? (
@@ -580,14 +661,42 @@ export function UserProfileModal({
                                 </div>
                               </>
                             ) : (
-                              <div className="grid grid-cols-2 gap-4">
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
                                   <label className="block text-xs font-semibold text-stone-700 mb-1">Department</label>
-                                  <input type="text" value={profileFormData.department} onChange={e => setProfileFormData(p => ({...p, department: e.target.value}))} className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs font-medium focus:bg-white focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:outline-none" />
+                                  <select 
+                                    className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs font-medium focus:bg-white focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:outline-none"
+                                    value={profileFormData.department || ''}
+                                    onChange={(e) => setProfileFormData(p => ({...p, department: e.target.value}))}
+                                  >
+                                    <option value="">Select Department...</option>
+                                    {Array.from(new Set([
+                                      'Operations', 'IT & System Support', 'Field Logistics & Extension', 
+                                      'Risk Management & Compliance', 'Finance & Administration', 
+                                      'Executive Leadership', 'Research & Analytics', 'Senior Analyst',
+                                      ...(profileFormData.department ? [profileFormData.department] : [])
+                                    ])).filter(Boolean).map((d: string) => (
+                                      <option key={d} value={d}>{d}</option>
+                                    ))}
+                                  </select>
                                 </div>
                                 <div>
-                                  <label className="block text-xs font-semibold text-stone-700 mb-1">Designation</label>
-                                  <input type="text" value={profileFormData.designation} onChange={e => setProfileFormData(p => ({...p, designation: e.target.value}))} className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs font-medium focus:bg-white focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:outline-none" />
+                                  <label className="block text-xs font-semibold text-stone-700 mb-1">Designation / Job Role</label>
+                                  <select 
+                                    className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs font-medium focus:bg-white focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:outline-none"
+                                    value={profileFormData.designation || ''}
+                                    onChange={(e) => setProfileFormData(p => ({...p, designation: e.target.value}))}
+                                  >
+                                    <option value="">Select Designation / Job...</option>
+                                    {Array.from(new Set([
+                                      'Regional Manager', 'Operations Specialist', 'IT Administrator', 
+                                      'Field Coordinator', 'Risk Analyst', 'Compliance Officer', 
+                                      'Desk Officer', 'System Administrator', 'Executive Director', 'Risk Analytics',
+                                      ...(profileFormData.designation ? [profileFormData.designation] : [])
+                                    ])).filter(Boolean).map((d: string) => (
+                                      <option key={d} value={d}>{d}</option>
+                                    ))}
+                                  </select>
                                 </div>
                               </div>
                             )}

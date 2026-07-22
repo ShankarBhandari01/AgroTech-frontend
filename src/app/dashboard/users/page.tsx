@@ -18,11 +18,12 @@ import { RolesPermissionsTab } from "./components/RolesPermissionsTab";
 import { UserModal } from "./components/UserModal";
 import { UserProfileModal } from "./components/UserProfileModal";
 import { AuditLogsTab } from "./components/AuditLogsTab";
+import { SystemMetadataTab } from "./components/SystemMetadataTab";
 import { CreateRoleModal, CreateModuleModal } from "./components/RoleModals";
-import { Activity } from "lucide-react";
+import { Activity, Database } from "lucide-react";
 
 export default function UsersPage() {
-  const [activeTab, setActiveTab] = useState<'directory' | 'roles' | 'audit'>('directory');
+  const [activeTab, setActiveTab] = useState<'directory' | 'roles' | 'audit' | 'metadata'>('directory');
   
   // Directory State
   const [searchTerm, setSearchTerm] = useState("");
@@ -139,15 +140,48 @@ export default function UsersPage() {
   const handleOpenUserModal = (user?: any) => {
     if (user) {
       setEditingUser(user);
+      const farmerObj = user.farmer || user.profile || {};
+      const extObj = user.extensionWorker || user.profile || {};
+      const officeObj = user.officeProfile || user.office_profile || user.officeUserProfile || user.office_user_profile || user.profile || {};
+
+      const currentRegionId = extObj.regionId || extObj.region_id || (typeof extObj.region === 'object' ? extObj.region?.id : '') || farmerObj.regionId || farmerObj.region?.id || '';
+      const currentRegionName = typeof extObj.region === 'object' ? (extObj.region?.name || '') : (extObj.region || extObj.regionName || extObj.assignedRegion || farmerObj.region?.name || '');
+      const currentSpecialties = extObj.specialties ? extObj.specialties.map((s: any) => s.specialtyId || s.specialty?.id || s.id || (typeof s === 'string' ? s : '')) : [];
+
+      const userRoles = (user.roles || []).map((r: any) => (typeof r === 'string' ? r : r.role?.name || r.name)).filter(Boolean);
+
       setFormData({
-        firstName: user.firstName,
-        lastName: user.lastName,
-        email: user.email,
-        phone: user.phone,
+        firstName: user.firstName || "",
+        lastName: user.lastName || "",
+        email: user.email || "",
+        phone: user.phone || "",
         address: user.address || "",
         password: "",
-        roles: user.roles.map((r: any) => r.role.name),
-        profileData: user.profile || {},
+        roles: userRoles,
+        profileData: {
+          farmSize: farmerObj.farmSize || "",
+          crops: farmerObj.crops || [],
+          lga: farmerObj.lga || "",
+          state: farmerObj.state || "",
+          educationLevel: farmerObj.educationLevel || "",
+          gender: farmerObj.gender || "",
+          landTenure: farmerObj.landTenure || "",
+          incomeBand: farmerObj.incomeBand || "",
+          nin: farmerObj.nin || "",
+          dateOfBirth: farmerObj.dateOfBirth ? new Date(farmerObj.dateOfBirth).toISOString().split('T')[0] : "",
+          householdSize: farmerObj.householdSize || "",
+          dependents: farmerObj.dependents || "",
+          latitude: farmerObj.latitude || "",
+          longitude: farmerObj.longitude || "",
+          profilePicture: farmerObj.profilePicture || "",
+          farmPhoto: farmerObj.farmPhoto || "",
+          regionId: currentRegionId,
+          region: currentRegionName,
+          specialtyIds: currentSpecialties,
+          specialization: extObj.specialization || "",
+          department: officeObj.department || officeObj.dept || "",
+          designation: officeObj.designation || officeObj.jobTitle || officeObj.job_title || "",
+        },
       });
     } else {
       setEditingUser(null);
@@ -270,6 +304,18 @@ export default function UsersPage() {
               <Activity className="w-4 h-4" />
               Audit Logs
             </button>
+
+            <button
+              onClick={() => setActiveTab('metadata')}
+              className={`whitespace-nowrap pb-4 px-1 border-b-2 font-medium text-sm flex items-center gap-2 transition-colors ${
+                activeTab === 'metadata' 
+                  ? 'border-emerald-500 text-emerald-600' 
+                  : 'border-transparent text-stone-500 hover:border-stone-300 hover:text-stone-700'
+              }`}
+            >
+              <Database className="w-4 h-4" />
+              Regions & Specialties
+            </button>
           </nav>
         </div>
 
@@ -322,6 +368,10 @@ export default function UsersPage() {
 
         {activeTab === 'audit' && (
           <AuditLogsTab />
+        )}
+
+        {activeTab === 'metadata' && (
+          <SystemMetadataTab />
         )}
 
       </div>

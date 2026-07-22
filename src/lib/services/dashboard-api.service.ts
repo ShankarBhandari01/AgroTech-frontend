@@ -185,6 +185,58 @@ export class DashboardApiService {
     }
   }
 
+  async createRegion(data: any): Promise<any> {
+    try {
+      const res = await this.httpClient.post<ApiResponse<any, unknown>>("/admin-dashboard/regions", data);
+      return res.data.data;
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
+  async updateRegion(id: string, data: any): Promise<any> {
+    try {
+      const res = await this.httpClient.patch<ApiResponse<any, unknown>>(`/admin-dashboard/regions/${id}`, data);
+      return res.data.data;
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
+  async deleteRegion(id: string): Promise<void> {
+    try {
+      await this.httpClient.delete(`/admin-dashboard/regions/${id}`);
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
+  async createSpecialty(data: any): Promise<any> {
+    try {
+      const res = await this.httpClient.post<ApiResponse<any, unknown>>("/admin-dashboard/specialties", data);
+      return res.data.data;
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
+  async updateSpecialty(id: string, data: any): Promise<any> {
+    try {
+      const res = await this.httpClient.patch<ApiResponse<any, unknown>>(`/admin-dashboard/specialties/${id}`, data);
+      return res.data.data;
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
+  async deleteSpecialty(id: string): Promise<void> {
+    try {
+      await this.httpClient.delete(`/admin-dashboard/specialties/${id}`);
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
   async getCrops(): Promise<{ id: string, name: string }[]> {
     try {
       const res = await this.httpClient.get<ApiResponse<any[], unknown>>("/admin-dashboard/crops");
@@ -397,6 +449,60 @@ export class DashboardApiService {
   async getUserActivity(userId: string, limit = 20): Promise<any[]> {
     try {
       const res = await this.httpClient.get<ApiResponse<any[], unknown>>(`/admin-dashboard/users/${userId}/activity?limit=${limit}`);
+      return res.data.data;
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
+  async getReportSummary(): Promise<any> {
+    try {
+      const res = await this.httpClient.get<ApiResponse<any, unknown>>("/admin-dashboard/reports/summary");
+      return res.data.data;
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
+  async getInterventionsReport(): Promise<any[]> {
+    try {
+      const res = await this.httpClient.get<ApiResponse<any[], unknown>>("/admin-dashboard/reports/interventions");
+      return res.data.data;
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
+  async getExtensionWorkersReport(): Promise<any[]> {
+    try {
+      const res = await this.httpClient.get<ApiResponse<any[], unknown>>("/admin-dashboard/reports/extension-workers");
+      return res.data.data;
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
+  async exportReport(type: string = 'pdf'): Promise<any> {
+    try {
+      const res = await this.httpClient.post<ApiResponse<any, unknown>>("/admin-dashboard/reports/export", { type });
+      return res.data.data;
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
+  async createIntervention(data: {
+    title: string;
+    regionId?: string;
+    extensionWorkerId?: string;
+    type: string;
+    status?: string;
+    scheduledDate?: string;
+    notes?: string;
+    outcome?: string;
+  }): Promise<any> {
+    try {
+      const res = await this.httpClient.post<ApiResponse<any, unknown>>("/admin-dashboard/interventions", data);
       return res.data.data;
     } catch (error: any) {
       throw ErrorHandler.handle(error);

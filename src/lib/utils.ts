@@ -35,8 +35,8 @@ export function alertLevelBorder(level: AlertLevel): string {
   return map[level];
 }
 
-export function interventionLabel(type: InterventionType): string {
-  const map: Record<InterventionType, string> = {
+export function interventionLabel(type: InterventionType | string): string {
+  const map: Record<string, string> = {
     pest_control: 'Pest Control',
     irrigation: 'Irrigation',
     fertilizer: 'Fertilizer',
@@ -44,11 +44,11 @@ export function interventionLabel(type: InterventionType): string {
     harvest_advisory: 'Harvest Advisory',
     credit_support: 'Credit Support',
   };
-  return map[type];
+  return map[type] || type;
 }
 
-export function interventionIcon(type: InterventionType): string {
-  const map: Record<InterventionType, string> = {
+export function interventionIcon(type: InterventionType | string): string {
+  const map: Record<string, string> = {
     pest_control: '🦗',
     irrigation: '💧',
     fertilizer: '🌱',
@@ -56,7 +56,7 @@ export function interventionIcon(type: InterventionType): string {
     harvest_advisory: '🌾',
     credit_support: '💰',
   };
-  return map[type];
+  return map[type] || '📌';
 }
 
 export function formatDate(iso: string): string {

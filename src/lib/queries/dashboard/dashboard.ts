@@ -121,6 +121,84 @@ export function useSpecialtiesQuery(config?: QueryConfig<any[], Error>) {
   });
 }
 
+export function useCreateRegionMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (data: any) => {
+      const api = getDashboardApiService();
+      return await api.createRegion(data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [...queryKeys.dashboard.all, "regions"] });
+    },
+  });
+}
+
+export function useUpdateRegionMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: any }) => {
+      const api = getDashboardApiService();
+      return await api.updateRegion(id, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [...queryKeys.dashboard.all, "regions"] });
+    },
+  });
+}
+
+export function useDeleteRegionMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const api = getDashboardApiService();
+      return await api.deleteRegion(id);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [...queryKeys.dashboard.all, "regions"] });
+    },
+  });
+}
+
+export function useCreateSpecialtyMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (data: any) => {
+      const api = getDashboardApiService();
+      return await api.createSpecialty(data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin", "specialties"] });
+    },
+  });
+}
+
+export function useUpdateSpecialtyMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: any }) => {
+      const api = getDashboardApiService();
+      return await api.updateSpecialty(id, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin", "specialties"] });
+    },
+  });
+}
+
+export function useDeleteSpecialtyMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const api = getDashboardApiService();
+      return await api.deleteSpecialty(id);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin", "specialties"] });
+    },
+  });
+}
+
 export function useCropsQuery(config?: QueryConfig<any[], Error>) {
   return useQuery<any[], Error>({
     queryKey: ["admin", "crops"],
@@ -509,6 +587,63 @@ export function useAssignPermissionMutation() {
       },
       enabled: !!userId,
       ...config,
+    });
+  }
+
+  // --- Reports & Analytics Hooks ---
+
+  export function useReportSummaryQuery(config?: QueryConfig<any, Error>) {
+    return useQuery<any, Error>({
+      queryKey: ["admin", "reports", "summary"],
+      queryFn: async () => {
+        const api = getDashboardApiService();
+        return await api.getReportSummary();
+      },
+      ...config,
+    });
+  }
+
+  export function useInterventionsReportQuery(config?: QueryConfig<any[], Error>) {
+    return useQuery<any[], Error>({
+      queryKey: ["admin", "reports", "interventions"],
+      queryFn: async () => {
+        const api = getDashboardApiService();
+        return await api.getInterventionsReport();
+      },
+      ...config,
+    });
+  }
+
+  export function useExtensionWorkersReportQuery(config?: QueryConfig<any[], Error>) {
+    return useQuery<any[], Error>({
+      queryKey: ["admin", "reports", "extension-workers"],
+      queryFn: async () => {
+        const api = getDashboardApiService();
+        return await api.getExtensionWorkersReport();
+      },
+      ...config,
+    });
+  }
+
+  export function useExportReportMutation() {
+    return useMutation<any, Error, { type: 'pdf' | 'summary' | 'csv' }>({
+      mutationFn: async ({ type }) => {
+        const api = getDashboardApiService();
+        return await api.exportReport(type);
+      },
+    });
+  }
+
+  export function useCreateInterventionMutation() {
+    const queryClient = useQueryClient();
+    return useMutation<any, Error, any>({
+      mutationFn: async (data: any) => {
+        const api = getDashboardApiService();
+        return await api.createIntervention(data);
+      },
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ["admin", "reports"] });
+      },
     });
   }
 

@@ -12,6 +12,9 @@ interface UserModalProps {
   onSubmit: (e: React.FormEvent) => void;
   roles: any[];
   isPending: boolean;
+  hideRoleSelection?: boolean;
+  customTitle?: string;
+  customSubtitle?: string;
 }
 
 export function UserModal({
@@ -22,7 +25,10 @@ export function UserModal({
   setFormData,
   onSubmit,
   roles,
-  isPending
+  isPending,
+  hideRoleSelection = false,
+  customTitle,
+  customSubtitle,
 }: UserModalProps) {
   const [showPassword, setShowPassword] = useState(false);
   const [copiedPassword, setCopiedPassword] = useState(false);
@@ -30,6 +36,34 @@ export function UserModal({
   const { data: regions = [] } = useRegionsQuery();
   const { data: specialties = [] } = useSpecialtiesQuery();
   const { data: crops = [] } = useCropsQuery();
+
+  const getHeaderTitle = () => {
+    if (customTitle) return customTitle;
+    if (formData.roles.includes('EXTENSION_WORKER')) {
+      return editingUser ? "Edit Extension Worker" : "Add Extension Worker";
+    }
+    if (formData.roles.includes('FARMER')) {
+      return editingUser ? "Edit Farmer Profile" : "Add Farmer Profile";
+    }
+    if (formData.roles.includes('OFFICE_USER')) {
+      return editingUser ? "Edit Office User" : "Add Office User";
+    }
+    return editingUser ? "Edit User Profile" : "Create New User";
+  };
+
+  const getHeaderSubtitle = () => {
+    if (customSubtitle) return customSubtitle;
+    if (formData.roles.includes('EXTENSION_WORKER')) {
+      return editingUser ? "Update extension agent details" : "Register new agricultural field agent";
+    }
+    if (formData.roles.includes('FARMER')) {
+      return editingUser ? "Update farmer details & profile" : "Register new agricultural farmer";
+    }
+    if (formData.roles.includes('OFFICE_USER')) {
+      return editingUser ? "Update office staff details" : "Register new office staff member";
+    }
+    return editingUser ? "Update system access and details" : "Add a new user to the platform";
+  };
 
   const generateRandomPass = () => {
     const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%';
@@ -81,10 +115,10 @@ export function UserModal({
               </div>
               <div>
                 <h2 className="text-xl font-bold text-stone-900">
-                  {editingUser ? "Edit User Profile" : "Create New User"}
+                  {getHeaderTitle()}
                 </h2>
                 <p className="text-sm text-stone-500 font-medium">
-                  {editingUser ? "Update system access and details" : "Add a new user to the platform"}
+                  {getHeaderSubtitle()}
                 </p>
               </div>
             </div>
@@ -236,52 +270,54 @@ export function UserModal({
               )}
 
               {/* Role Assignment Section */}
-              <div className="bg-white p-6 rounded-2xl border border-stone-200 shadow-sm space-y-5">
-                <h3 className="text-sm font-bold text-stone-400 uppercase tracking-widest flex items-center gap-2 mb-4">
-                  <Shield className="w-4 h-4 text-emerald-500" />
-                  Role Assignment
-                </h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {roles.map((role: any) => {
-                    const isSelected = formData.roles.includes(role.name);
-                    return (
-                      <label 
-                        key={role.id} 
-                        className={`flex items-start gap-3 p-4 rounded-xl border-2 cursor-pointer transition-all ${
-                          isSelected 
-                            ? "bg-emerald-50/50 border-emerald-500" 
-                            : "bg-white border-stone-100 hover:border-stone-300 hover:bg-stone-50"
-                        }`}
-                      >
-                        <div className="mt-0.5">
-                          <input 
-                            type="checkbox" 
-                            className="w-4 h-4 rounded border-stone-300 text-emerald-600 focus:ring-emerald-600 focus:ring-offset-0" 
-                            checked={isSelected} 
-                            onChange={(e) => {
-                              if (e.target.checked) setFormData({ ...formData, roles: [...formData.roles, role.name] });
-                              else setFormData({ ...formData, roles: formData.roles.filter((r: string) => r !== role.name) });
-                            }} 
-                          />
-                        </div>
-                        <div>
-                          <div className={`text-sm font-bold ${isSelected ? 'text-emerald-900' : 'text-stone-700'}`}>
-                            {role.name.replace(/_/g, ' ')}
+              {!hideRoleSelection && (
+                <div className="bg-white p-6 rounded-2xl border border-stone-200 shadow-sm space-y-5">
+                  <h3 className="text-sm font-bold text-stone-400 uppercase tracking-widest flex items-center gap-2 mb-4">
+                    <Shield className="w-4 h-4 text-emerald-500" />
+                    Role Assignment
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {roles.map((role: any) => {
+                      const isSelected = formData.roles.includes(role.name);
+                      return (
+                        <label 
+                          key={role.id} 
+                          className={`flex items-start gap-3 p-4 rounded-xl border-2 cursor-pointer transition-all ${
+                            isSelected 
+                              ? "bg-emerald-50/50 border-emerald-500" 
+                              : "bg-white border-stone-100 hover:border-stone-300 hover:bg-stone-50"
+                          }`}
+                        >
+                          <div className="mt-0.5">
+                            <input 
+                              type="checkbox" 
+                              className="w-4 h-4 rounded border-stone-300 text-emerald-600 focus:ring-emerald-600 focus:ring-offset-0" 
+                              checked={isSelected} 
+                              onChange={(e) => {
+                                if (e.target.checked) setFormData({ ...formData, roles: [...formData.roles, role.name] });
+                                else setFormData({ ...formData, roles: formData.roles.filter((r: string) => r !== role.name) });
+                              }} 
+                            />
                           </div>
-                          <div className={`text-xs mt-1 leading-relaxed ${isSelected ? 'text-emerald-700/80' : 'text-stone-500'}`}>
-                            {role.description || `Grant ${role.name.replace(/_/g, ' ').toLowerCase()} access privileges to this user.`}
+                          <div>
+                            <div className={`text-sm font-bold ${isSelected ? 'text-emerald-900' : 'text-stone-700'}`}>
+                              {role.name.replace(/_/g, ' ')}
+                            </div>
+                            <div className={`text-xs mt-1 leading-relaxed ${isSelected ? 'text-emerald-700/80' : 'text-stone-500'}`}>
+                              {role.description || `Grant ${role.name.replace(/_/g, ' ').toLowerCase()} access privileges to this user.`}
+                            </div>
                           </div>
-                        </div>
-                      </label>
-                    );
-                  })}
+                        </label>
+                      );
+                    })}
+                  </div>
+                  {formData.roles.length === 0 && (
+                    <p className="text-xs text-amber-600 font-medium bg-amber-50 p-3 rounded-lg border border-amber-200">
+                      Warning: User will have no access privileges until a role is assigned.
+                    </p>
+                  )}
                 </div>
-                {formData.roles.length === 0 && (
-                  <p className="text-xs text-amber-600 font-medium bg-amber-50 p-3 rounded-lg border border-amber-200">
-                    Warning: User will have no access privileges until a role is assigned.
-                  </p>
-                )}
-              </div>
+              )}
 
               {/* Dynamic Role Specific Information */}
               {(formData.roles.includes('FARMER') || formData.roles.includes('EXTENSION_WORKER') || formData.roles.includes('OFFICE_USER') || formData.roles.includes('ADMIN') || formData.roles.includes('SUPER_ADMIN')) && (
@@ -472,17 +508,55 @@ export function UserModal({
                     </div>
                   )}
 
-                  {(formData.roles.includes('OFFICE_USER') || formData.roles.includes('ADMIN') || formData.roles.includes('SUPER_ADMIN')) && (
+                  {(formData.roles.includes('OFFICE_USER') || (!formData.roles.includes('EXTENSION_WORKER') && !formData.roles.includes('FARMER') && (formData.roles.includes('ADMIN') || formData.roles.includes('SUPER_ADMIN')))) && (
                     <div className="space-y-4">
-                      <h4 className="text-xs font-bold text-emerald-700 uppercase tracking-wider mb-2">Office Profile</h4>
+                      <h4 className="text-xs font-bold text-emerald-700 uppercase tracking-wider mb-2">Office Profile & Job Assignment</h4>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                           <label className="block text-xs font-semibold text-emerald-800 uppercase tracking-wider mb-1">Department</label>
-                          <input type="text" placeholder="e.g. Operations" className="w-full px-3 py-2 bg-white border border-emerald-200 rounded-lg text-sm focus:ring-1 focus:ring-emerald-500 focus:outline-none" value={formData.profileData.department || ''} onChange={(e) => setFormData({...formData, profileData: {...formData.profileData, department: e.target.value}})} />
+                          <select 
+                            className="w-full px-3 py-2 bg-white border border-emerald-200 rounded-lg text-sm font-medium focus:ring-1 focus:ring-emerald-500 focus:outline-none"
+                            value={formData.profileData.department || ''}
+                            onChange={(e) => {
+                              setFormData({
+                                ...formData,
+                                profileData: { ...formData.profileData, department: e.target.value }
+                              });
+                            }}
+                          >
+                            <option value="">Select Department...</option>
+                            {Array.from(new Set([
+                              'Operations', 'IT & System Support', 'Field Logistics & Extension', 
+                              'Risk Management & Compliance', 'Finance & Administration', 
+                              'Executive Leadership', 'Research & Analytics', 'Senior Analyst',
+                              ...(formData.profileData.department ? [formData.profileData.department] : [])
+                            ])).filter(Boolean).map((d: string) => (
+                              <option key={d} value={d}>{d}</option>
+                            ))}
+                          </select>
                         </div>
                         <div>
-                          <label className="block text-xs font-semibold text-emerald-800 uppercase tracking-wider mb-1">Designation</label>
-                          <input type="text" placeholder="e.g. Regional Manager" className="w-full px-3 py-2 bg-white border border-emerald-200 rounded-lg text-sm focus:ring-1 focus:ring-emerald-500 focus:outline-none" value={formData.profileData.designation || ''} onChange={(e) => setFormData({...formData, profileData: {...formData.profileData, designation: e.target.value}})} />
+                          <label className="block text-xs font-semibold text-emerald-800 uppercase tracking-wider mb-1">Designation / Job Role</label>
+                          <select 
+                            className="w-full px-3 py-2 bg-white border border-emerald-200 rounded-lg text-sm font-medium focus:ring-1 focus:ring-emerald-500 focus:outline-none"
+                            value={formData.profileData.designation || ''}
+                            onChange={(e) => {
+                              setFormData({
+                                ...formData,
+                                profileData: { ...formData.profileData, designation: e.target.value }
+                              });
+                            }}
+                          >
+                            <option value="">Select Designation / Job...</option>
+                            {Array.from(new Set([
+                              'Regional Manager', 'Operations Specialist', 'IT Administrator', 
+                              'Field Coordinator', 'Risk Analyst', 'Compliance Officer', 
+                              'Desk Officer', 'System Administrator', 'Executive Director', 'Risk Analytics',
+                              ...(formData.profileData.designation ? [formData.profileData.designation] : [])
+                            ])).filter(Boolean).map((d: string) => (
+                              <option key={d} value={d}>{d}</option>
+                            ))}
+                          </select>
                         </div>
                       </div>
                     </div>
