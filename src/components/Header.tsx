@@ -36,6 +36,9 @@ export default function Header() {
   } else if (pathname.includes('/dashboard/settings')) {
     title = "System Settings";
     subtitle = "Configure thresholds, notifications, and access";
+  } else if (pathname.includes('/dashboard/tenants')) {
+    title = "Tenant & Organization Management";
+    subtitle = "Manage multi-tenant organization instances, domains, and access states across the platform";
   } else if (pathname.includes('/dashboard/users')) {
     title = "User Management";
     subtitle = "Manage roles, access, and sessions across the platform";

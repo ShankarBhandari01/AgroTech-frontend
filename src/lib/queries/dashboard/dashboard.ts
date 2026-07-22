@@ -108,6 +108,105 @@ export function useRegionsQuery(config?: QueryConfig<any[], Error>) {
   });
 }
 
+export function useSpecialtiesQuery(config?: QueryConfig<any[], Error>) {
+  return useQuery<any[], Error>({
+    queryKey: ["admin", "specialties"],
+    queryFn: async () => {
+      const api = getDashboardApiService();
+      return await api.getSpecialties();
+    },
+    placeholderData: (previousData) => previousData,
+    staleTime: 5 * 60 * 1000,
+    ...config,
+  });
+}
+
+export function useCropsQuery(config?: QueryConfig<any[], Error>) {
+  return useQuery<any[], Error>({
+    queryKey: ["admin", "crops"],
+    queryFn: async () => {
+      const api = getDashboardApiService();
+      return await api.getCrops();
+    },
+    placeholderData: (previousData) => previousData,
+    staleTime: 5 * 60 * 1000,
+    ...config,
+  });
+}
+
+export function useTenantsManageQuery(
+  status?: string,
+  type?: string,
+  page = 1,
+  limit = 10,
+  search?: string,
+  config?: QueryConfig<{ data: any[]; pagination: any }, Error>
+) {
+  return useQuery<{ data: any[]; pagination: any }, Error>({
+    queryKey: ["admin", "tenants-manage", { status, type, page, limit, search }],
+    queryFn: async () => {
+      const api = getDashboardApiService();
+      return await api.getTenantsManage(status, type, page, limit, search);
+    },
+    placeholderData: (previousData) => previousData,
+    staleTime: 30 * 1000,
+    ...config,
+  });
+}
+
+export function useCreateTenantMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (data: { name: string; slug?: string; type: string }) => {
+      const api = getDashboardApiService();
+      return await api.createTenant(data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin", "tenants-manage"] });
+      queryClient.invalidateQueries({ queryKey: [...queryKeys.dashboard.all, "tenants"] });
+    },
+  });
+}
+
+export function useUpdateTenantMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: { name?: string; slug?: string; type?: string } }) => {
+      const api = getDashboardApiService();
+      return await api.updateTenant(id, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin", "tenants-manage"] });
+    },
+  });
+}
+
+export function useUpdateTenantStatusMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, status }: { id: string; status: string }) => {
+      const api = getDashboardApiService();
+      return await api.updateTenantStatus(id, status);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin", "tenants-manage"] });
+    },
+  });
+}
+
+export function useDeleteTenantMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const api = getDashboardApiService();
+      return await api.deleteTenant(id);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin", "tenants-manage"] });
+    },
+  });
+}
+
 export function useActiveSessionsQuery(config?: QueryConfig<any[], Error>) {
   return useQuery<any[], Error>({
     queryKey: ["admin", "sessions"],
@@ -380,6 +479,36 @@ export function useAssignPermissionMutation() {
       onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: ["dashboard", "settings"] });
       },
+    });
+  }
+
+  // --- Audit & Activity Hooks ---
+
+  export function useAuditLogsQuery(
+    params: { page?: number; limit?: number; userId?: string; action?: string; resource?: string } = {},
+    config?: QueryConfig<{ data: any[]; pagination: any }, Error>
+  ) {
+    return useQuery<{ data: any[]; pagination: any }, Error>({
+      queryKey: ["admin", "audit-logs", params],
+      queryFn: async () => {
+        const api = getDashboardApiService();
+        return await api.getAuditLogs(params);
+      },
+      placeholderData: (previousData) => previousData,
+      ...config,
+    });
+  }
+
+  export function useUserActivityQuery(userId?: string, limit = 20, config?: QueryConfig<any[], Error>) {
+    return useQuery<any[], Error>({
+      queryKey: ["admin", "user-activity", userId, limit],
+      queryFn: async () => {
+        if (!userId) return [];
+        const api = getDashboardApiService();
+        return await api.getUserActivity(userId, limit);
+      },
+      enabled: !!userId,
+      ...config,
     });
   }
 

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Loader2, X, UserPlus, Shield, Mail, Phone, Lock, Edit3, RefreshCw, Copy, Check, Eye, EyeOff } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useRegionsQuery, useSpecialtiesQuery, useCropsQuery } from '@/lib/queries/dashboard/dashboard';
 
 interface UserModalProps {
   isOpen: boolean;
@@ -26,6 +27,10 @@ export function UserModal({
   const [showPassword, setShowPassword] = useState(false);
   const [copiedPassword, setCopiedPassword] = useState(false);
 
+  const { data: regions = [] } = useRegionsQuery();
+  const { data: specialties = [] } = useSpecialtiesQuery();
+  const { data: crops = [] } = useCropsQuery();
+
   const generateRandomPass = () => {
     const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%';
     let pass = '';
@@ -50,13 +55,13 @@ export function UserModal({
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex justify-end bg-stone-900/40 backdrop-blur-sm">
+      <div className="fixed inset-0 z-50 flex justify-end">
         {/* Backdrop for closing */}
         <motion.div 
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="absolute inset-0 cursor-pointer"
+          className="absolute inset-0 cursor-pointer bg-stone-900/30"
           onClick={onClose}
         />
         
@@ -301,9 +306,54 @@ export function UserModal({
                           <label className="block text-xs font-semibold text-emerald-800 uppercase tracking-wider mb-1">Farm Size (Acres/Hectares)</label>
                           <input type="text" placeholder="e.g. 5 Acres" className="w-full px-3 py-2 bg-white border border-emerald-200 rounded-lg text-sm focus:ring-1 focus:ring-emerald-500 focus:outline-none" value={formData.profileData.farmSize || ''} onChange={(e) => setFormData({...formData, profileData: {...formData.profileData, farmSize: e.target.value}})} />
                         </div>
+                        <div className="col-span-1 sm:col-span-2">
+                          <label className="block text-xs font-semibold text-emerald-800 uppercase tracking-wider mb-2">Crops Grown (Populated from DB)</label>
+                          <div className="flex flex-wrap gap-2 bg-white p-3 rounded-xl border border-emerald-200 max-h-40 overflow-y-auto">
+                            {crops.map((c: any) => {
+                              const cropName = typeof c === 'string' ? c : c.name;
+                              const selectedCrops = Array.isArray(formData.profileData.crops) ? formData.profileData.crops : [];
+                              const isSelected = selectedCrops.includes(cropName);
+                              return (
+                                <button
+                                  key={c.id || cropName}
+                                  type="button"
+                                  onClick={() => {
+                                    const updated = isSelected
+                                      ? selectedCrops.filter((item: string) => item !== cropName)
+                                      : [...selectedCrops, cropName];
+                                    setFormData({
+                                      ...formData,
+                                      profileData: { ...formData.profileData, crops: updated },
+                                    });
+                                  }}
+                                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
+                                    isSelected
+                                      ? 'bg-emerald-600 text-white shadow-sm ring-2 ring-emerald-500/30'
+                                      : 'bg-stone-50 text-stone-700 hover:bg-emerald-50 hover:text-emerald-700 border border-stone-200'
+                                  }`}
+                                >
+                                  {isSelected && <Check className="w-3.5 h-3.5" />}
+                                  {cropName}
+                                </button>
+                              );
+                            })}
+                            {crops.length === 0 && <span className="text-xs text-stone-400">Loading crops from database...</span>}
+                          </div>
+                        </div>
                         <div>
-                          <label className="block text-xs font-semibold text-emerald-800 uppercase tracking-wider mb-1">Crops Grown (Comma separated)</label>
-                          <input type="text" placeholder="e.g. Maize, Cassava" className="w-full px-3 py-2 bg-white border border-emerald-200 rounded-lg text-sm focus:ring-1 focus:ring-emerald-500 focus:outline-none" value={formData.profileData.crops ? (Array.isArray(formData.profileData.crops) ? formData.profileData.crops.join(', ') : formData.profileData.crops) : ''} onChange={(e) => setFormData({...formData, profileData: {...formData.profileData, crops: e.target.value.split(',').map(c => c.trim()).filter(Boolean)}})} />
+                          <label className="block text-xs font-semibold text-emerald-800 uppercase tracking-wider mb-1">Assigned Region</label>
+                          <select 
+                            className="w-full px-3 py-2 bg-white border border-emerald-200 rounded-lg text-sm focus:ring-1 focus:ring-emerald-500 focus:outline-none"
+                            value={formData.profileData.regionId || ''} 
+                            onChange={(e) => setFormData({...formData, profileData: {...formData.profileData, regionId: e.target.value}})}
+                          >
+                            <option value="">Select Region...</option>
+                            {regions.map((reg: any) => (
+                              <option key={reg.id} value={reg.id}>
+                                {reg.name} {reg.district ? `(${reg.district})` : ''}
+                              </option>
+                            ))}
+                          </select>
                         </div>
                         <div>
                           <label className="block text-xs font-semibold text-emerald-800 uppercase tracking-wider mb-1">State</label>
@@ -370,14 +420,53 @@ export function UserModal({
                   {formData.roles.includes('EXTENSION_WORKER') && (
                     <div className="space-y-4">
                       <h4 className="text-xs font-bold text-emerald-700 uppercase tracking-wider mb-2">Extension Worker Profile</h4>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="space-y-4">
                         <div>
                           <label className="block text-xs font-semibold text-emerald-800 uppercase tracking-wider mb-1">Assigned Region</label>
-                          <input type="text" placeholder="e.g. North Zone" className="w-full px-3 py-2 bg-white border border-emerald-200 rounded-lg text-sm focus:ring-1 focus:ring-emerald-500 focus:outline-none" value={formData.profileData.region || ''} onChange={(e) => setFormData({...formData, profileData: {...formData.profileData, region: e.target.value}})} />
+                          <select 
+                            className="w-full px-3 py-2 bg-white border border-emerald-200 rounded-lg text-sm font-medium focus:ring-1 focus:ring-emerald-500 focus:outline-none"
+                            value={formData.profileData.regionId || ''} 
+                            onChange={(e) => setFormData({...formData, profileData: {...formData.profileData, regionId: e.target.value}})}
+                          >
+                            <option value="">Select Assigned Region...</option>
+                            {regions.map((reg: any) => (
+                              <option key={reg.id} value={reg.id}>
+                                {reg.name} {reg.district ? `(${reg.district})` : ''}
+                              </option>
+                            ))}
+                          </select>
                         </div>
+
                         <div>
-                          <label className="block text-xs font-semibold text-emerald-800 uppercase tracking-wider mb-1">Specialization</label>
-                          <input type="text" placeholder="e.g. Soil Science" className="w-full px-3 py-2 bg-white border border-emerald-200 rounded-lg text-sm focus:ring-1 focus:ring-emerald-500 focus:outline-none" value={formData.profileData.specialization || ''} onChange={(e) => setFormData({...formData, profileData: {...formData.profileData, specialization: e.target.value}})} />
+                          <label className="block text-xs font-semibold text-emerald-800 uppercase tracking-wider mb-2">Specialties</label>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 bg-white p-3 rounded-xl border border-emerald-200">
+                            {specialties.map((spec: any) => {
+                              const selectedSpecialties = formData.profileData.specialtyIds || [];
+                              const isSelected = selectedSpecialties.includes(spec.id);
+                              return (
+                                <label key={spec.id} className="flex items-center gap-2.5 p-2 rounded-lg hover:bg-emerald-50/50 cursor-pointer">
+                                  <input
+                                    type="checkbox"
+                                    checked={isSelected}
+                                    onChange={(e) => {
+                                      const updated = e.target.checked
+                                        ? [...selectedSpecialties, spec.id]
+                                        : selectedSpecialties.filter((id: string) => id !== spec.id);
+                                      setFormData({
+                                        ...formData,
+                                        profileData: { ...formData.profileData, specialtyIds: updated },
+                                      });
+                                    }}
+                                    className="w-4 h-4 rounded text-emerald-600 border-emerald-300 focus:ring-emerald-500"
+                                  />
+                                  <div>
+                                    <span className="text-xs font-semibold text-stone-800 block">{spec.name}</span>
+                                    {spec.description && <span className="text-[10px] text-stone-500 block leading-tight">{spec.description}</span>}
+                                  </div>
+                                </label>
+                              );
+                            })}
+                          </div>
                         </div>
                       </div>
                     </div>

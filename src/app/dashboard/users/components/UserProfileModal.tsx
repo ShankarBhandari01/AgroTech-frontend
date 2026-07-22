@@ -3,7 +3,7 @@ import { X, User, Mail, Phone, MapPin, Calendar, Shield, Activity, PowerOff, Shi
 import { PermissionGuard } from '@/components/auth/PermissionGuard';
 import { useRBAC } from '@/lib/core/useRBAC';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useTenantsQuery } from '@/lib/queries/dashboard/dashboard';
+import { useTenantsQuery, useUserActivityQuery } from '@/lib/queries/dashboard/dashboard';
 
 interface UserProfileModalProps {
   isOpen: boolean;
@@ -34,6 +34,7 @@ export function UserProfileModal({
 }: UserProfileModalProps) {
   const { hasPermission } = useRBAC();
   const { data: tenants = [], isLoading: isLoadingTenants } = useTenantsQuery();
+  const { data: userActivities = [], isLoading: isLoadingActivity } = useUserActivityQuery(user?.id);
   const [isEditingRoles, setIsEditingRoles] = useState(false);
   const [selectedRoles, setSelectedRoles] = useState<string[]>([]);
   const [isUpdatingRoles, setIsUpdatingRoles] = useState(false);
@@ -194,7 +195,7 @@ export function UserProfileModal({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.3, ease: 'easeOut' }}
-            className="fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-sm"
+            className="fixed inset-0 z-50 bg-stone-900/30"
             onClick={handleBackdropClick}
           />
 
@@ -373,8 +374,10 @@ export function UserProfileModal({
                                   </div>
                                 </div>
                                 <div className="bg-stone-50 p-4 rounded-2xl border border-stone-100">
-                                  <p className="text-xs font-semibold text-stone-500 uppercase tracking-wider mb-1">State / LGA</p>
-                                  <p className="text-base font-semibold text-stone-900">{user.farmer?.state || 'N/A'} / {user.farmer?.lga || 'N/A'}</p>
+                                  <p className="text-xs font-semibold text-stone-500 uppercase tracking-wider mb-1">Region / State / LGA</p>
+                                  <p className="text-base font-semibold text-stone-900">
+                                    {user.farmer?.region?.name ? `${user.farmer.region.name} • ` : ''}{user.farmer?.state || 'N/A'} / {user.farmer?.lga || 'N/A'}
+                                  </p>
                                 </div>
                                 <div className="bg-stone-50 p-4 rounded-2xl border border-stone-100">
                                   <p className="text-xs font-semibold text-stone-500 uppercase tracking-wider mb-1">Land Tenure</p>
@@ -525,11 +528,25 @@ export function UserProfileModal({
                               <>
                                 <div className="bg-stone-50 p-4 rounded-2xl border border-stone-100">
                                   <p className="text-xs font-semibold text-stone-500 uppercase tracking-wider mb-1">Assigned Region</p>
-                                  <p className="text-base font-semibold text-stone-900">{user.extensionWorker?.region || user.extensionWorker?.regionName || profileFormData.region || 'N/A'}</p>
+                                  <p className="text-base font-semibold text-stone-900">
+                                    {user.extensionWorker?.region?.name || (typeof user.extensionWorker?.region === 'string' ? user.extensionWorker.region : null) || user.extensionWorker?.regionName || profileFormData.region || 'N/A'}
+                                  </p>
                                 </div>
                                 <div className="bg-stone-50 p-4 rounded-2xl border border-stone-100">
-                                  <p className="text-xs font-semibold text-stone-500 uppercase tracking-wider mb-1">Specialization / Cases</p>
-                                  <p className="text-base font-semibold text-stone-900">{user.extensionWorker?.specialization || (user.extensionWorker?.activeCases ? `${user.extensionWorker.activeCases} active cases` : profileFormData.specialization) || 'N/A'}</p>
+                                  <p className="text-xs font-semibold text-stone-500 uppercase tracking-wider mb-1">Specialties & Active Cases</p>
+                                  {user.extensionWorker?.specialties && user.extensionWorker.specialties.length > 0 ? (
+                                    <div className="flex flex-wrap gap-1.5 mt-1">
+                                      {user.extensionWorker.specialties.map((s: any) => (
+                                        <span key={s.specialtyId || s.specialty?.id || Math.random()} className="px-2 py-0.5 bg-emerald-50 text-emerald-800 rounded-md text-xs font-semibold border border-emerald-200">
+                                          {s.specialty?.name || s.name || 'Specialty'}
+                                        </span>
+                                      ))}
+                                    </div>
+                                  ) : (
+                                    <p className="text-base font-semibold text-stone-900">
+                                      {user.extensionWorker?.specialization || (user.extensionWorker?.activeCases !== undefined ? `${user.extensionWorker.activeCases} active cases` : 'N/A')}
+                                    </p>
+                                  )}
                                 </div>
                               </>
                             ) : (
@@ -680,6 +697,39 @@ export function UserProfileModal({
                             />
                             <span className={`text-sm font-semibold ${selectedRoles.includes(role.name) ? 'text-emerald-900' : 'text-stone-700'}`}>{role.name.replace('_', ' ')}</span>
                           </label>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Recent Activity Timeline */}
+                  <div className="bg-white p-6 rounded-3xl border border-stone-200 shadow-sm">
+                    <h3 className="text-sm font-bold text-stone-900 uppercase tracking-widest flex items-center gap-2 mb-4">
+                      <Activity className="w-4 h-4 text-emerald-600" />
+                      Recent Activity & Sign-in History
+                    </h3>
+
+                    {isLoadingActivity ? (
+                      <div className="py-6 text-center text-stone-400 flex flex-col items-center">
+                        <Loader2 className="h-5 w-5 animate-spin mb-2 text-emerald-500" />
+                        <span className="text-xs">Loading activity logs...</span>
+                      </div>
+                    ) : userActivities.length === 0 ? (
+                      <p className="text-xs text-stone-400 italic py-2">No recent activity recorded for this user.</p>
+                    ) : (
+                      <div className="space-y-3 max-h-60 overflow-y-auto pr-1">
+                        {userActivities.map((act: any) => (
+                          <div key={act.id} className="flex items-start justify-between bg-stone-50 p-3 rounded-2xl border border-stone-100 text-xs">
+                            <div className="space-y-1">
+                              <span className="font-semibold text-stone-800 bg-white px-2 py-0.5 rounded-md border border-stone-200/80 shadow-2xs">
+                                {act.action.replace('_', ' ')}
+                              </span>
+                              <p className="text-stone-500 text-[11px] font-mono">{act.ipAddress || '127.0.0.1'}</p>
+                            </div>
+                            <span className="text-[11px] font-medium text-stone-400 shrink-0">
+                              {new Date(act.createdAt).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}
+                            </span>
+                          </div>
                         ))}
                       </div>
                     )}

@@ -17,10 +17,12 @@ import { UserDirectoryTab } from "./components/UserDirectoryTab";
 import { RolesPermissionsTab } from "./components/RolesPermissionsTab";
 import { UserModal } from "./components/UserModal";
 import { UserProfileModal } from "./components/UserProfileModal";
+import { AuditLogsTab } from "./components/AuditLogsTab";
 import { CreateRoleModal, CreateModuleModal } from "./components/RoleModals";
+import { Activity } from "lucide-react";
 
 export default function UsersPage() {
-  const [activeTab, setActiveTab] = useState<'directory' | 'roles'>('directory');
+  const [activeTab, setActiveTab] = useState<'directory' | 'roles' | 'audit'>('directory');
   
   // Directory State
   const [searchTerm, setSearchTerm] = useState("");
@@ -257,6 +259,17 @@ export default function UsersPage() {
                 Roles & Permissions
               </button>
             </PermissionGuard>
+            <button
+              onClick={() => setActiveTab('audit')}
+              className={`whitespace-nowrap pb-4 px-1 border-b-2 font-medium text-sm flex items-center gap-2 transition-colors ${
+                activeTab === 'audit' 
+                  ? 'border-emerald-500 text-emerald-600' 
+                  : 'border-transparent text-stone-500 hover:border-stone-300 hover:text-stone-700'
+              }`}
+            >
+              <Activity className="w-4 h-4" />
+              Audit Logs
+            </button>
           </nav>
         </div>
 
@@ -305,6 +318,10 @@ export default function UsersPage() {
             setNewModuleDesc={setNewModuleDesc}
             setIsCreateModuleModalOpen={setIsCreateModuleModalOpen}
           />
+        )}
+
+        {activeTab === 'audit' && (
+          <AuditLogsTab />
         )}
 
       </div>

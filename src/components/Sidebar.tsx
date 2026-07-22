@@ -33,6 +33,7 @@ const navItems = [
   { href: '/dashboard/reports', label: 'Reports', icon: FileBarChart2, resource: 'reports', action: 'read' },
   { href: '/dashboard/crop-health', label: 'Crop Health', icon: Sprout, resource: 'crops', action: 'read' },
   { href: '/dashboard/farmers', label: 'Farmers', icon: Users, resource: 'farmers', action: 'read' },
+  { href: '/dashboard/tenants', label: 'Tenants', icon: Building2, superAdminOnly: true },
   { href: '/dashboard/users', label: 'User Management', icon: Users, resource: 'users', action: 'read' },
   { href: '/dashboard/settings', label: 'Settings', icon: Settings, resource: 'settings', action: 'read' },
 ];
@@ -50,7 +51,8 @@ export default function Sidebar() {
   const logoutMutation = useLogoutMutation();
   const { confirm } = useConfirm();
   
-  const { hasPermission } = useRBAC();
+  const { hasPermission, hasRole } = useRBAC();
+  const isSuperAdmin = hasRole('SUPER_ADMIN') || hasRole('OWNER');
 
   const initials = user
     ? `${user.firstName.charAt(0)}${user.lastName.charAt(0)}`
@@ -90,7 +92,8 @@ export default function Sidebar() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const dynamicNavItems = navItems.filter((item) => {
+  const dynamicNavItems = navItems.filter((item: any) => {
+    if (item.superAdminOnly) return isSuperAdmin;
     if (!item.resource || !item.action) return true; // Always visible (like Dashboard home)
     return hasPermission(item.resource, item.action);
   });

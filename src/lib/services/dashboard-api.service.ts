@@ -115,6 +115,85 @@ export class DashboardApiService {
     }
   }
 
+  async getTenantsManage(status?: string, type?: string, page = 1, limit = 10, search?: string): Promise<{ data: any[], pagination: any }> {
+    try {
+      const params = new URLSearchParams();
+      if (status && status !== 'all') params.append('status', status);
+      if (type && type !== 'all') params.append('type', type);
+      if (page) params.append('page', page.toString());
+      if (limit) params.append('limit', limit.toString());
+      if (search) params.append('search', search);
+
+      const query = params.toString() ? `?${params.toString()}` : "";
+      const res = await this.httpClient.get<any>(`/admin-dashboard/tenants-manage${query}`);
+      return res.data;
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
+  async getTenantById(id: string): Promise<any> {
+    try {
+      const res = await this.httpClient.get<ApiResponse<any, unknown>>(`/admin-dashboard/tenants-manage/${id}`);
+      return res.data.data;
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
+  async createTenant(data: { name: string; slug?: string; type: string }): Promise<any> {
+    try {
+      const res = await this.httpClient.post<ApiResponse<any, unknown>>("/admin-dashboard/tenants-manage", data);
+      return res.data.data;
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
+  async updateTenant(id: string, data: { name?: string; slug?: string; type?: string }): Promise<any> {
+    try {
+      const res = await this.httpClient.patch<ApiResponse<any, unknown>>(`/admin-dashboard/tenants-manage/${id}`, data);
+      return res.data.data;
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
+  async updateTenantStatus(id: string, status: string): Promise<any> {
+    try {
+      const res = await this.httpClient.patch<ApiResponse<any, unknown>>(`/admin-dashboard/tenants-manage/${id}/status`, { status });
+      return res.data.data;
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
+  async deleteTenant(id: string): Promise<void> {
+    try {
+      await this.httpClient.delete(`/admin-dashboard/tenants-manage/${id}`);
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
+  async getSpecialties(): Promise<{ id: string, name: string, description?: string }[]> {
+    try {
+      const res = await this.httpClient.get<ApiResponse<any[], unknown>>("/admin-dashboard/specialties");
+      return res.data.data;
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
+  async getCrops(): Promise<{ id: string, name: string }[]> {
+    try {
+      const res = await this.httpClient.get<ApiResponse<any[], unknown>>("/admin-dashboard/crops");
+      return res.data.data;
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
   async getUsers(status?: string, page = 1, limit = 10, search?: string): Promise<{ data: any[], pagination: any }> {
     try {
       const params = new URLSearchParams();
@@ -288,6 +367,36 @@ export class DashboardApiService {
   async reviewFarmer(id: string, status: 'APPROVED' | 'REJECTED', reason?: string): Promise<any> {
     try {
       const res = await this.httpClient.patch<ApiResponse<any, unknown>>(`/admin-dashboard/farmers/${id}/review`, { status, reason });
+      return res.data.data;
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
+  // --- Audit & Activity Logs ---
+
+  async getAuditLogs(params: { page?: number; limit?: number; userId?: string; action?: string; resource?: string } = {}): Promise<{ data: any[]; pagination: any }> {
+    try {
+      const query = new URLSearchParams();
+      if (params.page) query.append('page', params.page.toString());
+      if (params.limit) query.append('limit', params.limit.toString());
+      if (params.userId) query.append('userId', params.userId);
+      if (params.action) query.append('action', params.action);
+      if (params.resource) query.append('resource', params.resource);
+
+      const res = await this.httpClient.get<ApiResponse<any[], unknown>>(`/admin-dashboard/audit-logs?${query.toString()}`);
+      return {
+        data: res.data.data,
+        pagination: (res.data as any).pagination,
+      };
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
+  async getUserActivity(userId: string, limit = 20): Promise<any[]> {
+    try {
+      const res = await this.httpClient.get<ApiResponse<any[], unknown>>(`/admin-dashboard/users/${userId}/activity?limit=${limit}`);
       return res.data.data;
     } catch (error: any) {
       throw ErrorHandler.handle(error);
