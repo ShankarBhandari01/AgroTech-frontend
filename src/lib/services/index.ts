@@ -18,7 +18,10 @@ let dashboardApiService: DashboardApiService | null = null;
 let farmerService: FarmerService | null = null;
 
 export function initializeServices() {
-  const baseUrl = process.env.NEXT_PUBLIC_API_URL_DEMO!;
+  // Same-origin, local Route Handler — not the backend's own URL. The browser's network tab
+  // never sees the real Kotlin backend's address; /api/proxy/[...path] forwards server-side.
+  // (See src/app/api/proxy/[...path]/route.ts.)
+  const baseUrl = "/api/proxy";
 
   // Initialise storage first
   storageRepo = new StorageRepository({ prefix: "agri_" });
@@ -37,18 +40,24 @@ export function initializeServices() {
     getToken: () => authRepository?.getToken() ?? null,
     onUnauthorized: async () => {
       try {
-        // Hit Next.js Server Route to refresh token safely
+        // Send THIS tab's own refresh token (sessionStorage-backed) — previously this route was
+        // called with no body at all, so it silently refreshed whichever session happened to be
+        // in the shared browser-wide cookie, not necessarily this tab's own user.
         const res = await fetch("/api/auth/session/refresh", {
           method: "POST",
           headers: {
-            "Content-Type": "application/json"
-          }
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ refreshToken: authRepository?.getRefreshToken() }),
         });
-        
+
         const data = await res.json();
-        
+
         if (res.ok && data.success) {
-           authRepository?.setTokens(data.tokens.accessToken);
+           // Store BOTH tokens — the refresh token rotates on every use, so failing to persist
+           // the new one here meant the *second* refresh attempt would always fail (it would
+           // present an already-consumed token).
+           authRepository?.setTokens(data.accessToken, data.refreshToken);
            return true;
         } else {
            if (typeof window !== "undefined") {

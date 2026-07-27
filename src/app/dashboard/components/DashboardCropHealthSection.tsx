@@ -1,6 +1,6 @@
 import { getServerDashboardApi } from '@/lib/server/api';
-
-import { Leaf } from 'lucide-react';
+import { Leaf, ArrowUpRight } from 'lucide-react';
+import Link from 'next/link';
 
 export default async function DashboardCropHealthSection() {
   const api = await getServerDashboardApi();
@@ -14,51 +14,86 @@ export default async function DashboardCropHealthSection() {
   const regions = Array.isArray(regionsResponse) ? regionsResponse : [];
 
   return (
-    <div>
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between mb-3 gap-2">
-        <h2 className="section-title text-base md:text-lg">Crop Health by Region</h2>
-        <span className="text-xs text-stone-400">NDVI + Field Reports · Updated today</span>
+    <div className="space-y-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <div className="p-1.5 bg-emerald-50 border border-emerald-200/60 rounded-lg text-emerald-700">
+            <Leaf className="w-4 h-4" />
+          </div>
+          <div>
+            <h2 className="text-base font-bold text-slate-900 tracking-tight">Crop Health by Region</h2>
+          </div>
+        </div>
+        <div className="flex items-center gap-3">
+          <span className="text-xs text-slate-400 font-medium">Sentinel-2 STAC · Real-Time Optical Vigor</span>
+          <Link
+            href="/dashboard/crop-health"
+            className="text-xs font-semibold text-emerald-700 hover:text-emerald-800 flex items-center gap-1 transition"
+          >
+            Detailed Hub <ArrowUpRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
       </div>
+
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4">
-        {cropHealthData?.cropHealth?.map(ch => {
+        {cropHealthData?.cropHealth?.map((ch: any) => {
           const region = regions.find((r: any) => r.id === ch.region_id);
-          const ndviColor = ch.ndvi_score > 0.65 ? 'text-green-600' : ch.ndvi_score > 0.45 ? 'text-yellow-600' : 'text-red-600';
+          const ndviColor = ch.ndvi_score > 0.65 ? 'text-emerald-700 bg-emerald-50 border-emerald-200/60' : ch.ndvi_score > 0.45 ? 'text-amber-800 bg-amber-50 border-amber-200/60' : 'text-rose-700 bg-rose-50 border-rose-200/60';
+          const ndviBarColor = ch.ndvi_score > 0.65 ? 'bg-emerald-500' : ch.ndvi_score > 0.45 ? 'bg-amber-500' : 'bg-rose-500';
+
           return (
-            <div key={ch.region_id} className="bg-white rounded-lg md:rounded-xl border border-stone-200 p-3 md:p-4">
-              <div className="flex items-start justify-between mb-3 gap-2">
-                <div className="min-w-0">
-                  <div className="font-semibold text-sm text-stone-800 truncate">{region?.name}</div>
-                  <div className="text-xs text-stone-400 capitalize truncate">{ch.crop} · {ch.stage.replace(/_/g, ' ')}</div>
-                </div>
-                <div className="flex items-center gap-1 flex-shrink-0">
-                  <Leaf className={`w-4 h-4 ${ndviColor}`} />
-                  <span className={`text-sm font-bold font-mono ${ndviColor}`}>{ch.ndvi_score.toFixed(2)}</span>
-                </div>
-              </div>
-              <div className="space-y-2">
-                <div>
-                  <div className="flex justify-between text-xs text-stone-500 mb-0.5">
-                    <span>Pest Pressure</span><span>{ch.pest_pressure}%</span>
+            <div
+              key={ch.region_id}
+              className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-[0_1px_3px_0_rgba(0,0,0,0.03)] hover:shadow-[0_4px_12px_0_rgba(0,0,0,0.06)] hover:-translate-y-[1px] transition-all flex flex-col justify-between"
+            >
+              <div>
+                <div className="flex items-start justify-between mb-3 gap-2">
+                  <div className="min-w-0">
+                    <h3 className="font-bold text-sm text-slate-900 truncate">{region?.name || ch.region_name || 'Regional Cluster'}</h3>
+                    <p className="text-xs text-slate-500 font-medium capitalize truncate mt-0.5">
+                      {ch.crop} · <span className="text-slate-400">{ch.stage.replace(/_/g, ' ')}</span>
+                    </p>
                   </div>
-                  <div className="h-1.5 bg-stone-100 rounded-full">
-                    <div className="h-full bg-red-400 rounded-full" style={{ width: `${ch.pest_pressure}%` }} />
+                  <div className={`flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-mono font-bold flex-shrink-0 ${ndviColor}`}>
+                    <Leaf className="w-3.5 h-3.5" />
+                    <span>{ch.ndvi_score.toFixed(2)} NDVI</span>
                   </div>
                 </div>
-                <div>
-                  <div className="flex justify-between text-xs text-stone-500 mb-0.5">
-                    <span>Disease Incidence</span><span>{ch.disease_incidence}%</span>
+
+                <div className="space-y-2.5">
+                  <div>
+                    <div className="flex justify-between text-xs text-slate-500 font-medium mb-1">
+                      <span>Pest Pressure</span>
+                      <span className="font-mono text-slate-700">{ch.pest_pressure}%</span>
+                    </div>
+                    <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                      <div className="h-full bg-rose-500 rounded-full transition-all duration-500" style={{ width: `${ch.pest_pressure}%` }} />
+                    </div>
                   </div>
-                  <div className="h-1.5 bg-stone-100 rounded-full">
-                    <div className="h-full bg-purple-400 rounded-full" style={{ width: `${ch.disease_incidence}%` }} />
+
+                  <div>
+                    <div className="flex justify-between text-xs text-slate-500 font-medium mb-1">
+                      <span>Disease Incidence</span>
+                      <span className="font-mono text-slate-700">{ch.disease_incidence}%</span>
+                    </div>
+                    <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                      <div className="h-full bg-purple-500 rounded-full transition-all duration-500" style={{ width: `${ch.disease_incidence}%` }} />
+                    </div>
                   </div>
-                </div>
-                <div>
-                  <div className="flex justify-between text-xs text-stone-500 mb-0.5">
-                    <span>Yield Forecast</span><span className="font-semibold">{ch.yield_forecast_pct}%</span>
-                  </div>
-                  <div className="h-1.5 bg-stone-100 rounded-full">
-                    <div className={`h-full rounded-full ${ch.yield_forecast_pct >= 75 ? 'bg-green-500' : ch.yield_forecast_pct >= 50 ? 'bg-yellow-500' : 'bg-red-500'}`}
-                      style={{ width: `${ch.yield_forecast_pct}%` }} />
+
+                  <div>
+                    <div className="flex justify-between text-xs text-slate-500 font-medium mb-1">
+                      <span>Yield Forecast</span>
+                      <span className="font-mono font-bold text-slate-900">{ch.yield_forecast_pct}%</span>
+                    </div>
+                    <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-all duration-500 ${
+                          ch.yield_forecast_pct >= 75 ? 'bg-emerald-500' : ch.yield_forecast_pct >= 50 ? 'bg-amber-500' : 'bg-rose-500'
+                        }`}
+                        style={{ width: `${ch.yield_forecast_pct}%` }}
+                      />
+                    </div>
                   </div>
                 </div>
               </div>

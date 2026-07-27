@@ -1,67 +1,67 @@
 import { HttpClient } from "../core/http-client";
 import { ErrorHandler } from "../core/error-handler";
-import {
-  DashboardStatsReports,
-  WeatherData,
-  ApiResponse,
-  WeatherReports,
-  CropHealthReports,
-  ActiveAlertsReports,
-  CurrentInterventions,
-} from "@/types";
+import { ApiResponse } from "@/types";
 export class DashboardApiService {
   constructor(private httpClient: HttpClient) {}
 
-  async getDashboardStatsReports(): Promise<DashboardStatsReports> {
+  // These five previously called stale NestJS-style paths (/admin-dashboard/getDashboardStatsReports
+  // etc.) and read a `.reports` envelope field the Kotlin backend never sends — real routes and
+  // response shapes below match DashboardController.kt exactly. Kotlin's DashboardStats/
+  // TodayWeatherSummary/CropHealthMetrics/ActiveAlertItem[]/InterventionItem[] shapes differ from
+  // this file's DashboardStatsReports/WeatherReports/etc. wrapper types (those were built against
+  // Nest's response shape) — returned as `any` here until the frontend types are updated to match;
+  // callers should be re-checked against the real field names (see the usecase files under
+  // agri-saas-kotlin-backend/.../modules/dashboard/usecase/).
+  async getDashboardStatsReports(): Promise<any> {
     try {
-      const response = await this.httpClient.get<
-        ApiResponse<DashboardStatsReports, unknown>
-      >("/admin-dashboard/getDashboardStatsReports");
-      return response.data.reports;
+      const response = await this.httpClient.get<ApiResponse<any, unknown>>(
+        "/admin-dashboard/stats",
+      );
+      return response.data.data;
     } catch (error: any) {
       throw ErrorHandler.handle(error);
     }
   }
 
-  async getWeatherData(regionId?: string): Promise<WeatherReports> {
+  async getWeatherData(regionId?: string): Promise<any> {
     try {
-      const response = await this.httpClient.get<
-        ApiResponse<WeatherReports, unknown>
-      >("/admin-dashboard/getWeatherToday");
-      return response.data.reports;
+      const response = await this.httpClient.get<ApiResponse<any, unknown>>(
+        "/admin-dashboard/weather-today",
+      );
+      return response.data.data;
     } catch (error: any) {
       throw ErrorHandler.handle(error);
     }
   }
 
-  async getCropHealth(): Promise<CropHealthReports> {
+  async getCropHealth(): Promise<any> {
     try {
-      const response = await this.httpClient.get<
-        ApiResponse<CropHealthReports, unknown>
-      >("/admin-dashboard/getCropHealths");
-      return response.data.reports;
+      const response = await this.httpClient.get<ApiResponse<any, unknown>>(
+        "/admin-dashboard/crop-health",
+      );
+      return response.data.data;
     } catch (error) {
       throw ErrorHandler.handle(error);
     }
   }
 
-  async getActiveAlerts(): Promise<ActiveAlertsReports> {
+  async getActiveAlerts(): Promise<any> {
     try {
-      const res = await this.httpClient.get<
-        ApiResponse<ActiveAlertsReports, unknown>
-      >("/admin-dashboard/getActiveAlerts");
-      return res.data.reports;
+      const res = await this.httpClient.get<ApiResponse<any, unknown>>(
+        "/admin-dashboard/active-alerts",
+      );
+      return res.data.data;
     } catch (error: any) {
       throw ErrorHandler.handle(error);
     }
   }
 
-  async getCurrentIntervention(): Promise<CurrentInterventions> {
+  async getCurrentIntervention(): Promise<any> {
     try {
-      const res = await this.httpClient.get<
-        ApiResponse<CurrentInterventions, unknown>
-      >("/admin-dashboard/getCurrentInterventionsData");
-      return res.data.reports;
+      const res = await this.httpClient.get<ApiResponse<any, unknown>>(
+        "/admin-dashboard/interventions",
+      );
+      return res.data.data;
     } catch (error: any) {
       throw ErrorHandler.handle(error);
     }
@@ -71,7 +71,7 @@ export class DashboardApiService {
     try {
       const res = await this.httpClient.get<
         ApiResponse<any[], unknown>
-      >("/admin-dashboard/getRegions");
+      >("/admin-dashboard/regions");
       return res.data.data;
     } catch (error: any) {
       throw ErrorHandler.handle(error);
@@ -306,6 +306,9 @@ export class DashboardApiService {
     }
   }
 
+  // RolesController is mounted at /admin-dashboard on the backend, matching Nest's real route
+  // (an earlier pass had this pointed at a bare /roles to match a since-fixed backend bug —
+  // /roles was never Nest's actual contract).
   async getRoles(): Promise<any[]> {
     try {
       const res = await this.httpClient.get<ApiResponse<any[], unknown>>(`/admin-dashboard/roles`);
@@ -360,9 +363,11 @@ export class DashboardApiService {
     }
   }
 
+  // Backend's AssignPermissionsRequest expects a plural `permissionIds: string[]` array, not a
+  // single `permissionId` — wrapped here as a single-element array.
   async assignPermissionToRole(roleId: string, permissionId: string): Promise<void> {
     try {
-      await this.httpClient.post(`/admin-dashboard/roles/${roleId}/permissions`, { permissionId });
+      await this.httpClient.post(`/admin-dashboard/roles/${roleId}/permissions`, { permissionIds: [permissionId] });
     } catch (error: any) {
       throw ErrorHandler.handle(error);
     }
@@ -377,10 +382,12 @@ export class DashboardApiService {
   }
 
   // --- Settings ---
+  // Real route is /admin-dashboard/settings (DashboardController.kt) — /tenant/settings doesn't
+  // exist on the backend.
 
   async getSettings(): Promise<any> {
     try {
-      const res = await this.httpClient.get<ApiResponse<any, unknown>>("/tenant/settings");
+      const res = await this.httpClient.get<ApiResponse<any, unknown>>("/admin-dashboard/settings");
       return res.data.data || {};
     } catch (error: any) {
       throw ErrorHandler.handle(error);
@@ -389,7 +396,7 @@ export class DashboardApiService {
 
   async updateSettings(data: any): Promise<any> {
     try {
-      const res = await this.httpClient.patch<ApiResponse<any, unknown>>("/tenant/settings", data);
+      const res = await this.httpClient.patch<ApiResponse<any, unknown>>("/admin-dashboard/settings", data);
       return res.data.data;
     } catch (error: any) {
       throw ErrorHandler.handle(error);
@@ -504,6 +511,32 @@ export class DashboardApiService {
     try {
       const res = await this.httpClient.post<ApiResponse<any, unknown>>("/admin-dashboard/interventions", data);
       return res.data.data;
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
+  // --- ML Early Warning & Disease Prediction ---
+
+  async predictFarmer(farmerId: string, modelName?: string, modelAlias?: string): Promise<any> {
+    try {
+      const res = await this.httpClient.post<ApiResponse<any, unknown>>(`/ml/farmers/${farmerId}/predict`, { modelName, modelAlias });
+      return res.data;
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
+  async predictColdstartCoordinates(data: {
+    latitude: number;
+    longitude: number;
+    state?: string;
+    cropType?: string;
+    farmSize?: number;
+  }): Promise<any> {
+    try {
+      const res = await this.httpClient.post<ApiResponse<any, unknown>>(`/ml/coldstart/predict`, data);
+      return res.data;
     } catch (error: any) {
       throw ErrorHandler.handle(error);
     }

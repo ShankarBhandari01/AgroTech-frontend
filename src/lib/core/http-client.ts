@@ -96,10 +96,21 @@ export class HttpClient {
   async request<T = any>(config: RequestConfig): Promise<HttpResponse<T>> {
     const isAbsoluteUrl =
       config.url.startsWith("http://") || config.url.startsWith("https://");
-   
-      let finalConfig = {
+    // Retry logic (RetryInterceptor, auth-interceptor's 401-refresh-and-retry) re-submits the
+    // SAME config object it got back on error — which already has the base prepended from the
+    // first attempt. Without this check, every retry prepends baseUrl again on top of a url that
+    // already has it, so a request to "/auth/me" becomes "/api/proxy/auth/me", then on retry
+    // "/api/proxy/api/proxy/auth/me", then "/api/proxy/api/proxy/api/proxy/auth/me" — a growing,
+    // never-resolving path that always 404s against the real proxy route (confirmed live: this
+    // is exactly the doubling pattern seen in the dev server log).
+    const alreadyPrefixed =
+      !isAbsoluteUrl &&
+      this.baseUrl.length > 0 &&
+      (config.url === this.baseUrl || config.url.startsWith(this.baseUrl + "/"));
+
+    let finalConfig = {
       ...config,
-      url: isAbsoluteUrl ? config.url : this.baseUrl + config.url,
+      url: isAbsoluteUrl || alreadyPrefixed ? config.url : this.baseUrl + config.url,
     };
 
     if (finalConfig.body != null) {
@@ -161,7 +172,18 @@ export class HttpClient {
     const timeoutId = setTimeout(() => controller.abort(), config.timeout);
 
     try {
-      const url = new URL(config.url, this.baseUrl);
+      // The WHATWG URL constructor's base argument must itself be an absolute URL — always has
+      // been, in every environment, browser or server. That held as long as `this.baseUrl` was
+      // the backend's own absolute origin. Now that client-side services route through the
+      // relative `/api/proxy` (so the browser never sees the real backend's address), config.url
+      // is just a path like "/api/proxy/farmers" with no absolute base to resolve against, and
+      // `new URL(config.url, this.baseUrl)` throws "Invalid base URL" on every request. If
+      // config.url is already absolute (baseUrl itself was absolute, e.g. server-side clients
+      // that call the backend directly), parse it as-is; otherwise resolve against the current
+      // page's origin, which is only ever reachable for a relative baseUrl in a browser context.
+      const url = /^https?:\/\//i.test(config.url)
+        ? new URL(config.url)
+        : new URL(config.url, window.location.origin);
 
       if (config.params) {
         Object.entries(config.params).forEach(([key, value]) => {

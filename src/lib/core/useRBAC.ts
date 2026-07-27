@@ -1,5 +1,5 @@
 import { useSession } from "@/components/providers/SessionProvider";
-import { PermissionDTO } from "@/types";
+import { PermissionDTO, Role } from "@/types";
 
 export enum RoleEnum {
   SUPER_ADMIN = "SUPER_ADMIN",
@@ -12,18 +12,21 @@ export enum RoleEnum {
 export function useRBAC() {
   const { user, isLoading, isAuthenticated } = useSession();
 
-  const hasRole = (requiredRoles: RoleEnum | RoleEnum[] | string | string[]): boolean => {
+  const hasRole = (
+    requiredRoles: RoleEnum | RoleEnum[] | string | string[],
+  ): boolean => {
     if (!isAuthenticated || !user) return false;
-    
-    const rolesArray = Array.isArray(requiredRoles) ? requiredRoles : [requiredRoles];
+
+    const rolesArray = Array.isArray(requiredRoles)
+      ? requiredRoles
+      : [requiredRoles];
     if (rolesArray.length === 0) return true;
 
     const userRoles = new Set(
-      (user.roles || []).map((r: any) => {
-        if (typeof r === "string") return r.toUpperCase();
-        return r.role?.name?.toUpperCase() || "";
-      })
-    );    
+      (user.roles || []).map((r: Role) => {
+        if (typeof r.name === "string") return r.name.toUpperCase();
+      }),
+    );
     // Super admin overrides
     if (userRoles.has(RoleEnum.SUPER_ADMIN)) {
       return true;
@@ -36,33 +39,36 @@ export function useRBAC() {
    * Checks if the user has a specific module/action permission.
    * Super Admins always return true.
    * Supports wildcard actions, e.g., resource:manage grants resource:read.
-   * 
+   *
    * @param resource The module/resource name (e.g. 'alert', 'user')
    * @param action The action name (e.g. 'read', 'write', 'delete')
    */
   const hasPermission = (resource: string, action: string): boolean => {
     if (!isAuthenticated || !user) return false;
 
-    // Super Admin Override
+    // Super Admin Override. GET /auth/me returns roles as [{ name, permissions: [{ name }] }]
+    // (see the backend CurrentUserResponse.RoleWithPermissions) — read `r.name` here, the same
+    // shape hasRole() reads. The old code looked for `r.role?.name` / string roles, which never
+    // matched this shape, so even SUPER_ADMIN failed every permission check.
     const userRoles = new Set(
       (user.roles || []).map((r: any) => {
         if (typeof r === "string") return r.toUpperCase();
-        return r.role?.name?.toUpperCase() || "";
-      })
+        return (r?.name ?? r?.role?.name ?? "").toUpperCase();
+      }),
     );
     if (userRoles.has(RoleEnum.SUPER_ADMIN)) {
       return true;
     }
 
-    // Extract all permissions from user's roles
+    // Extract all permissions from user's roles. Backend field is `permissions` (each { name }),
+    // not Nest's `rolePermissions` — accept either so this survives both shapes.
     const userPermissions = new Set<string>();
-    
+
     (user.roles || []).forEach((userRole: any) => {
-      const roleObj = typeof userRole === "string" ? undefined : userRole.role;
-      if (roleObj && Array.isArray(roleObj.rolePermissions)) {
-        roleObj.rolePermissions.forEach((rp: any) => {
-          // In Drizzle, junction tables return the nested object under the relation name (e.g. rp.permission)
-          const permission = rp.permission || rp; 
+      const perms = userRole?.permissions ?? userRole?.rolePermissions;
+      if (Array.isArray(perms)) {
+        perms.forEach((rp: PermissionDTO) => {
+          const permission = rp || ({} as PermissionDTO);
           if (permission && permission.name) {
             userPermissions.add(permission.name.toLowerCase());
           }
@@ -75,7 +81,7 @@ export function useRBAC() {
     const wildcardPermission = `*:*`; // Future proofing
 
     if (
-      userPermissions.has(targetPermission) || 
+      userPermissions.has(targetPermission) ||
       userPermissions.has(managePermission) ||
       userPermissions.has(wildcardPermission)
     ) {

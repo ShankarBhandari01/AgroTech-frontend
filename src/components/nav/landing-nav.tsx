@@ -1,6 +1,6 @@
 'use client';
 
-import { Leaf, Menu, X } from 'lucide-react';
+import { Menu, X, ArrowRight, ShieldCheck, Sparkles, Activity } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 
@@ -9,103 +9,117 @@ export default function Navbar() {
 
   const navItems = [
     { label: 'Features', href: '#features' },
-    { label: 'About', href: '#about' },
+    { label: 'GIS Radar', href: '#about' },
     { label: 'FAQ', href: '#faq' },
     { label: 'Contact', href: '#contact' },
   ];
 
   return (
-    <nav className="sticky top-0 z-50 border-b border-stone-200/60 bg-white/70 dark:bg-stone-950/70 backdrop-blur-xl dark:border-stone-800">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        
-        <div className="flex h-16 items-center justify-between">
-          
-          {/* Logo */}
-          <div className="flex items-center gap-2">
-            <div className="w-9 h-9 bg-green-600 rounded-lg flex items-center justify-center shadow-sm">
-              <Leaf className="w-5 h-5 text-white" />
-            </div>
-            <span className="font-bold text-lg text-stone-900 dark:text-white">
-              FarmerXential
+    <header className="sticky top-0 z-50 antialiased font-sans">
+      {/* TOP ANNOUNCEMENT BANNER */}
+      <div className="bg-[#0A2540] text-white py-2 px-4 text-xs border-b border-slate-800">
+        <div className="max-w-7xl mx-auto flex items-center justify-between">
+          <div className="flex items-center gap-2 text-slate-300 truncate">
+            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+            <span className="font-medium text-[11px] sm:text-xs truncate">
+              Sentinel-2 STAC GIS Telemetry & Microclimate Early Warnings Active Across 7 Monitored Regions
             </span>
           </div>
 
-          {/* Desktop Nav */}
-          <div className="hidden md:flex items-center gap-6">
-            {navItems.map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
-                className="text-sm font-medium text-stone-600 hover:text-stone-900 dark:text-stone-300 dark:hover:text-white transition"
-              >
-                {item.label}
-              </a>
-            ))}
-
-            <div className="h-5 w-px bg-stone-300 dark:bg-stone-700" />
-
-            <Link
-              href="/login"
-              className="text-sm font-medium text-stone-600 hover:text-stone-900 dark:text-stone-300 dark:hover:text-white transition"
-            >
-              Sign In
-            </Link>
-
-            <Link
-              href="/register"
-              className="text-sm font-semibold bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition shadow-sm"
-            >
-              Get Started
-            </Link>
+          <div className="hidden md:flex items-center gap-4 text-[11px] text-slate-400 font-mono">
+            <span>STAC API: ONLINE</span>
+            <span className="text-emerald-400 font-bold">● 99.9% UPTIME</span>
           </div>
-
-          {/* Mobile Button */}
-          <button
-            onClick={() => setOpen(!open)}
-            className="md:hidden p-2 rounded-lg hover:bg-stone-100 dark:hover:bg-stone-800 transition"
-          >
-            {open ? (
-              <X className="w-5 h-5 text-stone-800 dark:text-white" />
-            ) : (
-              <Menu className="w-5 h-5 text-stone-800 dark:text-white" />
-            )}
-          </button>
         </div>
+      </div>
 
-        {/* Mobile Menu */}
-        {open && (
-          <div className="md:hidden pb-4 space-y-3">
-            {navItems.map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
-                className="block px-2 py-2 text-sm text-stone-700 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white"
-                onClick={() => setOpen(false)}
-              >
-                {item.label}
-              </a>
-            ))}
+      {/* MAIN NAVIGATION BAR */}
+      <nav className="bg-white/95 backdrop-blur-xl border-b border-slate-200/80 shadow-md">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex h-20 items-center justify-between">
+            {/* BRAND LOGO DISPLAY */}
+            <Link href="/" className="flex items-center gap-2 group focus:outline-none py-1">
+              <img
+                src="/logo-full.svg"
+                alt="FarmerXential Logo"
+                className="h-12 sm:h-14 w-auto max-w-[240px] object-contain transition-transform group-hover:scale-105 filter drop-shadow-sm"
+              />
+            </Link>
 
-            <div className="border-t border-stone-200 dark:border-stone-800 pt-3 flex flex-col gap-2">
+            {/* Desktop Navigation Links */}
+            <div className="hidden md:flex items-center gap-8">
+              {navItems.map((item) => (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  className="text-sm font-bold text-slate-700 hover:text-emerald-600 transition"
+                >
+                  {item.label}
+                </a>
+              ))}
+
+              <div className="h-6 w-px bg-slate-200" />
+
               <Link
                 href="/login"
-                className="px-2 py-2 text-sm text-stone-700 dark:text-stone-300"
-                onClick={() => setOpen(false)}
+                className="text-sm font-bold text-slate-700 hover:text-emerald-600 transition px-3 py-2"
               >
                 Sign In
               </Link>
 
               <Link
                 href="/register"
-                className="px-3 py-2 text-sm font-semibold bg-green-600 text-white rounded-lg text-center"
-                onClick={() => setOpen(false)}
+                className="text-xs font-extrabold bg-[#0A2540] hover:bg-slate-800 text-white px-6 py-3 rounded-xl shadow-lg transition active:scale-95 flex items-center gap-2"
               >
-                Get Started
+                Get Started <ArrowRight className="w-4 h-4 text-emerald-400" />
               </Link>
             </div>
+
+            {/* Mobile Hamburger Button */}
+            <button
+              onClick={() => setOpen(!open)}
+              className="md:hidden p-2.5 rounded-xl bg-slate-100 text-slate-800 hover:bg-slate-200 transition"
+              aria-label="Toggle menu"
+            >
+              {open ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+            </button>
           </div>
-        )}
-      </div>
-    </nav>
+
+          {/* Mobile Dropdown Menu */}
+          {open && (
+            <div className="md:hidden py-4 border-t border-slate-100 space-y-3 bg-white">
+              {navItems.map((item) => (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  className="block px-3 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50 rounded-lg"
+                  onClick={() => setOpen(false)}
+                >
+                  {item.label}
+                </a>
+              ))}
+
+              <div className="border-t border-slate-100 pt-3 flex flex-col gap-2.5 px-2">
+                <Link
+                  href="/login"
+                  className="w-full text-center py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-100 rounded-xl"
+                  onClick={() => setOpen(false)}
+                >
+                  Sign In
+                </Link>
+
+                <Link
+                  href="/register"
+                  className="w-full text-center py-3 text-xs font-extrabold bg-[#0A2540] text-white rounded-xl shadow-md"
+                  onClick={() => setOpen(false)}
+                >
+                  Get Started
+                </Link>
+              </div>
+            </div>
+          )}
+        </div>
+      </nav>
+    </header>
   );
 }

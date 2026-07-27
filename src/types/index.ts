@@ -42,7 +42,7 @@ export interface User {
   address: string;
   tenantId: string;
 
-  roles: UserRolesList[];
+  roles: Role[];
   tenant: Tenant;
 
   createdAt: string;
@@ -81,10 +81,11 @@ export type Token = {
   accessToken: string;
   refreshToken: string;
 };
+// Matches the Kotlin backend's actual LoginResponse: {token, refreshToken} — flat, no `tokens`
+// wrapper, no `user` object (the full profile lives behind /auth/me, not the login response).
 export interface AuthResponse {
-  message?: string;
-  tokens: Token;
-  user: User;
+  token: string;
+  refreshToken: string;
 }
 
 export interface AuthError {
@@ -210,6 +211,9 @@ export interface RegisterUserType extends LoginType {
   lastName: string;
   phone: string;
   address: string;
+  // UI-facing role selection ('farmer' | 'buyer' | 'admin') — mapped to the backend's
+  // `roles: string[]` (role names like "FARMER") in AuthApiService.register(), since the two
+  // shapes don't line up 1:1 (the backend has no dedicated "buyer" role yet).
   roleId: string;
   userProfile?: Record<string, any>;
 }
@@ -243,13 +247,17 @@ export interface AlertTrendData {
   low: number;
 }
 
+// Matches the Kotlin backend's actual envelope exactly: {success, message, data}. `meta`/
+// `timestamp` aren't sent either but are kept optional here since some callers pass them through
+// defensively; there used to be a `reports: T` field mirroring an old NestJS shape the backend
+// never actually returns — every real caller read it as `data` instead, so it was just a type-level
+// footgun (TS let you write `response.data.reports` and it silently compiled to `undefined`).
 export interface ApiResponse<T, M = undefined> {
   success: boolean;
   message: string;
   data: T;
-  reports: T;
   meta?: M;
-  timestamp: string;
+  timestamp?: string;
 }
 
 export interface WeatherReport {

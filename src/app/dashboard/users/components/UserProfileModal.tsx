@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, User, Mail, Phone, MapPin, Calendar, Shield, Activity, PowerOff, ShieldOff, Trash2, Edit2, CheckCircle2, XCircle, ChevronRight, Hash, Building2, Key, Loader2, Info } from 'lucide-react';
+import { X, User, Mail, Phone, MapPin, Calendar, Shield, Activity, PowerOff, ShieldOff, Trash2, Edit2, CheckCircle2, XCircle, ChevronRight, Hash, Building2, Key, Loader2, Info, Check } from 'lucide-react';
 import { PermissionGuard } from '@/components/auth/PermissionGuard';
 import { useRBAC } from '@/lib/core/useRBAC';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -62,6 +62,7 @@ export function UserProfileModal({
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [onClose, isEditingProfile]);
+  const [editingSection, setEditingSection] = useState<'basic' | 'farmer' | 'extension' | 'office' | 'tenant' | null>(null);
   const [isUpdatingProfile, setIsUpdatingProfile] = useState(false);
   const [profileFormData, setProfileFormData] = useState({
     firstName: '', lastName: '', email: '', phone: '', address: '', tenantId: '',
@@ -124,6 +125,7 @@ export function UserProfileModal({
       });
       setIsEditingProfile(false);
       setIsEditingRoles(false);
+      setEditingSection(null);
     }
   }, [user]);
 
@@ -199,6 +201,7 @@ export function UserProfileModal({
 
       await onUpdateUser(payload);
       setIsEditingProfile(false);
+      setEditingSection(null);
     } catch (error) {
       console.error("Failed to update profile", error);
     } finally {
@@ -262,21 +265,6 @@ export function UserProfileModal({
 
                 <div className="flex flex-wrap gap-2 mt-2 md:mt-0 items-center">
                   <PermissionGuard resource="users" action="manage">
-                    {!isEditingProfile ? (
-                      <button 
-                        onClick={() => setIsEditingProfile(true)}
-                        className="px-3 py-1.5 text-xs font-semibold text-stone-700 bg-stone-100 hover:bg-stone-200 border border-stone-200 rounded-xl transition-all flex items-center gap-1.5 shadow-sm"
-                      >
-                        <Edit2 className="w-3.5 h-3.5" /> Edit Profile
-                      </button>
-                    ) : (
-                      <button 
-                        onClick={() => setIsEditingProfile(false)}
-                        className="px-3 py-1.5 text-xs font-semibold text-stone-600 bg-white border border-stone-200 rounded-xl hover:bg-stone-100 transition-all flex items-center gap-1.5 shadow-sm"
-                      >
-                        <X className="w-3.5 h-3.5" /> Cancel Edit
-                      </button>
-                    )}
                     <button 
                       onClick={onToggleStatus}
                       className={`px-3 py-1.5 text-xs font-semibold rounded-xl transition-all flex items-center gap-1.5 shadow-sm border ${user.status === "active" ? "bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100" : "bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-700"}`}
@@ -296,12 +284,41 @@ export function UserProfileModal({
                 <div className="lg:col-span-2 space-y-8">
                   {/* Detailed Information */}
                   <div className="bg-white p-8 rounded-3xl border border-stone-200 shadow-sm transition-all hover:shadow-md">
-                    <h3 className="text-sm font-bold text-stone-400 uppercase tracking-widest flex items-center gap-2 mb-6">
-                      <User className="w-4 h-4 text-emerald-600" />
-                      User Information
-                    </h3>
+                    <div className="flex items-center justify-between mb-6 border-b border-stone-100 pb-3">
+                      <h3 className="text-sm font-bold text-stone-400 uppercase tracking-widest flex items-center gap-2">
+                        <User className="w-4 h-4 text-emerald-600" />
+                        User Information
+                      </h3>
+                      {!isEditingProfile && editingSection !== 'basic' ? (
+                        <button 
+                          onClick={() => setEditingSection('basic')}
+                          className="px-3 py-1 text-xs font-semibold text-stone-600 bg-stone-50 hover:bg-stone-100 border border-stone-200 rounded-xl transition-all flex items-center gap-1.5"
+                          title="Inline Edit User Information"
+                        >
+                          <Edit2 className="w-3.5 h-3.5 text-emerald-600" /> Edit
+                        </button>
+                      ) : (
+                        <div className="flex items-center gap-1.5">
+                          <button 
+                            onClick={handleSaveProfile}
+                            disabled={isUpdatingProfile}
+                            className="px-3 py-1 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl transition-all flex items-center gap-1.5 shadow-sm disabled:opacity-50"
+                            title="Save Changes"
+                          >
+                            {isUpdatingProfile ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />} Save
+                          </button>
+                          <button 
+                            onClick={() => { setIsEditingProfile(false); setEditingSection(null); }}
+                            className="px-2.5 py-1 text-xs font-semibold text-stone-600 bg-stone-100 hover:bg-stone-200 rounded-xl transition-all flex items-center gap-1"
+                            title="Cancel"
+                          >
+                            <X className="w-3.5 h-3.5" /> Cancel
+                          </button>
+                        </div>
+                      )}
+                    </div>
                     
-                    {!isEditingProfile ? (
+                    {!isEditingProfile && editingSection !== 'basic' ? (
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
                         <div>
                           <p className="text-xs font-semibold text-stone-400 uppercase tracking-wider mb-1">Email Address</p>
@@ -348,11 +365,6 @@ export function UserProfileModal({
                           <label className="block text-xs font-semibold text-stone-500 uppercase tracking-wider mb-1">Physical Address</label>
                           <textarea value={profileFormData.address} onChange={e => setProfileFormData(p => ({...p, address: e.target.value}))} rows={2} className="w-full px-4 py-2 bg-stone-50 border border-stone-200 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-none text-sm font-medium custom-scrollbar" />
                         </div>
-                        <div className="flex justify-end pt-2">
-                          <button onClick={handleSaveProfile} disabled={isUpdatingProfile} className="px-6 py-2.5 bg-emerald-600 text-white rounded-xl text-sm font-semibold hover:bg-emerald-700 transition-colors flex items-center gap-2 disabled:opacity-50">
-                            {isUpdatingProfile ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />} Save Changes
-                          </button>
-                        </div>
                       </div>
                     )}
                   </div>
@@ -371,9 +383,38 @@ export function UserProfileModal({
                       
                       <div>
                         {(selectedRoles.includes('FARMER') || user.farmer) && (
-                          <div className={!isEditingProfile ? "grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6" : "space-y-4 mb-6"}>
-                            <h4 className="col-span-full text-xs font-bold text-emerald-700 uppercase tracking-widest border-b border-stone-100 pb-2 mb-1">Farmer Profile</h4>
-                            {!isEditingProfile ? (
+                          <div className={!isEditingProfile && editingSection !== 'farmer' ? "grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6" : "space-y-4 mb-6"}>
+                            <div className="col-span-full flex items-center justify-between border-b border-stone-100 pb-2 mb-1">
+                              <h4 className="text-xs font-bold text-emerald-700 uppercase tracking-widest">Farmer Profile</h4>
+                              {!isEditingProfile && editingSection !== 'farmer' ? (
+                                <button 
+                                  onClick={() => setEditingSection('farmer')}
+                                  className="px-2.5 py-1 text-xs font-semibold text-stone-600 bg-stone-50 hover:bg-stone-100 border border-stone-200 rounded-lg transition-all flex items-center gap-1"
+                                  title="Inline Edit Farmer Profile"
+                                >
+                                  <Edit2 className="w-3.5 h-3.5 text-emerald-600" /> Edit
+                                </button>
+                              ) : (
+                                <div className="flex items-center gap-1.5">
+                                  <button 
+                                    onClick={handleSaveProfile}
+                                    disabled={isUpdatingProfile}
+                                    className="px-2.5 py-1 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition-all flex items-center gap-1 shadow-sm disabled:opacity-50"
+                                    title="Save Changes"
+                                  >
+                                    {isUpdatingProfile ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />} Save
+                                  </button>
+                                  <button 
+                                    onClick={() => { setIsEditingProfile(false); setEditingSection(null); }}
+                                    className="px-2 py-1 text-xs font-semibold text-stone-600 bg-stone-100 hover:bg-stone-200 rounded-lg transition-all flex items-center gap-1"
+                                    title="Cancel"
+                                  >
+                                    <X className="w-3.5 h-3.5" /> Cancel
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                            {!isEditingProfile && editingSection !== 'farmer' ? (
                               <>
                                 <div className="bg-stone-50 p-4 rounded-2xl border border-stone-100">
                                   <p className="text-xs font-semibold text-stone-500 uppercase tracking-wider mb-1">Gender</p>
@@ -545,9 +586,38 @@ export function UserProfileModal({
                         
                         {/* Extension Worker Specifics */}
                         {(selectedRoles.includes('EXTENSION_WORKER') || user.extensionWorker) && (
-                          <div className={!isEditingProfile ? "grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6" : "space-y-4 mb-6"}>
-                            <h4 className="col-span-full text-xs font-bold text-emerald-700 uppercase tracking-widest border-b border-stone-100 pb-2 mb-1">Extension Worker Profile</h4>
-                            {!isEditingProfile ? (
+                          <div className={!isEditingProfile && editingSection !== 'extension' ? "grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6" : "space-y-4 mb-6"}>
+                            <div className="col-span-full flex items-center justify-between border-b border-stone-100 pb-2 mb-1">
+                              <h4 className="text-xs font-bold text-emerald-700 uppercase tracking-widest">Extension Worker Profile</h4>
+                              {!isEditingProfile && editingSection !== 'extension' ? (
+                                <button 
+                                  onClick={() => setEditingSection('extension')}
+                                  className="px-2.5 py-1 text-xs font-semibold text-stone-600 bg-stone-50 hover:bg-stone-100 border border-stone-200 rounded-lg transition-all flex items-center gap-1"
+                                  title="Inline Edit Extension Worker Profile"
+                                >
+                                  <Edit2 className="w-3.5 h-3.5 text-emerald-600" /> Edit
+                                </button>
+                              ) : (
+                                <div className="flex items-center gap-1.5">
+                                  <button 
+                                    onClick={handleSaveProfile}
+                                    disabled={isUpdatingProfile}
+                                    className="px-2.5 py-1 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition-all flex items-center gap-1 shadow-sm disabled:opacity-50"
+                                    title="Save Changes"
+                                  >
+                                    {isUpdatingProfile ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />} Save
+                                  </button>
+                                  <button 
+                                    onClick={() => { setIsEditingProfile(false); setEditingSection(null); }}
+                                    className="px-2 py-1 text-xs font-semibold text-stone-600 bg-stone-100 hover:bg-stone-200 rounded-lg transition-all flex items-center gap-1"
+                                    title="Cancel"
+                                  >
+                                    <X className="w-3.5 h-3.5" /> Cancel
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                            {!isEditingProfile && editingSection !== 'extension' ? (
                               <>
                                 <div className="bg-stone-50 p-4 rounded-2xl border border-stone-100">
                                   <p className="text-xs font-semibold text-stone-500 uppercase tracking-wider mb-1">Assigned Region</p>
@@ -647,9 +717,38 @@ export function UserProfileModal({
                         
                         {/* Office User Specifics */}
                         {(selectedRoles.includes('OFFICE_USER') || (!selectedRoles.includes('EXTENSION_WORKER') && !selectedRoles.includes('FARMER') && (selectedRoles.includes('ADMIN') || selectedRoles.includes('SUPER_ADMIN') || user.officeProfile))) && (
-                          <div className={!isEditingProfile ? "grid grid-cols-1 sm:grid-cols-2 gap-4" : "space-y-4"}>
-                            <h4 className="col-span-full text-xs font-bold text-emerald-700 uppercase tracking-widest border-b border-stone-100 pb-2 mb-1">Office Profile</h4>
-                            {!isEditingProfile ? (
+                          <div className={!isEditingProfile && editingSection !== 'office' ? "grid grid-cols-1 sm:grid-cols-2 gap-4" : "space-y-4"}>
+                            <div className="col-span-full flex items-center justify-between border-b border-stone-100 pb-2 mb-1">
+                              <h4 className="text-xs font-bold text-emerald-700 uppercase tracking-widest">Office Profile</h4>
+                              {!isEditingProfile && editingSection !== 'office' ? (
+                                <button 
+                                  onClick={() => setEditingSection('office')}
+                                  className="px-2.5 py-1 text-xs font-semibold text-stone-600 bg-stone-50 hover:bg-stone-100 border border-stone-200 rounded-lg transition-all flex items-center gap-1"
+                                  title="Inline Edit Office Profile"
+                                >
+                                  <Edit2 className="w-3.5 h-3.5 text-emerald-600" /> Edit
+                                </button>
+                              ) : (
+                                <div className="flex items-center gap-1.5">
+                                  <button 
+                                    onClick={handleSaveProfile}
+                                    disabled={isUpdatingProfile}
+                                    className="px-2.5 py-1 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition-all flex items-center gap-1 shadow-sm disabled:opacity-50"
+                                    title="Save Changes"
+                                  >
+                                    {isUpdatingProfile ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />} Save
+                                  </button>
+                                  <button 
+                                    onClick={() => { setIsEditingProfile(false); setEditingSection(null); }}
+                                    className="px-2 py-1 text-xs font-semibold text-stone-600 bg-stone-100 hover:bg-stone-200 rounded-lg transition-all flex items-center gap-1"
+                                    title="Cancel"
+                                  >
+                                    <X className="w-3.5 h-3.5" /> Cancel
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                            {!isEditingProfile && editingSection !== 'office' ? (
                               <>
                                 <div className="bg-stone-50 p-4 rounded-2xl border border-stone-100">
                                   <p className="text-xs font-semibold text-stone-500 uppercase tracking-wider mb-1">Department</p>
@@ -711,11 +810,40 @@ export function UserProfileModal({
                 <div className="space-y-6">
                   {/* Tenant Context */}
                   <div className="bg-white p-6 rounded-3xl border border-stone-200 shadow-sm transition-all hover:shadow-md">
-                    <h3 className="text-sm font-bold text-stone-400 uppercase tracking-widest flex items-center gap-2 mb-4">
-                      <Building2 className="w-4 h-4 text-indigo-600" />
-                      Tenant Context
-                    </h3>
-                    {!isEditingProfile ? (
+                    <div className="flex items-center justify-between mb-4">
+                      <h3 className="text-sm font-bold text-stone-400 uppercase tracking-widest flex items-center gap-2">
+                        <Building2 className="w-4 h-4 text-indigo-600" />
+                        Tenant Context
+                      </h3>
+                      {!isEditingProfile && editingSection !== 'tenant' ? (
+                        <button 
+                          onClick={() => setEditingSection('tenant')}
+                          className="px-2.5 py-1 text-xs font-semibold text-stone-600 bg-stone-50 hover:bg-stone-100 border border-stone-200 rounded-lg transition-all flex items-center gap-1"
+                          title="Inline Edit Tenant Assignment"
+                        >
+                          <Edit2 className="w-3.5 h-3.5 text-emerald-600" /> Edit
+                        </button>
+                      ) : (
+                        <div className="flex items-center gap-1.5">
+                          <button 
+                            onClick={handleSaveProfile}
+                            disabled={isUpdatingProfile}
+                            className="px-2.5 py-1 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition-all flex items-center gap-1 shadow-sm disabled:opacity-50"
+                            title="Save Tenant Assignment"
+                          >
+                            {isUpdatingProfile ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />} Save
+                          </button>
+                          <button 
+                            onClick={() => { setIsEditingProfile(false); setEditingSection(null); }}
+                            className="px-2 py-1 text-xs font-semibold text-stone-600 bg-stone-100 hover:bg-stone-200 rounded-lg transition-all flex items-center gap-1"
+                            title="Cancel"
+                          >
+                            <X className="w-3.5 h-3.5" /> Cancel
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                    {!isEditingProfile && editingSection !== 'tenant' ? (
                       <div className="bg-indigo-50/50 p-4 rounded-2xl border border-indigo-100/50 space-y-3">
                         <div>
                           <p className="text-xs font-semibold text-indigo-400 uppercase tracking-wider mb-1">Tenant Name</p>
@@ -763,16 +891,16 @@ export function UserProfileModal({
                       </h3>
                       <PermissionGuard resource="users" action="manage">
                         {!isEditingRoles ? (
-                          <button onClick={() => setIsEditingRoles(true)} className="text-xs font-semibold text-emerald-600 hover:text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-lg transition-colors">
-                            Change Roles
+                          <button onClick={() => setIsEditingRoles(true)} className="px-2.5 py-1 text-xs font-semibold text-stone-600 bg-stone-50 hover:bg-stone-100 border border-stone-200 rounded-lg transition-all flex items-center gap-1" title="Inline Edit Roles">
+                            <Edit2 className="w-3.5 h-3.5 text-emerald-600" /> Edit
                           </button>
                         ) : (
-                          <div className="flex gap-2">
-                            <button onClick={() => { setIsEditingRoles(false); setSelectedRoles(user.roles.map((r:any) => r.role.name)); }} className="text-xs font-semibold text-stone-500 hover:text-stone-700 bg-stone-100 px-3 py-1.5 rounded-lg transition-colors">
-                              Cancel
+                          <div className="flex items-center gap-1.5">
+                            <button onClick={handleSaveRoles} disabled={isUpdatingRoles} className="px-2.5 py-1 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition-all flex items-center gap-1 shadow-sm disabled:opacity-50" title="Save Roles">
+                              {isUpdatingRoles ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />} Save
                             </button>
-                            <button onClick={handleSaveRoles} disabled={isUpdatingRoles} className="text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1 disabled:opacity-50">
-                              {isUpdatingRoles ? <Loader2 className="w-3 h-3 animate-spin" /> : null} Save
+                            <button onClick={() => { setIsEditingRoles(false); setSelectedRoles(user.roles.map((r:any) => typeof r === 'string' ? r : r.role?.name)); }} className="px-2 py-1 text-xs font-semibold text-stone-600 bg-stone-100 hover:bg-stone-200 rounded-lg transition-all flex items-center gap-1" title="Cancel">
+                              <X className="w-3.5 h-3.5" /> Cancel
                             </button>
                           </div>
                         )}

@@ -24,7 +24,7 @@ export default async function MapPage() {
   }
 
   const activeAlerts = alertsReport?.activeAlerts?.filter(
-    (a) => a.status === "active" || a.status === "acknowledged"
+    (a: any) => a.status === "active" || a.status === "acknowledged"
   ) || [];
 
   return (

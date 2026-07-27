@@ -33,25 +33,30 @@ export default function AuthGuard({
     }
   }, [isLoading, isError, isPublic, router]);
 
-  // Presence Tracking Logic
+  // Realtime presence / notifications connection.
+  //
+  // Keyed on a STABLE boolean (isAuthed), not the `user` object. TanStack Query hands back a new
+  // `user` object reference on every background refetch / window refocus, so a `[user]` dependency
+  // re-ran this effect constantly — each run tore the socket down (cleanup `disconnect()`) and
+  // reopened it, which is exactly the "connected → disconnected" churn seen in the console. With a
+  // boolean dep the effect runs once when auth becomes true and tears down only on logout (isAuthed
+  // → false), so one stable connection lives for the whole session. Disconnect on explicit logout
+  // is handled in useLogoutMutation, not here, so navigating between pages never drops the socket.
+  const isAuthed = !!user;
   useEffect(() => {
-    if (user) {
-      import('@/lib/services').then(({ getAuthRepository }) => {
-        const token = getAuthRepository().getToken();
-        if (token) {
-          import('@/lib/services').then(({ socketService }) => {
-            socketService.connect(token, "/");
-          });
-        }
-      });
-    }
+    if (!isAuthed) return;
+
+    let cancelled = false;
+    import('@/lib/services').then(({ getAuthRepository, socketService }) => {
+      if (cancelled) return;
+      const token = getAuthRepository().getToken();
+      if (token) socketService.connect(token, "/notifications");
+    });
 
     return () => {
-      import('@/lib/services').then(({ socketService }) => {
-        socketService.disconnect();
-      });
+      cancelled = true;
     };
-  }, [user]);
+  }, [isAuthed]);
 
   if (!isPublic && isLoading) {
     return (

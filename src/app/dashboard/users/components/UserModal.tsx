@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Loader2, X, UserPlus, Shield, Mail, Phone, Lock, Edit3, RefreshCw, Copy, Check, Eye, EyeOff } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { Loader2, UserPlus, Shield, Mail, Phone, Lock, Edit3, RefreshCw, Copy, Check, Eye, EyeOff } from 'lucide-react';
 import { useRegionsQuery, useSpecialtiesQuery, useCropsQuery } from '@/lib/queries/dashboard/dashboard';
+import SlideOverPanel from '@/components/ui/SlideOverPanel';
 
 interface UserModalProps {
   isOpen: boolean;
@@ -88,52 +88,36 @@ export function UserModal({
   if (!isOpen) return null;
 
   return (
-    <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex justify-end">
-        {/* Backdrop for closing */}
-        <motion.div 
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          className="absolute inset-0 cursor-pointer bg-stone-900/30"
-          onClick={onClose}
-        />
-        
-        {/* Slide-over panel */}
-        <motion.div 
-          initial={{ x: '100%', opacity: 0 }}
-          animate={{ x: 0, opacity: 1 }}
-          exit={{ x: '100%', opacity: 0 }}
-          transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-          className="relative w-full max-w-2xl bg-stone-50 h-full shadow-2xl flex flex-col z-10"
-        >
-          {/* Header */}
-          <div className="flex-none px-8 py-6 bg-white border-b border-stone-200 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="p-2.5 bg-emerald-50 rounded-xl">
-                {editingUser ? <Edit3 className="w-5 h-5 text-emerald-600" /> : <UserPlus className="w-5 h-5 text-emerald-600" />}
-              </div>
-              <div>
-                <h2 className="text-xl font-bold text-stone-900">
-                  {getHeaderTitle()}
-                </h2>
-                <p className="text-sm text-stone-500 font-medium">
-                  {getHeaderSubtitle()}
-                </p>
-              </div>
-            </div>
-            <button 
-              onClick={onClose}
-              className="p-2 text-stone-400 hover:text-stone-600 hover:bg-stone-100 rounded-full transition-colors"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
-
-          {/* Form Content */}
-          <div className="flex-1 overflow-y-auto p-8 custom-scrollbar">
+    <SlideOverPanel
+      isOpen={isOpen}
+      onClose={onClose}
+      width="lg"
+      icon={editingUser ? <Edit3 className="w-5 h-5 text-emerald-600" /> : <UserPlus className="w-5 h-5 text-emerald-600" />}
+      title={getHeaderTitle()}
+      subtitle={getHeaderSubtitle()}
+      footer={
+        <>
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-6 py-2.5 text-sm font-bold text-stone-600 bg-white border border-stone-200 rounded-xl hover:bg-stone-50 hover:text-stone-900 transition-colors"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            form="user-form"
+            disabled={isPending || (!formData.firstName || !formData.lastName || !formData.email || !formData.phone || (!editingUser && !formData.password))}
+            className="px-8 py-2.5 text-sm font-bold text-white bg-emerald-600 rounded-xl hover:bg-emerald-700 focus:ring-4 focus:ring-emerald-600/20 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center gap-2 shadow-sm shadow-emerald-600/20"
+          >
+            {isPending && <Loader2 className="w-4 h-4 animate-spin" />}
+            {editingUser ? "Save Changes" : "Create User"}
+          </button>
+        </>
+      }
+    >
             <form id="user-form" onSubmit={onSubmit} className="space-y-8 max-w-xl mx-auto">
-              
+
               {/* Personal Information Section */}
               <div className="bg-white p-6 rounded-2xl border border-stone-200 shadow-sm space-y-5">
                 <h3 className="text-sm font-bold text-stone-400 uppercase tracking-widest flex items-center gap-2 mb-2">
@@ -565,29 +549,6 @@ export function UserModal({
               )}
 
             </form>
-          </div>
-          
-          {/* Footer Actions */}
-          <div className="flex-none px-8 py-5 bg-white border-t border-stone-200 flex justify-end gap-3 items-center">
-            <button 
-              type="button" 
-              onClick={onClose} 
-              className="px-6 py-2.5 text-sm font-bold text-stone-600 bg-white border border-stone-200 rounded-xl hover:bg-stone-50 hover:text-stone-900 transition-colors"
-            >
-              Cancel
-            </button>
-            <button 
-              type="submit" 
-              form="user-form"
-              disabled={isPending || (!formData.firstName || !formData.lastName || !formData.email || !formData.phone || (!editingUser && !formData.password))} 
-              className="px-8 py-2.5 text-sm font-bold text-white bg-emerald-600 rounded-xl hover:bg-emerald-700 focus:ring-4 focus:ring-emerald-600/20 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center gap-2 shadow-sm shadow-emerald-600/20"
-            >
-              {isPending && <Loader2 className="w-4 h-4 animate-spin" />}
-              {editingUser ? "Save Changes" : "Create User"}
-            </button>
-          </div>
-        </motion.div>
-      </div>
-    </AnimatePresence>
+    </SlideOverPanel>
   );
 }

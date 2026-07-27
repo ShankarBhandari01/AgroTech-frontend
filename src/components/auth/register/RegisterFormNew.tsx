@@ -1,10 +1,10 @@
 'use client';
 
 import React from 'react';
-import { Formik, Form, } from 'formik';
+import { Formik, Form } from 'formik';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Leaf, Loader2 } from 'lucide-react';
+import { Loader2, ArrowLeft, Activity, Zap, ShieldCheck, UserCheck, Sprout } from 'lucide-react';
 import { registrationSchema, RegistrationFormValues } from '@/validation/register.schema';
 import FormInput from './FormInput';
 import PasswordInput from './PasswordInput';
@@ -13,11 +13,12 @@ import PasswordStrength from './PasswordStrength';
 import FarmerPilotFields from './FarmerPilotFields';
 import { useRegisterMutation } from '@/lib/queries';
 import { useNotify } from '../../../lib/notifications/useNotify';
+
 const ROLE_OPTIONS = [
   {
     id: 'farmer',
     title: 'Farmer',
-    description: 'Grow and sell your agricultural products',
+    description: 'Grow and monitor your agricultural products',
   },
   {
     id: 'buyer',
@@ -58,16 +59,16 @@ const initialValues: RegistrationFormValues = {
 };
 
 const RegisterFormNew: React.FC = () => {
-  const registeMutation = useRegisterMutation()
+  const registeMutation = useRegisterMutation();
   const router = useRouter();
   const notify = useNotify();
 
-
   const handleSubmit = async (
-    values: RegistrationFormValues, { setSubmitting }: any
+    values: RegistrationFormValues,
+    { setSubmitting }: any
   ) => {
     try {
-      setSubmitting(true)
+      setSubmitting(true);
 
       await registeMutation.mutateAsync({
         firstName: values.firstName,
@@ -77,90 +78,169 @@ const RegisterFormNew: React.FC = () => {
         address: values.address,
         roleId: values.roleId,
         password: values.password,
-        userProfile: values.roleId === 'farmer' ? {
-          nin: values.nin,
-          gender: values.gender,
-          dateOfBirth: values.dateOfBirth,
-          householdSize: values.householdSize,
-          dependents: values.dependents,
-          educationLevel: values.educationLevel,
-          landTenure: values.landTenure,
-          farmSize: values.farmSize?.toString(),
-          incomeBand: values.incomeBand,
-          shocksExperienced: values.shocksExperienced,
-          supportReceived: values.supportReceived,
-          marketAccess: values.marketAccess,
-          distanceToMarket: values.distanceToMarket,
-        } : undefined
+        userProfile:
+          values.roleId === 'farmer'
+            ? {
+                nin: values.nin,
+                gender: values.gender,
+                dateOfBirth: values.dateOfBirth,
+                householdSize: values.householdSize,
+                dependents: values.dependents,
+                educationLevel: values.educationLevel,
+                landTenure: values.landTenure,
+                farmSize: values.farmSize?.toString(),
+                incomeBand: values.incomeBand,
+                shocksExperienced: values.shocksExperienced,
+                supportReceived: values.supportReceived,
+                marketAccess: values.marketAccess,
+                distanceToMarket: values.distanceToMarket,
+              }
+            : undefined,
       });
-      notify.success("Welcome!");
+      notify.success('Account created successfully!');
       router.push('/login');
     } catch (err: any) {
-      notify.error(err?.message || "Login failed. Please try again.");
+      notify.error(err?.message || 'Registration failed. Please try again.');
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50 via-stone-50 to-stone-100 py-12 px-4 sm:px-6 lg:px-8">
-      <div className="mx-auto w-full max-w-2xl">
-        {/* Header */}
-        <div className="text-center mb-8">
+    <div className="min-h-screen bg-[#F8FAFC] flex flex-col lg:flex-row antialiased font-sans">
+      {/* LEFT COLUMN: Stripe / Uber Style Brand Showcase (50% width) */}
+      <div className="lg:w-1/2 bg-[#0A2540] text-white p-8 lg:p-14 flex flex-col justify-between relative overflow-hidden">
+        {/* Background Accent Glows */}
+        <div className="absolute -top-24 -left-24 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-24 -right-24 w-96 h-96 bg-teal-500/10 rounded-full blur-3xl pointer-events-none" />
+
+        {/* Top Navigation */}
+        <div className="relative z-10 flex items-center justify-between">
           <Link
             href="/"
-            className="inline-flex items-center gap-2 text-stone-600 hover:text-stone-900 transition mb-6"
+            className="inline-flex items-center gap-2 text-xs font-semibold text-slate-300 hover:text-white transition bg-slate-800/60 px-3.5 py-2 rounded-xl border border-slate-700/60 backdrop-blur-md"
           >
-            <span className="text-sm font-medium">← Back to Home</span>
+            <ArrowLeft className="w-4 h-4" /> Back to Home
           </Link>
-
-          <div className="flex justify-center mb-4">
-            <div className="w-16 h-16 bg-gradient-to-br from-green-600 to-green-700 rounded-2xl flex items-center justify-center shadow-lg">
-              <Leaf className="w-8 h-8 text-white" />
-            </div>
-          </div>
-
-          <h1 className="text-4xl font-bold text-stone-900 mb-3">
-            Join FarmerXential
-          </h1>
-          <p className="text-lg text-stone-600">
-            Connect with buyers, farmers, and grow your business
-          </p>
+          <span className="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+            Account Registration
+          </span>
         </div>
 
-        {/* Form Card */}
-        <div className="bg-white rounded-2xl shadow-lg border border-stone-200 overflow-hidden">
-          <Formik
-            initialValues={initialValues}
-            validationSchema={registrationSchema}
-            onSubmit={handleSubmit}
-          >
-            {({
-              values,
-              errors,
-              touched,
-              handleChange,
-              handleBlur,
-              setFieldValue,
-            }) => (
-              <Form className="space-y-0">
-                {/* Error Alert */}
-                {(registeMutation.error) && (
-                  <div className="border-b border-red-200 bg-red-50 px-8 py-4">
-                    <p className="text-sm font-medium text-red-800">
-                      {registeMutation.error?.message}
-                    </p>
+        {/* Center Main Showcase: HUGE PROMINENT LOGO */}
+        <div className="relative z-10 my-10 lg:my-0 space-y-8 max-w-xl">
+          <div className="space-y-4">
+            {/* BRAND LOGO DISPLAY */}
+            <div className="inline-block">
+              <img
+                src="/logo-full.svg"
+                alt="FarmerXential Logo"
+                className="h-20 sm:h-24 lg:h-28 w-auto object-contain filter drop-shadow-xl brightness-125 contrast-105"
+              />
+            </div>
+
+            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-white leading-tight">
+              Join the FarmerXential Early Warning & Agricultural Network
+            </h1>
+            <p className="text-sm sm:text-base text-slate-300 font-normal leading-relaxed">
+              Connect directly with agricultural authorities, extension agents, and buyers while monitoring field microclimate telemetry in real time.
+            </p>
+          </div>
+
+          {/* Feature Badges */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 text-xs">
+            <div className="flex items-center gap-3 p-3.5 bg-slate-900/80 rounded-2xl border border-slate-800/80">
+              <div className="p-2 bg-emerald-500/20 text-emerald-400 rounded-xl">
+                <UserCheck className="w-4 h-4" />
+              </div>
+              <div>
+                <span className="font-bold block text-white">Role-Based Access</span>
+                <span className="text-slate-400 text-[11px]">Farmers, Buyers & Admins</span>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3 p-3.5 bg-slate-900/80 rounded-2xl border border-slate-800/80">
+              <div className="p-2 bg-sky-500/20 text-sky-400 rounded-xl">
+                <ShieldCheck className="w-4 h-4" />
+              </div>
+              <div>
+                <span className="font-bold block text-white">Encrypted & Secure</span>
+                <span className="text-slate-400 text-[11px]">Multi-tenant data isolation</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Bottom Ticker Footer */}
+        <div className="relative z-10 pt-6 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
+          <div className="flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+            <span>Join 48,000+ monitored agricultural users</span>
+          </div>
+          <span className="font-mono text-[11px]">v2.4.0 PRO</span>
+        </div>
+      </div>
+
+      {/* RIGHT COLUMN: Form Canvas (50% width) */}
+      <div className="lg:w-1/2 flex items-center justify-center p-6 sm:p-10 lg:p-14 bg-[#F8FAFC]">
+        <div className="w-full max-w-xl space-y-6">
+          {/* Header for Form View */}
+          <div className="text-left space-y-2">
+            {/* Mobile View Logo */}
+            <div className="lg:hidden mb-4">
+              <img
+                src="/logo-full.svg"
+                alt="FarmerXential Logo"
+                className="h-16 w-auto object-contain filter drop-shadow-md"
+              />
+            </div>
+
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+              Create your account
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-500 font-medium">
+              Select your role and fill in your details to get started
+            </p>
+          </div>
+
+          {/* Form Card Container */}
+          <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-xl border border-slate-200/80 space-y-6">
+            <Formik
+              initialValues={initialValues}
+              validationSchema={registrationSchema}
+              onSubmit={handleSubmit}
+            >
+              {({ values, errors, touched, handleChange, handleBlur, setFieldValue }) => (
+                <Form className="space-y-6">
+                  {/* Select Role */}
+                  <div className="space-y-2">
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
+                      Select Account Type <span className="text-rose-500">*</span>
+                    </label>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      {ROLE_OPTIONS.map((role) => (
+                        <RoleCard
+                          key={role.id}
+                          id={role.id}
+                          title={role.title}
+                          description={role.description}
+                          selected={values.roleId === role.id}
+                          onChange={(rId) => setFieldValue('roleId', rId)}
+                        />
+                      ))}
+                    </div>
+                    {errors.roleId && touched.roleId && (
+                      <p className="text-xs text-rose-600 font-semibold">{errors.roleId}</p>
+                    )}
                   </div>
-                )}
 
-                <div className="p-8 space-y-8">
-                  {/* Personal Information Section */}
-                  <div>
-                    <h2 className="text-sm font-bold text-stone-700 uppercase tracking-wider mb-4">
-                      Personal Information
-                    </h2>
+                  {/* Personal Information */}
+                  <div className="space-y-4">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 border-b border-slate-100 pb-2">
+                      Personal Details
+                    </h3>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <FormInput
                         label="First Name"
                         name="firstName"
@@ -172,7 +252,6 @@ const RegisterFormNew: React.FC = () => {
                         error={errors.firstName}
                         touched={touched.firstName}
                         required
-                        autoComplete="given-name"
                       />
 
                       <FormInput
@@ -186,173 +265,115 @@ const RegisterFormNew: React.FC = () => {
                         error={errors.lastName}
                         touched={touched.lastName}
                         required
-                        autoComplete="family-name"
                       />
+                    </div>
 
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <FormInput
                         label="Email Address"
                         name="email"
                         type="email"
-                        placeholder="you@example.com"
+                        placeholder="john@example.com"
                         value={values.email}
                         onChange={handleChange}
                         onBlur={handleBlur}
                         error={errors.email}
                         touched={touched.email}
                         required
-                        autoComplete="email"
                       />
 
                       <FormInput
                         label="Phone Number"
                         name="phone"
                         type="tel"
-                        placeholder="+44 7123 456789"
+                        placeholder="+234 800 000 0000"
                         value={values.phone}
                         onChange={handleChange}
                         onBlur={handleBlur}
                         error={errors.phone}
                         touched={touched.phone}
                         required
-                        autoComplete="tel"
                       />
                     </div>
 
-                    <div className="mt-5">
-                      <FormInput
-                        label="Address"
-                        name="address"
-                        type="text"
-                        placeholder="123 Farm Road, County Cork"
-                        value={values.address}
-                        onChange={handleChange}
-                        onBlur={handleBlur}
-                        error={errors.address}
-                        touched={touched.address}
-                        required
-                        autoComplete="street-address"
-                      />
-                    </div>
+                    <FormInput
+                      label="Physical Address / Location"
+                      name="address"
+                      type="text"
+                      placeholder="Street, LGA, State"
+                      value={values.address}
+                      onChange={handleChange}
+                      onBlur={handleBlur}
+                      error={errors.address}
+                      touched={touched.address}
+                      required
+                    />
                   </div>
 
-                  {/* Role Selection Section */}
-                  <div>
-                    <h2 className="text-sm font-bold text-stone-700 uppercase tracking-wider mb-4">
-                      Select Your Role
-                    </h2>
+                  {/* Security Fields */}
+                  <div className="space-y-4 pt-2">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 border-b border-slate-100 pb-2">
+                      Security & Password
+                    </h3>
 
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                      {ROLE_OPTIONS.map((role) => (
-                        <RoleCard
-                          key={role.id}
-                          id={role.id}
-                          title={role.title}
-                          description={role.description}
-                          selected={values.roleId === role.id}
-                          onChange={(roleId) => setFieldValue('roleId', roleId)}
-                        />
-                      ))}
-                    </div>
-
-                    {touched.roleId && errors.roleId && (
-                      <p className="mt-2 text-sm text-red-600 flex items-center gap-2">
-                        <span>⚠</span>
-                        {errors.roleId}
-                      </p>
-                    )}
-                  </div>
-
-                  {/* Pilot Farmer Fields (Renders if roleId === 'farmer') */}
-                  <FarmerPilotFields 
-                    values={values} 
-                    errors={errors} 
-                    touched={touched} 
-                    handleChange={handleChange} 
-                    handleBlur={handleBlur} 
-                    setFieldValue={setFieldValue} 
-                  />
-
-                  {/* Security Section */}
-                  <div>
-                    <h2 className="text-sm font-bold text-stone-700 uppercase tracking-wider mb-4">
-                      Security
-                    </h2>
-
-                    <div className="space-y-5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
                         <PasswordInput
                           label="Password"
                           name="password"
-                          placeholder="Create a strong password"
+                          placeholder="At least 8 characters"
                           value={values.password}
                           onChange={handleChange}
                           onBlur={handleBlur}
                           error={errors.password}
                           touched={touched.password}
                           required
-                          autoComplete="new-password"
                         />
-
-                        {values.password && (
-                          <div className="mt-4">
-                            <PasswordStrength
-                              password={values.password}
-                              showRequirements={true}
-                            />
-                          </div>
-                        )}
+                        <PasswordStrength password={values.password} />
                       </div>
 
                       <PasswordInput
                         label="Confirm Password"
                         name="confirmPassword"
-                        placeholder="Re-enter your password"
+                        placeholder="Re-enter password"
                         value={values.confirmPassword}
                         onChange={handleChange}
                         onBlur={handleBlur}
                         error={errors.confirmPassword}
                         touched={touched.confirmPassword}
                         required
-                        autoComplete="new-password"
                       />
                     </div>
                   </div>
 
-                  {/* Terms Agreement */}
-                  <div>
-                    <label className="flex items-start gap-3 cursor-pointer group">
+                  {/* Farmer Pilot Fields */}
+                  {values.roleId === 'farmer' && (
+                    <FarmerPilotFields
+                      values={values}
+                      errors={errors}
+                      touched={touched}
+                      handleChange={handleChange}
+                      handleBlur={handleBlur}
+                      setFieldValue={setFieldValue}
+                    />
+                  )}
+
+                  {/* Terms & Conditions */}
+                  <div className="pt-2">
+                    <label className="flex items-start gap-2.5 cursor-pointer group">
                       <input
                         type="checkbox"
                         name="agreeToTerms"
                         checked={values.agreeToTerms}
                         onChange={handleChange}
-                        onBlur={handleBlur}
-                        className="w-5 h-5 rounded border-2 border-stone-300 text-green-600 focus:ring-2 focus:ring-green-200 focus:border-green-500 transition mt-0.5 cursor-pointer"
-                        aria-label="Agree to terms and conditions"
+                        className="mt-0.5 w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
                       />
-                      <span className="text-sm text-stone-600 group-hover:text-stone-900 transition">
-                        I agree to the{' '}
-                        <a
-                          href="#"
-                          className="text-green-600 font-semibold hover:text-green-700 transition"
-                        >
-                          Terms of Service
-                        </a>
-                        {' '}and{' '}
-                        <a
-                          href="#"
-                          className="text-green-600 font-semibold hover:text-green-700 transition"
-                        >
-                          Privacy Policy
-                        </a>
+                      <span className="text-xs text-slate-600 group-hover:text-slate-900 leading-relaxed font-medium">
+                        I agree to the <Link href="/terms" className="text-emerald-600 hover:underline font-bold">Terms of Service</Link> and <Link href="/privacy" className="text-emerald-600 hover:underline font-bold">Privacy Policy</Link>
                       </span>
                     </label>
-
-                    {touched.agreeToTerms && errors.agreeToTerms && (
-                      <p className="mt-2 text-sm text-red-600 flex items-center gap-2">
-                        <span>⚠</span>
-                        {errors.agreeToTerms}
-                      </p>
+                    {errors.agreeToTerms && touched.agreeToTerms && (
+                      <p className="text-xs text-rose-600 font-semibold mt-1">{errors.agreeToTerms}</p>
                     )}
                   </div>
 
@@ -360,46 +381,30 @@ const RegisterFormNew: React.FC = () => {
                   <button
                     type="submit"
                     disabled={registeMutation.isPending}
-                    className={`w-full py-3 px-4 rounded-lg font-semibold text-white transition-all duration-200 flex items-center justify-center gap-2
-                      ${registeMutation.isPending
-                        ? 'bg-green-600 opacity-75 cursor-not-allowed'
-                        : 'bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 active:scale-95'
-                      }
-                    `}
+                    className="w-full py-3.5 px-4 rounded-xl font-bold text-xs text-white bg-slate-900 hover:bg-slate-800 transition active:scale-[0.98] shadow-lg flex items-center justify-center gap-2 disabled:opacity-50"
                   >
                     {registeMutation.isPending ? (
                       <>
-                        <Loader2 className="w-5 h-5 animate-spin" />
-                        <span>Creating your account...</span>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <span>Creating Your Account...</span>
                       </>
                     ) : (
-                      <span>Create Account</span>
+                      <span>Complete Account Registration</span>
                     )}
                   </button>
-                </div>
 
-                {/* Footer */}
-                <div className="border-t border-stone-200 bg-stone-50 px-8 py-4 text-center">
-                  <p className="text-sm text-stone-600">
-                    Already have an account?{' '}
-                    <Link
-                      href="/login"
-                      className="font-semibold text-green-600 hover:text-green-700 transition"
-                    >
-                      Sign in here
-                    </Link>
-                  </p>
-                </div>
-              </Form>
-            )}
-          </Formik>
-        </div>
-
-        {/* Security Note */}
-        <div className="mt-8 text-center">
-          <p className="text-sm text-stone-600">
-            🔒 Your data is encrypted and secure
-          </p>
+                  <div className="text-center pt-2">
+                    <p className="text-xs text-slate-500 font-medium">
+                      Already have an account?{' '}
+                      <Link href="/login" className="text-emerald-600 hover:text-emerald-700 font-bold transition">
+                        Sign in here
+                      </Link>
+                    </p>
+                  </div>
+                </Form>
+              )}
+            </Formik>
+          </div>
         </div>
       </div>
     </div>

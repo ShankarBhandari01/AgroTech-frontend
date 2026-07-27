@@ -15,6 +15,16 @@ export interface RetryConfig {
   httpClient?: HttpClient;
 }
 
+// Module-level (not per-instance) — a 502 means the proxy couldn't reach the backend AT ALL, not
+// that this one request was unlucky. Every component/hook calling the API around the same time
+// used to independently run its own full 4-attempt exponential-backoff cascade against a target
+// known to be completely down, which is what produced "loads of retry requests" in practice even
+// though each individual cascade was internally well-behaved. Once ANY request confirms the
+// backend is down, every OTHER request fails fast (no retry) until the cooldown expires, instead
+// of everyone hammering it in parallel.
+let backendDownUntil = 0;
+const BACKEND_DOWN_COOLDOWN_MS = 15000;
+
 export class RetryInterceptor implements Interceptor {
   private maxRetries: number;
   private initialDelayMs: number;
@@ -29,7 +39,7 @@ export class RetryInterceptor implements Interceptor {
     this.maxDelayMs = config.maxDelayMs ?? 30000; // max 30s
     this.backoffMultiplier = config.backoffMultiplier ?? 2;
     this.httpClient = config.httpClient;
-    
+
     this.shouldRetry = config.shouldRetry ?? ((error: HttpError) => {
       // Don't retry on unauthorized, not found, bad request, or rate limits
       if ([400, 401, 403, 404, 429].includes(error?.status)) {
@@ -41,6 +51,17 @@ export class RetryInterceptor implements Interceptor {
 
   error = async (error: HttpError): Promise<any> => {
     if (!this.httpClient || !error.config) {
+      throw error;
+    }
+
+    // A 502 is the proxy itself reporting "couldn't reach the backend" — not the backend's own
+    // error response. Trip the shared cooldown so every other in-flight/upcoming call fails fast
+    // instead of also retrying against a target already known to be down.
+    if (error.status === 502) {
+      backendDownUntil = Date.now() + BACKEND_DOWN_COOLDOWN_MS;
+    }
+
+    if (Date.now() < backendDownUntil) {
       throw error;
     }
 

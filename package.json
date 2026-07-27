@@ -6,12 +6,14 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "postinstall": "node scripts/copy-cesium.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.101.0",
     "axios": "^1.16.1",
     "bcryptjs": "^3.0.3",
+    "cesium": "^1.143.0",
     "clsx": "^2.1.1",
     "date-fns": "^3.6.0",
     "formik": "^2.4.9",
@@ -26,6 +28,7 @@
     "react-leaflet": "^5.0.0",
     "react-simple-maps": "^3.0.0",
     "recharts": "^2.12.7",
+    "resium": "^1.24.0",
     "socket.io-client": "^4.8.3",
     "yup": "^1.7.1",
     "zod": "^4.4.3",

@@ -33,7 +33,7 @@ export function FarmerProfile({ farmer, onEditingChange }: { farmer: Farmer; onE
     (r: any) => r.role?.name?.toUpperCase() === RoleEnum.ADMIN || r.role?.name?.toUpperCase() === RoleEnum.SUPER_ADMIN
   );
 
-  const profile = (farmer as any).profile || {};
+  const profile = (farmer as any).profile || (farmer as any).farmer || {};
   const [isEditing, setIsEditingState] = useState(false);
 
   const setIsEditing = (editing: boolean) => {
@@ -49,6 +49,35 @@ export function FarmerProfile({ farmer, onEditingChange }: { farmer: Farmer; onE
   const [rejectReason, setRejectReason] = useState("");
   const isPending = profile.verificationStatus === 'PENDING';
   const isRejected = profile.verificationStatus === 'REJECTED';
+
+  const resetFormFromFarmer = () => {
+    const p = (farmer as any).profile || (farmer as any).farmer || {};
+    setEditForm({
+      firstName: farmer.firstName || '',
+      lastName: farmer.lastName || '',
+      email: farmer.email || '',
+      phone: farmer.phone || '',
+      state: p.state || '',
+      lga: p.lga || '',
+      location: p.location || farmer.address || '',
+      farmSize: p.farmSize || '',
+      nin: p.nin || '',
+      gender: p.gender || '',
+      educationLevel: p.educationLevel || '',
+      landTenure: p.landTenure || '',
+      incomeBand: p.incomeBand || '',
+      dateOfBirth: p.dateOfBirth ? new Date(p.dateOfBirth).toISOString().split('T')[0] : '',
+      householdSize: p.householdSize?.toString() || '',
+      dependents: p.dependents?.toString() || '',
+      crops: p.crops ? (Array.isArray(p.crops) ? p.crops.join(', ') : p.crops) : '',
+      latitude: p.latitude?.toString() || '',
+      longitude: p.longitude?.toString() || '',
+      profilePicture: p.profilePicture || '',
+      farmPhoto: p.farmPhoto || '',
+      supportReceived: p.supportReceived || '',
+      marketAccess: p.marketAccess || '',
+    });
+  };
 
   const [editForm, setEditForm] = useState({
     firstName: farmer.firstName || '',
@@ -75,6 +104,15 @@ export function FarmerProfile({ farmer, onEditingChange }: { farmer: Farmer; onE
     supportReceived: profile.supportReceived || '',
     marketAccess: profile.marketAccess || '',
   });
+
+  useEffect(() => {
+    resetFormFromFarmer();
+  }, [farmer]);
+
+  const handleCancelEdit = () => {
+    resetFormFromFarmer();
+    setIsEditing(false);
+  };
 
   const handleSaveProfile = async () => {
     try {
@@ -467,14 +505,18 @@ export function FarmerProfile({ farmer, onEditingChange }: { farmer: Farmer; onE
                     <div className="flex items-center justify-between">
                       <div>
                         <span className="text-stone-500 text-xs block uppercase tracking-wider">Assessment Status</span>
-                        <span className={`inline-block px-3 py-1 mt-1 rounded-full text-xs font-bold ${predictionResult.priority_label?.includes("High")
+                        <span className={`inline-block px-3 py-1 mt-1 rounded-full text-xs font-bold ${
+                          (predictionResult.inference?.risk_level === 'CRITICAL' || predictionResult.priority_label?.includes("High"))
                             ? "bg-red-50 text-red-600 border border-red-200"
-                            : predictionResult.priority_label?.includes("Medium")
+                            : (predictionResult.inference?.risk_level === 'ELEVATED' || predictionResult.priority_label?.includes("Medium"))
                               ? "bg-amber-50 text-amber-600 border border-amber-200"
                               : "bg-emerald-50 text-emerald-600 border border-emerald-200"
                           }`}>
-                          {predictionResult.priority_label || 'Unknown'}
+                          {predictionResult.inference?.risk_level || predictionResult.priority_label || 'NORMAL'}
                         </span>
+                        {predictionResult.inference?.disease_type && (
+                          <h4 className="text-xs font-bold text-stone-800 mt-1.5">{predictionResult.inference.disease_type}</h4>
+                        )}
                       </div>
 
                       {/* Circular Progress Gauge */}
@@ -494,7 +536,7 @@ export function FarmerProfile({ farmer, onEditingChange }: { farmer: Farmer; onE
                               cx="32"
                               cy="32"
                               r="26"
-                              stroke={predictionResult.priority_label?.includes("High") ? "#ef4444" : "#10b981"}
+                              stroke={predictionResult.priority_label?.includes("High") || predictionResult.inference?.risk_level === 'CRITICAL' ? "#ef4444" : "#10b981"}
                               strokeWidth="4"
                               fill="transparent"
                               strokeDasharray={2 * Math.PI * 26}
@@ -507,6 +549,40 @@ export function FarmerProfile({ farmer, onEditingChange }: { farmer: Farmer; onE
                         </div>
                       </div>
                     </div>
+
+                    {/* Sentinel-2 & Microclimate Breakdown */}
+                    {predictionResult.spatiotemporal_indices && (
+                      <div className="grid grid-cols-2 gap-2 text-xs bg-stone-50 p-3 rounded-xl border border-stone-200">
+                        <div>
+                          <span className="text-stone-500 block">NDVI (Greenness):</span>
+                          <span className="font-mono font-bold text-stone-800">{predictionResult.spatiotemporal_indices.ndvi}</span>
+                        </div>
+                        <div>
+                          <span className="text-stone-500 block">NDWI (Water Stress):</span>
+                          <span className="font-mono font-bold text-stone-800">{predictionResult.spatiotemporal_indices.ndwi}</span>
+                        </div>
+                        {predictionResult.microclimate_metrics && (
+                          <>
+                            <div>
+                              <span className="text-stone-500 block">RH &ge; 85% Hours:</span>
+                              <span className="font-mono font-bold text-stone-800">{predictionResult.microclimate_metrics.rh_85_consecutive_hrs} hrs</span>
+                            </div>
+                            <div>
+                              <span className="text-stone-500 block">Incubation Window:</span>
+                              <span className="font-mono font-bold text-stone-800">{predictionResult.microclimate_metrics.incubation_hours} hrs</span>
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Recommended Action */}
+                    {predictionResult.recommended_action && (
+                      <div className="p-3 bg-emerald-50 border border-emerald-100 rounded-xl">
+                        <span className="text-[10px] font-bold text-emerald-800 uppercase tracking-wider block mb-0.5">Prescribed Action</span>
+                        <p className="text-xs text-emerald-900 leading-relaxed font-medium">{predictionResult.recommended_action}</p>
+                      </div>
+                    )}
 
                     {/* Top Risk Factors list */}
                     <div>
@@ -577,10 +653,22 @@ export function FarmerProfile({ farmer, onEditingChange }: { farmer: Farmer; onE
             </div>
 
             <div className="flex items-center gap-2">
+              {isEditing && (
+                <button
+                  type="button"
+                  onClick={handleCancelEdit}
+                  className="px-3 py-1.5 text-xs font-semibold text-stone-600 bg-white border border-stone-200 rounded-xl hover:bg-stone-100 shadow-sm transition-all"
+                >
+                  Cancel
+                </button>
+              )}
               <button
                 onClick={() => {
                   if (isEditing) handleSaveProfile();
-                  else setIsEditing(true);
+                  else {
+                    resetFormFromFarmer();
+                    setIsEditing(true);
+                  }
                 }}
                 disabled={updateUserMutation.isPending}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold shadow-sm transition-all ${isEditing
@@ -603,21 +691,12 @@ export function FarmerProfile({ farmer, onEditingChange }: { farmer: Farmer; onE
           {/* EDITING FORM OVERLAY - Premium Sectioned UX/UI */}
           {isEditing && (
             <div className="mt-6 p-6 bg-gradient-to-br from-stone-50 to-emerald-50/20 rounded-3xl border border-stone-200 shadow-lg space-y-6 animate-in fade-in slide-in-from-top-4 duration-300">
-              <div className="flex items-center justify-between border-b border-stone-200/80 pb-4">
-                <div>
-                  <h4 className="text-base font-bold text-stone-900 flex items-center gap-2">
-                    <Edit3 className="w-4 h-4 text-emerald-600" />
-                    Edit Farmer Profile
-                  </h4>
-                  <p className="text-xs text-stone-500 mt-0.5">Update personal details, farm location, crop production, and media URLs.</p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button type="button" onClick={() => setIsEditing(false)} className="px-3 py-1.5 text-xs font-semibold text-stone-600 bg-white border border-stone-200 rounded-xl hover:bg-stone-100 shadow-sm transition-all">Cancel</button>
-                  <button type="button" onClick={handleSaveProfile} disabled={updateUserMutation.isPending} className="px-4 py-1.5 text-xs font-bold text-white bg-emerald-600 rounded-xl hover:bg-emerald-700 shadow-sm flex items-center gap-1.5 transition-all active:scale-95">
-                    {updateUserMutation.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
-                    Save Changes
-                  </button>
-                </div>
+              <div className="border-b border-stone-200/80 pb-4">
+                <h4 className="text-base font-bold text-stone-900 flex items-center gap-2">
+                  <Edit3 className="w-4 h-4 text-emerald-600" />
+                  Edit Farmer Profile
+                </h4>
+                <p className="text-xs text-stone-500 mt-0.5">Update personal details, farm location, crop production, and media URLs.</p>
               </div>
 
               <div className="space-y-6">
@@ -757,15 +836,6 @@ export function FarmerProfile({ farmer, onEditingChange }: { farmer: Farmer; onE
                     </div>
                   </div>
                 </div>
-              </div>
-
-              {/* Bottom Action Footer */}
-              <div className="flex items-center justify-end gap-3 pt-2">
-                <button type="button" onClick={() => setIsEditing(false)} className="px-4 py-2 text-xs font-semibold text-stone-600 bg-white border border-stone-200 rounded-xl hover:bg-stone-100 shadow-sm transition-all">Cancel</button>
-                <button type="button" onClick={handleSaveProfile} disabled={updateUserMutation.isPending} className="px-5 py-2 text-xs font-bold text-white bg-emerald-600 rounded-xl hover:bg-emerald-700 shadow-md shadow-emerald-600/20 flex items-center gap-1.5 transition-all active:scale-95">
-                  {updateUserMutation.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
-                  Save Changes
-                </button>
               </div>
             </div>
           )}

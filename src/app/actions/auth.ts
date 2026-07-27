@@ -24,7 +24,6 @@ export async function loginUser(credentials: LoginType) {
     )) as HttpResponse<any>;
 
     const data = response.data;
-
     // Extract refreshToken from Set-Cookie header safely
     let refreshToken = "";
     const setCookieHeader =
@@ -47,11 +46,14 @@ export async function loginUser(credentials: LoginType) {
       }
     }
 
-    if (data.tokens?.accessToken) {
+    // response.data is the raw backend envelope ({success, message, data: {token, refreshToken}})
+    // — the backend's login response has no `tokens`/`user` wrapper (see the real /api/auth/login
+    // route handler, which already reads this correctly via response.data.data?.token).
+    if (data.data?.token) {
       // Store in Next.js encrypted cookies (now split to avoid 4KB limit)
-      await createSession(data.tokens.accessToken, refreshToken);
+      await createSession(data.data.token, refreshToken);
       revalidatePath("/", "layout");
-      return { success: true, accessToken: data.tokens.accessToken };
+      return { success: true, accessToken: data.data.token };
     }
 
     return { success: false, error: "Invalid response from server" };

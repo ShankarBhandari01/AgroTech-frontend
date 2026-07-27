@@ -32,8 +32,6 @@ export function useActiveSessions(config?: QueryConfig<any[]>) {
 
 // ============= MUTATIONS =============
 
-import { logoutUser } from "@/app/actions/auth";
-
 export function useLoginMutation(
   config?: MutationConfig<any, Error, LoginType>,
 ) {
@@ -57,7 +55,9 @@ export function useLoginMutation(
       return data;
     },
     onSuccess: async (data) => {
-      getAuthRepository().setTokens(data.accessToken);
+      // Both tokens matter — the refresh token is what lets THIS tab silently refresh its own
+      // access token later without ever touching another tab's session.
+      getAuthRepository().setTokens(data.accessToken, data.refreshToken);
       await queryClient.fetchQuery({
         queryKey: queryKeys.auth.me(),
         queryFn: () => getAuthApiService().me(),
@@ -81,6 +81,7 @@ export function useRegisterMutation(
       roleId,
       email,
       password,
+      userProfile,
     }: RegisterUserType) => {
       const authApi = getAuthApiService();
       return authApi.register({
@@ -91,6 +92,7 @@ export function useRegisterMutation(
         roleId,
         email,
         password,
+        userProfile,
       });
     },
     onSuccess:  (data) => {
@@ -106,14 +108,26 @@ export function useLogoutMutation(config?: MutationConfig<void, Error, void>) {
 
   return useMutation({
     mutationFn: async () => {
-      const response = await logoutUser();
-      if (!response.success) {
+      // Was calling the logoutUser() Server Action, which uses the stateless server-side auth
+      // client (no Authorization header, no cookie) — the backend's /auth/logout couldn't
+      // identify whose session to revoke and silently no-op'd. This tab's own refresh token
+      // (sessionStorage) is what the backend actually needs to revoke the right session.
+      const response = await fetch("/api/auth/logout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ refreshToken: getAuthRepository().getRefreshToken() }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.success) {
         throw new Error("Logout failed");
       }
     },
 
     onSuccess: () => {
       getAuthRepository().clearTokens();
+      // Session-global realtime socket is now torn down here (on real logout) instead of on every
+      // AuthGuard re-render — see AuthGuard's presence effect for why.
+      import("@/lib/services").then(({ socketService }) => socketService.disconnect());
       queryClient.removeQueries({ queryKey: queryKeys.auth.all });
       queryClient.removeQueries({ queryKey: queryKeys.auth.me() });
       queryClient.clear();

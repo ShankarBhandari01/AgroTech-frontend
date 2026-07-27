@@ -62,54 +62,48 @@ const NIGERIA_STATE_COORDS: Record<string, { lat: number; lng: number }> = {
   'Jigawa': { lat: 12.228, lng: 9.5616 },
 };
 
-interface Region {
-  id: string;
-  name: string;
-  district: string;
-  coordinates?: {
-    lat: number;
-    lng: number;
-  };
-  area_hectares?: number;
-  farmers_count?: number;
-  ndvi_score?: number;
-}
-
 interface MapWidgetProps {
-  regions: Region[];
+  regions: Array<{
+    id: string;
+    name: string;
+    coordinates?: { lat: number; lng: number };
+    ndvi_score?: number;
+    pest_pressure?: number;
+    disease_incidence?: number;
+    farmers_count?: number;
+  }>;
+  onSelectRegion?: (regionId: string) => void;
 }
 
-export default function MapWidget({ regions }: MapWidgetProps) {
+export default function MapWidget({ regions, onSelectRegion }: MapWidgetProps) {
   const [activeLayer, setActiveLayer] = useState<keyof typeof MAP_LAYERS>('voyager');
+  const [isMounted, setIsMounted] = useState(false);
   const defaultCenter: [number, number] = [9.082, 8.6753];
 
   useEffect(() => {
-    // Dispatch resize event so Leaflet updates container bounds correctly
-    const timer = setTimeout(() => {
-      window.dispatchEvent(new Event('resize'));
-    }, 400);
-    return () => clearTimeout(timer);
+    setIsMounted(true);
   }, []);
 
-  // Helper to create custom HTML Leaflet divIcon
-  const createCropHealthIcon = (name: string, ndviScore?: number) => {
-    const score = ndviScore ?? 0.72;
+  if (!isMounted) {
+    return (
+      <div className="w-full h-full flex flex-col items-center justify-center bg-stone-100 text-stone-500 rounded-xl">
+        <span className="text-xs font-semibold">Loading Map...</span>
+      </div>
+    );
+  }
+
+  const createCropHealthIcon = (name: string, ndvi?: number) => {
+    const score = ndvi ?? 0.72;
     const color = score >= 0.7 ? '#10b981' : score >= 0.5 ? '#f59e0b' : '#ef4444';
-    const isWarning = score < 0.5;
 
     const html = `
       <div style="position: relative; display: flex; align-items: center; justify-content: center; cursor: pointer;">
-        ${
-          isWarning
-            ? `<div style="position: absolute; width: 34px; height: 34px; border-radius: 50%; background-color: ${color}; opacity: 0.35; animation: ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;"></div>`
-            : ''
-        }
         <div style="
           width: 24px;
           height: 24px;
           border-radius: 50%;
           background-color: ${color};
-          border: 2.5px solid #ffffff;
+          border: 2px solid #ffffff;
           box-shadow: 0 4px 10px rgba(0,0,0,0.25);
           display: flex;
           align-items: center;
@@ -117,7 +111,6 @@ export default function MapWidget({ regions }: MapWidgetProps) {
           color: white;
           font-weight: 800;
           font-size: 10px;
-          font-family: sans-serif;
         ">
           🌾
         </div>
@@ -135,7 +128,7 @@ export default function MapWidget({ regions }: MapWidgetProps) {
           color: #1c1917;
           box-shadow: 0 2px 5px rgba(0,0,0,0.15);
         ">
-          ${name.split(' ')[0]}
+          ${name.split(' ')[0]} · ${(score).toFixed(2)}
         </div>
       </div>
     `;
@@ -180,6 +173,7 @@ export default function MapWidget({ regions }: MapWidgetProps) {
 
       {/* Map Container */}
       <MapContainer
+        key={`map-widget-container-${activeLayer}-${regions.length}`}
         center={defaultCenter}
         zoom={6}
         scrollWheelZoom={true}
@@ -218,39 +212,42 @@ export default function MapWidget({ regions }: MapWidgetProps) {
                   color: (region.ndvi_score ?? 0.72) >= 0.7 ? '#10b981' : '#f59e0b',
                   fillColor: (region.ndvi_score ?? 0.72) >= 0.7 ? '#10b981' : '#f59e0b',
                   fillOpacity: 0.18,
-                  weight: 1,
+                  weight: 1.5,
                 }}
               />
 
-              <Marker position={[lat, lng]} icon={icon}>
-                <Popup>
-                  <div className="p-2 space-y-2 min-w-[200px]">
-                    <div className="flex items-center justify-between border-b pb-1.5">
-                      <span className="font-bold text-stone-900 text-sm">{region.name}</span>
-                      <span className="text-xs text-stone-500 font-mono">{region.district}</span>
+              <Marker
+                position={[lat, lng]}
+                icon={icon}
+                eventHandlers={{
+                  click: () => onSelectRegion?.(region.id),
+                }}
+              >
+                <Popup className="custom-leaflet-popup">
+                  <div className="p-2 space-y-2 min-w-[190px]">
+                    <div className="font-bold text-stone-900 text-sm border-b pb-1">
+                      {region.name}
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2 text-xs">
-                      <div className="bg-stone-50 p-2 rounded border border-stone-100">
-                        <span className="text-stone-400 block text-[10px] uppercase font-semibold">NDVI Index</span>
-                        <span className="font-bold text-emerald-600 text-sm">
-                          {(region.ndvi_score ?? 0.72).toFixed(2)}
-                        </span>
+                    <div className="space-y-1 text-xs text-stone-600 font-medium">
+                      <div className="flex justify-between">
+                        <span>NDVI Vigor:</span>
+                        <span className="font-mono font-bold text-emerald-600">{(region.ndvi_score ?? 0.72).toFixed(2)}</span>
                       </div>
-                      <div className="bg-stone-50 p-2 rounded border border-stone-100">
-                        <span className="text-stone-400 block text-[10px] uppercase font-semibold">Farmers</span>
-                        <span className="font-bold text-stone-800 text-sm">
-                          {(region.farmers_count || 0).toLocaleString()}
-                        </span>
+                      <div className="flex justify-between">
+                        <span>Pest Risk:</span>
+                        <span className="font-mono font-bold text-amber-600">{region.pest_pressure ?? 14}%</span>
                       </div>
                     </div>
 
-                    <div className="text-[11px] text-stone-500 flex justify-between items-center pt-1 border-t border-stone-100">
-                      <span>Monitored Area:</span>
-                      <span className="font-semibold text-stone-800">
-                        {((region.area_hectares || 0) / 1000).toFixed(0)}k ha
-                      </span>
-                    </div>
+                    {onSelectRegion && (
+                      <button
+                        onClick={() => onSelectRegion(region.id)}
+                        className="w-full mt-2 py-1 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs rounded transition-colors text-center"
+                      >
+                        Inspect Vigor
+                      </button>
+                    )}
                   </div>
                 </Popup>
               </Marker>
@@ -258,15 +255,6 @@ export default function MapWidget({ regions }: MapWidgetProps) {
           );
         })}
       </MapContainer>
-
-      <style jsx global>{`
-        @keyframes ping {
-          75%, 100% {
-            transform: scale(2);
-            opacity: 0;
-          }
-        }
-      `}</style>
     </div>
   );
 }
