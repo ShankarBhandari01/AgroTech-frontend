@@ -1,5 +1,5 @@
 import React from 'react';
-import { Users, UserCheck, UserX, Activity, Search, Plus, Edit2, Trash2, ShieldOff, PowerOff, CheckCircle2, XCircle, Loader2, AlertTriangle, ArrowDownWideNarrow } from 'lucide-react';
+import { Users, UserCheck, UserX, Activity, Search, Plus, Edit2, Trash2, ShieldOff, PowerOff, CheckCircle2, XCircle, Loader2, AlertTriangle, ArrowDownWideNarrow, Sprout } from 'lucide-react';
 import { PermissionGuard } from '@/components/auth/PermissionGuard';
 
 // Dark-safe icon tints for the stat cards. The card shell itself is fully tokenized.
@@ -138,7 +138,7 @@ export function UserDirectoryTab({
   searchTerm, setSearchTerm, statusFilter, setStatusFilter, roleFilter, setRoleFilter,
   sortByRisk, setSortByRisk, highRiskOnly, setHighRiskOnly, page, setPage, limit,
   handleOpenUserModal, handleOpenProfile, handleToggleStatus, handleRevokeSession, handleDeleteUser,
-  hasActiveSession, isOnline, prefetchUserDetail
+  hasActiveSession, isOnline, prefetchUserDetail, directoryPrivileged = true
 }: any) {
   // Filtering to a single people-type turns on that type's inline column (farmer risk/plots or
   // worker region/caseload). Any other filter keeps the plain identity columns.
@@ -185,21 +185,27 @@ export function UserDirectoryTab({
             />
           </div>
           <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
-            {/* User type (role) filter */}
-            <select
-              value={roleFilter ?? 'all'}
-              onChange={(e) => setRoleFilter?.(e.target.value)}
-              className="block w-full sm:w-auto rounded-lg border border-line bg-surface py-2 pl-3 pr-10 text-content focus:ring-2 focus:ring-primary focus:border-primary focus:outline-none sm:text-sm"
-            >
-              <option value="all">All Types</option>
-              <option value="FARMER">Farmer</option>
-              <option value="EXTENSION_WORKER">Extension Worker</option>
-              <option value="OFFICE_USER">Office User</option>
-              <option value="ADMIN">Admin</option>
-              <option value="SUPER_ADMIN">Super Admin</option>
-              <option value="OWNER">Owner</option>
-              <option value="GUEST">Guest</option>
-            </select>
+            {/* User type (role) filter — hidden for non-privileged viewers, who are farmer-locked. */}
+            {directoryPrivileged ? (
+              <select
+                value={roleFilter ?? 'all'}
+                onChange={(e) => setRoleFilter?.(e.target.value)}
+                className="block w-full sm:w-auto rounded-lg border border-line bg-surface py-2 pl-3 pr-10 text-content focus:ring-2 focus:ring-primary focus:border-primary focus:outline-none sm:text-sm"
+              >
+                <option value="all">All Types</option>
+                <option value="FARMER">Farmer</option>
+                <option value="EXTENSION_WORKER">Extension Worker</option>
+                <option value="OFFICE_USER">Office User</option>
+                <option value="ADMIN">Admin</option>
+                <option value="SUPER_ADMIN">Super Admin</option>
+                <option value="OWNER">Owner</option>
+                <option value="GUEST">Guest</option>
+              </select>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-subtle px-3 py-2 text-sm font-medium text-muted">
+                <Sprout className="h-4 w-4 text-primary" /> Farmers
+              </span>
+            )}
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}

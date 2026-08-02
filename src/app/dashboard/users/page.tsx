@@ -23,12 +23,11 @@ import { UserComposer } from "./components/UserComposer";
 import { UserProfileModal } from "./components/UserProfileModal";
 import { AuditLogsTab } from "./components/AuditLogsTab";
 import { SystemMetadataTab } from "./components/SystemMetadataTab";
-import { FarmersTab } from "./components/FarmersTab";
 import { CreateRoleModal, CreateModuleModal } from "./components/RoleModals";
 import { getDashboardApiService } from "@/lib/services";
 import { Activity, Database } from "lucide-react";
 
-const VALID_TABS = ['directory', 'farmers', 'roles', 'audit', 'metadata'] as const;
+const VALID_TABS = ['directory', 'roles', 'audit', 'metadata'] as const;
 type TabKey = typeof VALID_TABS[number];
 
 export default function UsersPage() {
@@ -41,13 +40,12 @@ export default function UsersPage() {
   const { hasPermission } = useRBAC();
   const queryClient = useQueryClient();
 
-  // Non-admins (e.g. extension workers) can't read the user directory — land them on Farmers & Risk
-  // instead of a blocked default tab. Only redirects when there was no explicit ?tab= deep-link.
+  // A farmers:read-only viewer (e.g. an extension worker) is farmer-scoped server-side; lock the UI
+  // type filter to FARMER so it matches (and so the type dropdown, which we hide for them, can't drift).
   React.useEffect(() => {
-    if (activeTab === 'directory' && !hasPermission('users', 'read') && hasPermission('farmers', 'read')
-        && !searchParams.get('tab')) {
-      setActiveTab('farmers');
-    }
+    const canDir = hasPermission('users', 'read') || hasPermission('farmers', 'read');
+    const privileged = hasPermission('users', 'read') || hasPermission('users', 'manage');
+    if (canDir && !privileged) setRoleFilter('FARMER');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasPermission]);
 
@@ -101,13 +99,17 @@ export default function UsersPage() {
   const canReadUsers = hasPermission('users', 'read');
   const canReadRoles = hasPermission('roles', 'read');
   const canReadSettings = hasPermission('settings', 'read');
+  // The unified directory now serves farmers:read callers too (backend scopes them to FARMER + their
+  // own farmers). `directoryPrivileged` = can see every user type; non-privileged is locked to farmers.
+  const canReadDirectory = canReadUsers || hasPermission('farmers', 'read');
+  const directoryPrivileged = canReadUsers || hasPermission('users', 'manage');
 
   // Queries
   const { data: usersData, isLoading: isLoadingUsers } = useUsersQuery(
     statusFilter, roleFilter, page, limit, debouncedSearchTerm,
     sortByRisk ? 'risk' : undefined,
     highRiskOnly ? 70 : undefined,
-    { enabled: canReadUsers },
+    { enabled: canReadDirectory },
   );
   const users = usersData?.data || [];
   const pagination = usersData?.pagination || { total: 0, totalPages: 1, page: 1, limit: 10 };
@@ -270,12 +272,13 @@ export default function UsersPage() {
     }
   };
 
-  const TABS: { key: TabKey; label: string; icon: any; resource: string; action: string }[] = [
-    { key: 'directory', label: 'User Directory', icon: Users, resource: 'users', action: 'read' },
-    { key: 'farmers', label: 'Farmers & Risk', icon: Sprout, resource: 'farmers', action: 'read' },
-    { key: 'roles', label: 'Roles & Permissions', icon: Shield, resource: 'roles', action: 'read' },
-    { key: 'audit', label: 'Audit Logs', icon: Activity, resource: 'audit', action: 'read' },
-    { key: 'metadata', label: 'Regions & Specialties', icon: Database, resource: 'settings', action: 'read' },
+  // Farmers & Risk was consolidated into the Directory (type filter = Farmers + risk triage), so it's
+  // no longer a tab. Directory is visible to anyone who can read users OR farmers.
+  const TABS: { key: TabKey; label: string; icon: any; visible: boolean }[] = [
+    { key: 'directory', label: 'Directory', icon: Users, visible: canReadDirectory },
+    { key: 'roles', label: 'Roles & Permissions', icon: Shield, visible: canReadRoles },
+    { key: 'audit', label: 'Audit Logs', icon: Activity, visible: hasPermission('audit', 'read') },
+    { key: 'metadata', label: 'Regions & Specialties', icon: Database, visible: canReadSettings },
   ];
 
   return (
@@ -285,36 +288,29 @@ export default function UsersPage() {
         {/* Tabs */}
         <div className="border-b border-line mb-8">
           <nav className="-mb-px flex gap-6 sm:gap-8 overflow-x-auto">
-            {TABS.map(({ key, label, icon: Icon, resource, action }) => {
+            {TABS.filter((t) => t.visible).map(({ key, label, icon: Icon }) => {
               const active = activeTab === key;
               return (
-                <PermissionGuard key={key} resource={resource} action={action}>
-                  <button
-                    onClick={() => setActiveTab(key)}
-                    aria-current={active ? 'page' : undefined}
-                    className={`group relative whitespace-nowrap pb-4 px-1 border-b-2 font-medium text-sm flex items-center gap-2 transition-colors ${
-                      active
-                        ? 'border-primary text-primary'
-                        : 'border-transparent text-muted hover:border-line-strong hover:text-content'
-                    }`}
-                  >
-                    <Icon className={`w-4 h-4 transition-colors ${active ? 'text-primary' : 'text-faint group-hover:text-content'}`} />
-                    {label}
-                  </button>
-                </PermissionGuard>
+                <button
+                  key={key}
+                  onClick={() => setActiveTab(key)}
+                  aria-current={active ? 'page' : undefined}
+                  className={`group relative whitespace-nowrap pb-4 px-1 border-b-2 font-medium text-sm flex items-center gap-2 transition-colors ${
+                    active
+                      ? 'border-primary text-primary'
+                      : 'border-transparent text-muted hover:border-line-strong hover:text-content'
+                  }`}
+                >
+                  <Icon className={`w-4 h-4 transition-colors ${active ? 'text-primary' : 'text-faint group-hover:text-content'}`} />
+                  {label}
+                </button>
               );
             })}
           </nav>
         </div>
 
-        {activeTab === 'farmers' && <FarmersTab />}
-
         {activeTab === 'directory' && (
-          <PermissionGuard resource="users" action="read" fallback={
-            <div className="bg-surface rounded-2xl border border-line shadow-sm p-10 text-center">
-              <p className="text-sm font-medium text-muted">You don’t have access to the user directory.</p>
-            </div>
-          }>
+          canReadDirectory ? (
           <UserDirectoryTab
             users={users}
             isLoadingUsers={isLoadingUsers}
@@ -343,8 +339,13 @@ export default function UsersPage() {
             hasActiveSession={hasActiveSession}
             isOnline={isOnline}
             prefetchUserDetail={prefetchUserDetail}
+            directoryPrivileged={directoryPrivileged}
           />
-          </PermissionGuard>
+          ) : (
+            <div className="bg-surface rounded-2xl border border-line shadow-sm p-10 text-center">
+              <p className="text-sm font-medium text-muted">You don’t have access to the directory.</p>
+            </div>
+          )
         )}
 
         {activeTab === 'roles' && (
