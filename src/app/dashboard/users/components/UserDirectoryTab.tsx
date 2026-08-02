@@ -1,6 +1,7 @@
 import React from 'react';
 import { Users, UserCheck, UserX, Activity, Search, Plus, Edit2, Trash2, ShieldOff, PowerOff, CheckCircle2, XCircle, Loader2, AlertTriangle, ArrowDownWideNarrow, Sprout } from 'lucide-react';
 import { PermissionGuard } from '@/components/auth/PermissionGuard';
+import { useRBAC } from '@/lib/core/useRBAC';
 
 // Dark-safe icon tints for the stat cards. The card shell itself is fully tokenized.
 const STAT_TONES: Record<string, string> = {
@@ -145,20 +146,32 @@ export function UserDirectoryTab({
   const typeView: 'FARMER' | 'EXTENSION_WORKER' | null =
     roleFilter === 'FARMER' || roleFilter === 'EXTENSION_WORKER' ? roleFilter : null;
   const colCount = typeView ? 6 : 5;
+
+  // Create action: users:create → "Add User" (full type picker, which already includes Farmer), so a
+  // user with BOTH permissions sees this ONE superset button — not two. Only a farmers:create-only
+  // user (e.g. an extension worker) falls through to "Register Farmer". No permission → no button.
+  const { hasPermission } = useRBAC();
+  const createLabel = hasPermission('users', 'create')
+    ? 'Add User'
+    : hasPermission('farmers', 'create')
+    ? 'Register Farmer'
+    : null;
+
   return (
     <div className="animate-fade-in">
-      {/* Header Actions — only users who can create appear here. */}
-      <PermissionGuard resource="users" action="create">
+      {/* Header action: admins (users:create) get "Add User" (full type picker); a farmers:create-only
+          user (e.g. an extension worker) gets "Register Farmer" — the composer auto-presets FARMER. */}
+      {createLabel && (
         <div className="flex justify-end mb-6">
           <button
             onClick={() => handleOpenUserModal()}
             className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-fg shadow-sm hover:bg-primary-strong focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-app transition-colors active:scale-95"
           >
             <Plus className="h-4 w-4" />
-            Add User
+            {createLabel}
           </button>
         </div>
-      </PermissionGuard>
+      )}
 
       {/* Stats Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
