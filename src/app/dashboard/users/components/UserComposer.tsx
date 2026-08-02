@@ -250,7 +250,7 @@ function SectionContent({ section, f, regions, specialties, genPassword, wide }:
   if (section === 'Residential') {
     return (
       <section className={card}>
-        <ResidentialAddressFields value={f.residential} onChange={(patch) => f.setResidential({ ...f.residential, ...patch })} />
+        <ResidentialAddressFields value={f.residential} onChange={(patch) => f.setResidential({ ...f.residential, ...patch })} errors={f.residentialError} />
       </section>
     );
   }

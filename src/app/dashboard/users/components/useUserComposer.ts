@@ -139,6 +139,7 @@ export function useUserComposer(editingUser?: any | null, initialRoles?: string[
   const [rolesError, setRolesError] = useState<string | undefined>();
   const [extensionError, setExtensionError] = useState<string | undefined>();
   const [farmerError, setFarmerError] = useState<{ nin?: string }>({});
+  const [residentialError, setResidentialError] = useState<{ state?: string; lga?: string }>({});
 
   // Step list adapts to the chosen roles: base steps, then one step per role that has a profile, then
   // Review. The 'Roles' step is shown only when there's an actual choice to make (editing, or a create
@@ -168,6 +169,14 @@ export function useUserComposer(editingUser?: any | null, initialRoles?: string[
       setPersonErrors(e);
       return Object.keys(e).length === 0;
     }
+    if (key === 'Residential') {
+      // Home state + LGA are mandatory (home location can differ from a farmer's farm location).
+      const e: { state?: string; lga?: string } = {};
+      if (!residential.state.trim()) e.state = 'Home state is required';
+      if (!residential.lga.trim()) e.lga = 'Home LGA is required';
+      setResidentialError(e);
+      return Object.keys(e).length === 0;
+    }
     if (key === 'Roles') {
       const ok = roles.length > 0;
       setRolesError(ok ? undefined : 'Select at least one role');
@@ -188,7 +197,7 @@ export function useUserComposer(editingUser?: any | null, initialRoles?: string[
       return ok;
     }
     return true;
-  }, [person, roles, extension, farmer, isEdit]);
+  }, [person, residential, roles, extension, farmer, isEdit]);
 
   const next = useCallback(() => setStep((s) => (validateStep(steps[s]) ? Math.min(s + 1, steps.length - 1) : s)), [validateStep, steps]);
   const back = useCallback(() => setStep((s) => Math.max(s - 1, 0)), []);
@@ -271,7 +280,7 @@ export function useUserComposer(editingUser?: any | null, initialRoles?: string[
   return {
     isEdit, steps, step, currentStep, isLastStep,
     person, residential, roles, farmer, extension, office,
-    personErrors, rolesError, extensionError, farmerError,
+    personErrors, rolesError, extensionError, farmerError, residentialError,
     setPerson, setResidential, setFarmer, setExtension, setOffice, toggleRole,
     next, back, goToStep, validateAll, buildCreatePayload, buildUpdatePayload,
   };

@@ -16,6 +16,8 @@ export interface ResidentialAddress {
 interface ResidentialAddressFieldsProps {
   value: ResidentialAddress;
   onChange: (patch: Partial<ResidentialAddress>) => void;
+  /** Validation errors for the mandatory home state / LGA. */
+  errors?: { state?: string; lga?: string };
   variant?: 'default' | 'compact';
 }
 
@@ -26,7 +28,7 @@ interface ResidentialAddressFieldsProps {
  * soft check: an unverifiable address warns but never blocks saving. The parent owns the values and
  * receives partial patches, so it decides where they live (top-level user fields here).
  */
-export function ResidentialAddressFields({ value, onChange, variant }: ResidentialAddressFieldsProps) {
+export function ResidentialAddressFields({ value, onChange, variant, errors }: ResidentialAddressFieldsProps) {
   const { status, result, error, verify } = useAddressVerification();
   const lastQuery = useRef('');
 
@@ -86,15 +88,15 @@ export function ResidentialAddressFields({ value, onChange, variant }: Residenti
       </Field>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-        <Field label="State">
+        <Field label="State" required error={errors?.state}>
           {/* Changing state clears the LGA so it can't be left as an LGA from a different state. */}
-          <Select value={value.state} onChange={(e) => onChange({ state: e.target.value, lga: '' })} variant={variant}>
+          <Select value={value.state} onChange={(e) => onChange({ state: e.target.value, lga: '' })} variant={variant} error={!!errors?.state}>
             <option value="">Select state...</option>
             {NIGERIA_STATES.map((s) => <option key={s} value={s}>{s}</option>)}
           </Select>
         </Field>
-        <Field label="LGA">
-          <LgaSelect state={value.state} value={value.lga} onChange={(lga) => onChange({ lga })} variant={variant} />
+        <Field label="LGA" required error={errors?.lga}>
+          <LgaSelect state={value.state} value={value.lga} onChange={(lga) => onChange({ lga })} variant={variant} error={!!errors?.lga} />
         </Field>
       </div>
     </div>
