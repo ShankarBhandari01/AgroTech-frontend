@@ -10,6 +10,8 @@ interface FarmListEditorProps {
   onChange: (farms: FarmDraft[]) => void;
   /** Pass through to each plot card: side-by-side map layout on wide desktop panes. */
   wide?: boolean;
+  /** Farmer's residential home address → enables the per-plot "Same as home address" shortcut. */
+  homeAddress?: { address?: string; state?: string; lga?: string };
 }
 
 /**
@@ -19,7 +21,7 @@ interface FarmListEditorProps {
  * FarmDraftCard, so the plot boundary map, address auto-verify, and dependent LGA dropdown all come
  * for free and stay consistent with the wizard.
  */
-export function FarmListEditor({ value, onChange, wide }: FarmListEditorProps) {
+export function FarmListEditor({ value, onChange, wide, homeAddress }: FarmListEditorProps) {
   const farms = value.length > 0 ? value : [createFarmDraft()];
 
   const updateFarm = (uid: string, patch: Partial<FarmDraft>) =>
@@ -52,6 +54,7 @@ export function FarmListEditor({ value, onChange, wide }: FarmListEditorProps) {
           onToggleCrop={toggleCrop}
           onRemove={removeFarm}
           wide={wide}
+          homeAddress={homeAddress}
         />
       ))}
       <button

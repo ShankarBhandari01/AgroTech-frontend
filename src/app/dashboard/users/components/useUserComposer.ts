@@ -147,13 +147,10 @@ export function useUserComposer(editingUser?: any | null, initialRoles?: string[
   const steps: StepKey[] = useMemo(() => {
     const roleSteps = ROLE_STEP.filter((r) => roles.includes(r.role)).map((r) => r.step);
     const showRoles = isEdit || hasRoleChoice;
-    // A pure farmer's location comes from their farm(s), so the separate home-address step is
-    // redundant — drop it for a fixed farmer-only CREATE (preset/auto-selected). Kept for edit and
-    // for any flow where the role can still change, so the step list never shifts mid-wizard.
-    const farmerOnly = roles.length > 0 && roles.every((r) => r === 'FARMER');
-    const skipResidential = !isEdit && !hasRoleChoice && farmerOnly;
-    const base: StepKey[] = ['Personal', ...(skipResidential ? [] : (['Residential'] as StepKey[]))];
-    return [...base, ...(showRoles ? (['Roles'] as StepKey[]) : []), ...roleSteps, 'Review'];
+    // Residential (home address) is always captured: a farmer can LIVE in a different LGA/state than
+    // where their farm is, so it is not redundant with farm location. The 'Roles' step is the only
+    // one conditionally shown (see hasRoleChoice).
+    return ['Personal', 'Residential', ...(showRoles ? (['Roles'] as StepKey[]) : []), ...roleSteps, 'Review'];
   }, [roles, isEdit, hasRoleChoice]);
 
   const currentStep: StepKey = steps[Math.min(step, steps.length - 1)];

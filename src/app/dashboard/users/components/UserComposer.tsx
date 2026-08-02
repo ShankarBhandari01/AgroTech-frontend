@@ -339,7 +339,12 @@ function SectionContent({ section, f, regions, specialties, genPassword, wide }:
         </section>
         <div>
           <h4 className="text-xs font-bold text-primary-strong uppercase tracking-wider mb-2">Farm Plots</h4>
-          <FarmListEditor value={f.farmer.farms} onChange={(farms) => f.setFarmer({ ...f.farmer, farms })} wide={wide} />
+          <FarmListEditor
+            value={f.farmer.farms}
+            onChange={(farms) => f.setFarmer({ ...f.farmer, farms })}
+            wide={wide}
+            homeAddress={{ address: f.residential.address, state: f.residential.state, lga: f.residential.lga }}
+          />
         </div>
       </div>
     );

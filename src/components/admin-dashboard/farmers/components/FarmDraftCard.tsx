@@ -2,7 +2,7 @@
 
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
-import { Sprout, Trash2, Loader2, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { Sprout, Trash2, Loader2, CheckCircle2, AlertTriangle, Home } from 'lucide-react';
 import { Field, Input, Select } from '@/components/ui/FormField';
 import { LgaSelect } from '@/components/ui/LgaSelect';
 import { FarmDraft, FarmErrors, LatLng, LAND_TENURES, NIGERIAN_STATES } from '../shared/farmer-form.model';
@@ -30,6 +30,9 @@ interface FarmDraftCardProps {
   onRemove: (uid: string) => void;
   /** Side-by-side layout (map beside fields) for wide desktop panes; defaults to stacked. */
   wide?: boolean;
+  /** The farmer's residential home address; enables a "Same as home address" one-tap copy when the
+   *  plot happens to be at the farmer's home. Omitted (e.g. in the standalone mapper) = no button. */
+  homeAddress?: { address?: string; state?: string; lga?: string };
 }
 
 /**
@@ -47,7 +50,15 @@ export const FarmDraftCard = memo(function FarmDraftCard({
   onToggleCrop,
   onRemove,
   wide,
+  homeAddress,
 }: FarmDraftCardProps) {
+  const canUseHome = !!(homeAddress && (homeAddress.state || homeAddress.lga || homeAddress.address));
+  const applyHomeAddress = () =>
+    onChange(farm.uid, {
+      location: homeAddress?.address || farm.location,
+      state: homeAddress?.state || farm.state,
+      lga: homeAddress?.lga || farm.lga,
+    });
   const { status, result, error, verify } = useAddressVerification();
   // The point the map should pan to (set from a verified address; seeded from existing coords).
   const [focus, setFocus] = useState<LatLng | null>(() => parseLatLng(farm.latitude, farm.longitude));
@@ -108,6 +119,15 @@ export const FarmDraftCard = memo(function FarmDraftCard({
       error={errors.location}
       hint="We verify the address automatically and fill in the state, LGA & map location."
     >
+      {canUseHome && (
+        <button
+          type="button"
+          onClick={applyHomeAddress}
+          className="mb-2 inline-flex items-center gap-1.5 rounded-lg border border-primary/25 bg-primary-soft px-2.5 py-1 text-[11px] font-semibold text-primary-strong hover:bg-primary/15 transition-colors"
+        >
+          <Home className="w-3 h-3" /> Same as home address
+        </button>
+      )}
       <div className="relative">
         <Input
           value={farm.location}
