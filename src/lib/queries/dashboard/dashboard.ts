@@ -661,3 +661,13 @@ export function useAssignPermissionMutation() {
     });
   }
 
+  // Crop-health scenario for the shared ML pipeline — returns { jobId }, progress over the socket.
+  export function useRunCropHealthPredictionMutation() {
+    return useMutation<any, Error, { latitude: number; longitude: number; crop: string; state?: string }>({
+      mutationFn: async (params) => {
+        const api = getDashboardApiService();
+        return await api.runCropHealthPrediction(params);
+      },
+    });
+  }
+

@@ -92,6 +92,23 @@ export class DashboardApiService {
     }
   }
 
+  /**
+   * Enqueue a crop-health prediction on the shared ML pipeline (mirrors the farmer runPrediction:
+   * POST returns { jobId }, progress arrives over the socket). SCAFFOLD — wire the backend endpoint
+   * to whatever the crop-health model exposes; the pipeline plumbing is already generic.
+   */
+  async runCropHealthPrediction(params: { latitude: number; longitude: number; crop: string; state?: string }): Promise<any> {
+    try {
+      const response = await this.httpClient.post<ApiResponse<any, unknown>>(
+        "/ml/crop-health/predict",
+        params,
+      );
+      return response.data.data;
+    } catch (error) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
   async getActiveAlerts(): Promise<any> {
     try {
       const res = await this.httpClient.get<ApiResponse<any, unknown>>(
