@@ -12,6 +12,7 @@ import {
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
 } from 'recharts';
+import { CropHealthAssessment } from '@/components/crops/CropHealthAssessment';
 
 import { useCropHeath, useRegionsQuery, useActiveAlerts, useWeatherData } from '@/lib/queries/dashboard/dashboard';
 import { usePredictionJob } from '@/lib/hooks/usePredictionJob';
@@ -656,6 +657,15 @@ export default function CropHealthPage() {
                     </span>
                   ) : null}
                 </div>
+              </div>
+
+              {/* ML pipeline crop-health assessment — shares the same prediction engine as farmer risk. */}
+              <div className="mt-2">
+                <CropHealthAssessment
+                  input={Number.isFinite(parseFloat(latInput)) && Number.isFinite(parseFloat(lonInput))
+                    ? { latitude: parseFloat(latInput), longitude: parseFloat(lonInput), crop: selectedCrop, state: selectedState }
+                    : undefined}
+                />
               </div>
 
               {/* Service / inference error */}
