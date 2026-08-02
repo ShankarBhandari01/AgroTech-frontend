@@ -24,10 +24,23 @@ function TabStatCard({ title, value, icon: Icon, tone = 'info' }: any) {
   );
 }
 
+// Compact vulnerability-score badge, coloured by severity (0-100). Semantic tokens keep it dark-aware.
+function RiskBadge({ score }: { score: number }) {
+  const s = Math.round(score || 0);
+  const tone = s >= 70
+    ? 'bg-critical-soft text-critical border-critical/25'
+    : s >= 40
+    ? 'bg-warning-soft text-warning border-warning/25'
+    : 'bg-success-soft text-success border-success/25';
+  return <span className={`inline-flex items-center rounded-md border px-2 py-1 text-xs font-bold tabular-nums ${tone}`}>{s}</span>;
+}
+
 // Memoized row: with the parent's row callbacks stabilized via useCallback, typing in the search box
 // (which re-renders the tab) no longer re-renders every row — only rows whose own data actually changed.
+// `typeView` (from the type filter) drives an optional type-aware column: farmer risk/plots or worker
+// region/caseload — so the single directory shows what the ranked-farmers / worker-directory views did.
 const UserRow = React.memo(function UserRow({
-  user, hasActiveSession, isOnline,
+  user, hasActiveSession, isOnline, typeView,
   handleOpenProfile, handleOpenUserModal, handleToggleStatus, handleRevokeSession, handleDeleteUser,
   prefetchUserDetail,
 }: any) {
@@ -57,6 +70,31 @@ const UserRow = React.memo(function UserRow({
         <div className="text-content text-sm">{user.email}</div>
         <div className="text-muted text-xs mt-0.5">{user.phone}</div>
       </td>
+      {typeView === 'FARMER' && (
+        <td className="whitespace-nowrap px-3 py-4">
+          {user.farmerSummary ? (
+            <div className="flex items-center gap-2.5">
+              <RiskBadge score={user.farmerSummary.riskScore} />
+              <div className="text-xs leading-tight">
+                <div className="text-content font-medium">{user.farmerSummary.lga || 'No plot LGA'}</div>
+                <div className="text-muted">{user.farmerSummary.farmCount} plot{user.farmerSummary.farmCount === 1 ? '' : 's'}</div>
+              </div>
+            </div>
+          ) : <span className="text-xs text-faint">—</span>}
+        </td>
+      )}
+      {typeView === 'EXTENSION_WORKER' && (
+        <td className="whitespace-nowrap px-3 py-4">
+          {user.workerSummary ? (
+            <div className="text-xs leading-tight">
+              <div className="text-content font-medium">{user.workerSummary.regionName || 'Unassigned'}</div>
+              <div className="text-muted mt-0.5">
+                <span className="tabular-nums font-semibold text-content">{user.workerSummary.activeCases}</span> active · {(user.workerSummary.specialties ?? []).slice(0, 2).join(', ') || 'No specialties'}
+              </div>
+            </div>
+          ) : <span className="text-xs text-faint">—</span>}
+        </td>
+      )}
       <td className="px-3 py-4">
         <div className="flex flex-wrap gap-1.5">
           {(user.roles ?? []).map((r: any, i: number) => {
@@ -101,6 +139,11 @@ export function UserDirectoryTab({
   handleOpenUserModal, handleOpenProfile, handleToggleStatus, handleRevokeSession, handleDeleteUser,
   hasActiveSession, isOnline, prefetchUserDetail
 }: any) {
+  // Filtering to a single people-type turns on that type's inline column (farmer risk/plots or
+  // worker region/caseload). Any other filter keeps the plain identity columns.
+  const typeView: 'FARMER' | 'EXTENSION_WORKER' | null =
+    roleFilter === 'FARMER' || roleFilter === 'EXTENSION_WORKER' ? roleFilter : null;
+  const colCount = typeView ? 6 : 5;
   return (
     <div className="animate-fade-in">
       {/* Header Actions — only users who can create appear here. */}
@@ -175,6 +218,8 @@ export function UserDirectoryTab({
               <tr>
                 <th className="py-3.5 pl-6 pr-3 text-left text-xs font-semibold text-muted uppercase tracking-wider">User</th>
                 <th className="px-3 py-3.5 text-left text-xs font-semibold text-muted uppercase tracking-wider">Contact</th>
+                {typeView === 'FARMER' && <th className="px-3 py-3.5 text-left text-xs font-semibold text-muted uppercase tracking-wider">Risk · Location</th>}
+                {typeView === 'EXTENSION_WORKER' && <th className="px-3 py-3.5 text-left text-xs font-semibold text-muted uppercase tracking-wider">Region · Caseload</th>}
                 <th className="px-3 py-3.5 text-left text-xs font-semibold text-muted uppercase tracking-wider">Roles</th>
                 <th className="px-3 py-3.5 text-left text-xs font-semibold text-muted uppercase tracking-wider">Status</th>
                 <th className="relative py-3.5 pl-3 pr-6"><span className="sr-only">Actions</span></th>
@@ -182,10 +227,10 @@ export function UserDirectoryTab({
             </thead>
             <tbody className="divide-y divide-line bg-surface">
               {isLoadingUsers ? (
-                <tr><td colSpan={5} className="py-12 text-center text-muted"><Loader2 className="h-6 w-6 animate-spin mx-auto text-primary" /></td></tr>
+                <tr><td colSpan={colCount} className="py-12 text-center text-muted"><Loader2 className="h-6 w-6 animate-spin mx-auto text-primary" /></td></tr>
               ) : users.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-12 text-center">
+                  <td colSpan={colCount} className="py-12 text-center">
                     <Users className="mx-auto h-10 w-10 text-faint mb-3" />
                     <h3 className="text-sm font-medium text-content">No users found</h3>
                     <p className="mt-1 text-sm text-muted">Try adjusting your search or filter.</p>
@@ -196,6 +241,7 @@ export function UserDirectoryTab({
                   <UserRow
                     key={user.id}
                     user={user}
+                    typeView={typeView}
                     hasActiveSession={hasActiveSession}
                     isOnline={isOnline}
                     handleOpenProfile={handleOpenProfile}
