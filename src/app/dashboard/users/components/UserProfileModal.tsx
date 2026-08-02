@@ -6,6 +6,7 @@ import clsx from 'clsx';
 import { PermissionGuard } from '@/components/auth/PermissionGuard';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTenantsQuery, useUserActivityQuery, useRegionsQuery, useSpecialtiesQuery } from '@/lib/queries/dashboard/dashboard';
+import { useCurrentUser } from '@/lib/queries/login/auth';
 import { FarmerRiskAssessment } from '@/components/farmers/FarmerRiskAssessment';
 
 interface UserProfileModalProps {
@@ -43,8 +44,13 @@ export function UserProfileModal({
   // only needed to name an extension-worker's region/specialties, so require the viewed user to HAVE
   // that profile. All also wait for the panel to actually be open.
   const isWorker = !!user?.extensionWorker;
+  // Activity / sign-in history is private: only a privileged viewer, or the logged-in user viewing
+  // their OWN profile, may see it. An extension worker viewing a farmer never sees it.
+  const { data: currentUser } = useCurrentUser();
+  const isSelf = !!user?.id && user.id === ((currentUser as any)?.userId ?? (currentUser as any)?.id);
+  const canSeeActivity = privileged || isSelf;
   const { data: tenants = [] } = useTenantsQuery({ enabled: isOpen && privileged });
-  const { data: userActivities = [], isLoading: isLoadingActivity } = useUserActivityQuery(user?.id, 20, { enabled: isOpen && privileged && !!user?.id });
+  const { data: userActivities = [], isLoading: isLoadingActivity } = useUserActivityQuery(user?.id, 20, { enabled: isOpen && canSeeActivity && !!user?.id });
   const { data: regions = [] } = useRegionsQuery({ enabled: isOpen && isWorker });
   const { data: specialties = [] } = useSpecialtiesQuery({ enabled: isOpen && isWorker });
 
@@ -89,9 +95,9 @@ export function UserProfileModal({
     if (farmer) list.push({ key: 'Risk', label: 'Risk Assessment', icon: Zap, hint: 'ML vulnerability' });
     if (extension) list.push({ key: 'Extension', label: 'Extension', icon: Briefcase, hint: 'Region & specialties' });
     if (office) list.push({ key: 'Office', label: 'Office', icon: Building2, hint: 'Job details' });
-    list.push({ key: 'Activity', label: 'Activity', icon: Activity, hint: 'Sign-ins & security' });
+    if (canSeeActivity) list.push({ key: 'Activity', label: 'Activity', icon: Activity, hint: 'Sign-ins & security' });
     return list;
-  }, [farmer, farms.length, extension, office]);
+  }, [farmer, farms.length, extension, office, canSeeActivity]);
 
   if (!isOpen || !user) return null;
 

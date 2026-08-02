@@ -1,7 +1,8 @@
 'use client';
 
-import { Activity, Info, Zap, Loader2 } from 'lucide-react';
+import { Activity, Info, Zap, Loader2, Lock } from 'lucide-react';
 import { useFarmerRiskAssessment } from '@/lib/hooks/useFarmerRiskAssessment';
+import { useRBAC } from '@/lib/core/useRBAC';
 
 const STEP_LABELS = [
   'Enqueuing job to the queue broker',
@@ -24,6 +25,10 @@ export function FarmerRiskAssessment({
   currentRiskScore?: number | null;
 }) {
   const rx = useFarmerRiskAssessment(farmerId);
+  const { hasPermission } = useRBAC();
+  // Running the model is gated (mirrors the backend ML_RUN): a dedicated ml:run permission when it
+  // exists, else farmers:manage today. Extension workers can view the score but not trigger a run.
+  const canRun = hasPermission('ml', 'run') || hasPermission('farmers', 'manage');
   const r = rx.result;
   const isHigh = r?.inference?.risk_level === 'CRITICAL' || r?.priority_label?.includes('High');
   const isMed = r?.inference?.risk_level === 'ELEVATED' || r?.priority_label?.includes('Medium');
@@ -38,14 +43,20 @@ export function FarmerRiskAssessment({
             {currentRiskScore != null ? Math.round(currentRiskScore) : '—'}
           </p>
         </div>
-        <button
-          onClick={rx.run}
-          disabled={!farmerId || !rx.isMLAvailable || rx.isRunning}
-          className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-primary-fg shadow-sm hover:bg-primary-strong disabled:opacity-50 disabled:cursor-not-allowed transition-colors active:scale-95"
-        >
-          {rx.isRunning ? <Loader2 className="w-4 h-4 animate-spin" /> : <Zap className="w-4 h-4" />}
-          {rx.isRunning ? 'Assessing…' : 'Run Model Assessment'}
-        </button>
+        {canRun ? (
+          <button
+            onClick={rx.run}
+            disabled={!farmerId || !rx.isMLAvailable || rx.isRunning}
+            className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-primary-fg shadow-sm hover:bg-primary-strong disabled:opacity-50 disabled:cursor-not-allowed transition-colors active:scale-95"
+          >
+            {rx.isRunning ? <Loader2 className="w-4 h-4 animate-spin" /> : <Zap className="w-4 h-4" />}
+            {rx.isRunning ? 'Assessing…' : 'Run Model Assessment'}
+          </button>
+        ) : (
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted">
+            <Lock className="w-3.5 h-3.5" /> Assessment run by administrators
+          </span>
+        )}
       </div>
 
       {!rx.isMLAvailable && (
