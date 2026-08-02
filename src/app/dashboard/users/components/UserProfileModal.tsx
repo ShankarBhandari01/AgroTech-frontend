@@ -1,11 +1,12 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { X, User2, MapPin, Sprout, Briefcase, Building2, Activity, ShieldOff, Trash2, Edit2, CheckCircle2, XCircle, Calendar, Key, PowerOff, ChevronRight, Loader2 } from 'lucide-react';
+import { X, User2, MapPin, Sprout, Briefcase, Building2, Activity, ShieldOff, Trash2, Edit2, CheckCircle2, XCircle, Calendar, Key, PowerOff, ChevronRight, Loader2, Zap } from 'lucide-react';
 import clsx from 'clsx';
 import { PermissionGuard } from '@/components/auth/PermissionGuard';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTenantsQuery, useUserActivityQuery, useRegionsQuery, useSpecialtiesQuery } from '@/lib/queries/dashboard/dashboard';
+import { FarmerRiskAssessment } from '@/components/farmers/FarmerRiskAssessment';
 
 interface UserProfileModalProps {
   isOpen: boolean;
@@ -21,7 +22,7 @@ interface UserProfileModalProps {
   isOnline: boolean;
 }
 
-type SectionKey = 'Overview' | 'Farmer' | 'Farms' | 'Extension' | 'Office' | 'Activity';
+type SectionKey = 'Overview' | 'Farmer' | 'Farms' | 'Risk' | 'Extension' | 'Office' | 'Activity';
 
 /**
  * Read-only master–detail profile panel. Editing goes through the full User composer (the header
@@ -79,6 +80,7 @@ export function UserProfileModal({
     ];
     if (farmer) list.push({ key: 'Farmer', label: 'Farmer', icon: Sprout, hint: 'Demographics' });
     if (farms.length) list.push({ key: 'Farms', label: 'Farms', icon: Sprout, hint: `${farms.length} plot${farms.length === 1 ? '' : 's'}` });
+    if (farmer) list.push({ key: 'Risk', label: 'Risk Assessment', icon: Zap, hint: 'ML vulnerability' });
     if (extension) list.push({ key: 'Extension', label: 'Extension', icon: Briefcase, hint: 'Region & specialties' });
     if (office) list.push({ key: 'Office', label: 'Office', icon: Building2, hint: 'Job details' });
     list.push({ key: 'Activity', label: 'Activity', icon: Activity, hint: 'Sign-ins & security' });
@@ -250,6 +252,10 @@ export function UserProfileModal({
                         );
                       })}
                     </div>
+                  )}
+
+                  {activeSection === 'Risk' && farmer && (
+                    <FarmerRiskAssessment farmerId={user?.id} currentRiskScore={farmer.vulnerabilityScore ?? user?.farmerSummary?.riskScore} />
                   )}
 
                   {activeSection === 'Extension' && extension && (
