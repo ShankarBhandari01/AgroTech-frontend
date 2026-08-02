@@ -385,6 +385,7 @@ export default function UsersPage() {
         onClose={() => { setIsUserProfileModalOpen(false); setSelectedUser(null); }}
         user={selectedUser}
         roles={roles}
+        privileged={directoryPrivileged}
         onUpdateUser={async (data: any) => {
           if (selectedUser) {
             await updateUserMutation.mutateAsync({ id: selectedUser.id, data });

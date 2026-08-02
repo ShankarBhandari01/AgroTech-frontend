@@ -20,6 +20,8 @@ interface UserProfileModalProps {
   onDelete: () => void;
   hasActiveSession: boolean;
   isOnline: boolean;
+  /** Viewer can read all users (users:read/manage). Non-privileged viewers skip admin-only sub-queries. */
+  privileged?: boolean;
 }
 
 type SectionKey = 'Overview' | 'Farmer' | 'Farms' | 'Risk' | 'Extension' | 'Office' | 'Activity';
@@ -33,14 +35,18 @@ type SectionKey = 'Overview' | 'Farmer' | 'Farms' | 'Risk' | 'Extension' | 'Offi
  */
 export function UserProfileModal({
   isOpen, onClose, user, onUpdateUser, onEdit, onToggleStatus, onRevokeSession, onDelete, hasActiveSession, isOnline,
+  privileged = true,
 }: UserProfileModalProps) {
-  // These hooks must run unconditionally (rules of hooks), but the panel is always mounted on the
-  // page — so without gating they'd fetch tenants/regions/specialties/activity (all admin-only) even
-  // while closed, 403-ing for a farmers-only user. Only fetch once the panel is actually open.
-  const { data: tenants = [] } = useTenantsQuery({ enabled: isOpen });
-  const { data: userActivities = [], isLoading: isLoadingActivity } = useUserActivityQuery(user?.id, 20, { enabled: isOpen && !!user?.id });
-  const { data: regions = [] } = useRegionsQuery({ enabled: isOpen });
-  const { data: specialties = [] } = useSpecialtiesQuery({ enabled: isOpen });
+  // These hooks must run unconditionally (rules of hooks), but the panel is always mounted on the page.
+  // Gate each so an unprivileged viewer (e.g. an extension worker opening one of their farmers) never
+  // fires an admin-only call it would 403 on: tenants/activity need users:read; regions/specialties are
+  // only needed to name an extension-worker's region/specialties, so require the viewed user to HAVE
+  // that profile. All also wait for the panel to actually be open.
+  const isWorker = !!user?.extensionWorker;
+  const { data: tenants = [] } = useTenantsQuery({ enabled: isOpen && privileged });
+  const { data: userActivities = [], isLoading: isLoadingActivity } = useUserActivityQuery(user?.id, 20, { enabled: isOpen && privileged && !!user?.id });
+  const { data: regions = [] } = useRegionsQuery({ enabled: isOpen && isWorker });
+  const { data: specialties = [] } = useSpecialtiesQuery({ enabled: isOpen && isWorker });
 
   const [active, setActive] = useState<SectionKey>('Overview');
   const [isResettingPassword, setIsResettingPassword] = useState(false);
