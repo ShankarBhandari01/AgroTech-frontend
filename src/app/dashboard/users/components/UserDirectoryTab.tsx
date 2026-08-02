@@ -1,5 +1,5 @@
 import React from 'react';
-import { Users, UserCheck, UserX, Activity, Search, Plus, Edit2, Trash2, ShieldOff, PowerOff, CheckCircle2, XCircle, Loader2 } from 'lucide-react';
+import { Users, UserCheck, UserX, Activity, Search, Plus, Edit2, Trash2, ShieldOff, PowerOff, CheckCircle2, XCircle, Loader2, AlertTriangle, ArrowDownWideNarrow } from 'lucide-react';
 import { PermissionGuard } from '@/components/auth/PermissionGuard';
 
 // Dark-safe icon tints for the stat cards. The card shell itself is fully tokenized.
@@ -135,7 +135,8 @@ const UserRow = React.memo(function UserRow({
 
 export function UserDirectoryTab({
   users, isLoadingUsers, pagination, activeSessionsCount, activeUsersCount, disabledUsersCount,
-  searchTerm, setSearchTerm, statusFilter, setStatusFilter, roleFilter, setRoleFilter, page, setPage, limit,
+  searchTerm, setSearchTerm, statusFilter, setStatusFilter, roleFilter, setRoleFilter,
+  sortByRisk, setSortByRisk, highRiskOnly, setHighRiskOnly, page, setPage, limit,
   handleOpenUserModal, handleOpenProfile, handleToggleStatus, handleRevokeSession, handleDeleteUser,
   hasActiveSession, isOnline, prefetchUserDetail
 }: any) {
@@ -208,6 +209,28 @@ export function UserDirectoryTab({
               <option value="active">Active</option>
               <option value="disabled">Disabled</option>
             </select>
+
+            {/* Farmer risk triage — only when viewing farmers (absorbs the old Farmers & Risk tab). */}
+            {typeView === 'FARMER' && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setHighRiskOnly?.(!highRiskOnly)}
+                  aria-pressed={!!highRiskOnly}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${highRiskOnly ? 'border-critical/40 bg-critical-soft text-critical' : 'border-line bg-surface text-muted hover:text-content hover:border-line-strong'}`}
+                >
+                  <AlertTriangle className="h-4 w-4" /> High risk
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSortByRisk?.(!sortByRisk)}
+                  aria-pressed={!!sortByRisk}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${sortByRisk ? 'border-primary/40 bg-primary-soft text-primary-strong' : 'border-line bg-surface text-muted hover:text-content hover:border-line-strong'}`}
+                >
+                  <ArrowDownWideNarrow className="h-4 w-4" /> Sort by risk
+                </button>
+              </>
+            )}
           </div>
         </div>
 

@@ -320,12 +320,12 @@ export function useAdminRevokeSessionMutation() {
 
 // --- User Management Hooks ---
 
-export function useUsersQuery(status?: string, role?: string, page = 1, limit = 10, search?: string, config?: QueryConfig<{ data: any[], pagination: any }, Error>) {
+export function useUsersQuery(status?: string, role?: string, page = 1, limit = 10, search?: string, sortBy?: string, minRisk?: number, config?: QueryConfig<{ data: any[], pagination: any }, Error>) {
   return useQuery<{ data: any[], pagination: any }, Error>({
-    queryKey: ["admin", "users", status, role, page, limit, search],
+    queryKey: ["admin", "users", status, role, page, limit, search, sortBy, minRisk],
     queryFn: async () => {
       const api = getDashboardApiService();
-      return await api.getUsers(status, role, page, limit, search);
+      return await api.getUsers(status, role, page, limit, search, sortBy, minRisk);
     },
     ...config,
   });

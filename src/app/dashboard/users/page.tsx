@@ -56,6 +56,10 @@ export default function UsersPage() {
   const [debouncedSearchTerm, setDebouncedSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [roleFilter, setRoleFilter] = useState<string>("all");
+  // Farmer risk-triage controls (absorb the old "Farmers & Risk" tab): rank by vulnerability + a
+  // high-risk-only quick filter (minRisk >= 70). Only meaningful when the type filter is FARMER.
+  const [sortByRisk, setSortByRisk] = useState(false);
+  const [highRiskOnly, setHighRiskOnly] = useState(false);
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
   const [isUserModalOpen, setIsUserModalOpen] = useState(false);
@@ -85,7 +89,7 @@ export default function UsersPage() {
 
   React.useEffect(() => {
     setPage(1);
-  }, [debouncedSearchTerm, statusFilter, roleFilter]);
+  }, [debouncedSearchTerm, statusFilter, roleFilter, sortByRisk, highRiskOnly]);
 
   const { confirm } = useConfirm();
   const { enqueueSnackbar } = useSnackbar();
@@ -99,7 +103,12 @@ export default function UsersPage() {
   const canReadSettings = hasPermission('settings', 'read');
 
   // Queries
-  const { data: usersData, isLoading: isLoadingUsers } = useUsersQuery(statusFilter, roleFilter, page, limit, debouncedSearchTerm, { enabled: canReadUsers });
+  const { data: usersData, isLoading: isLoadingUsers } = useUsersQuery(
+    statusFilter, roleFilter, page, limit, debouncedSearchTerm,
+    sortByRisk ? 'risk' : undefined,
+    highRiskOnly ? 70 : undefined,
+    { enabled: canReadUsers },
+  );
   const users = usersData?.data || [];
   const pagination = usersData?.pagination || { total: 0, totalPages: 1, page: 1, limit: 10 };
 
@@ -319,6 +328,10 @@ export default function UsersPage() {
             setStatusFilter={setStatusFilter}
             roleFilter={roleFilter}
             setRoleFilter={setRoleFilter}
+            sortByRisk={sortByRisk}
+            setSortByRisk={setSortByRisk}
+            highRiskOnly={highRiskOnly}
+            setHighRiskOnly={setHighRiskOnly}
             page={page}
             setPage={setPage}
             limit={limit}
