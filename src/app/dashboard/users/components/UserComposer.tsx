@@ -1,6 +1,6 @@
 'use client';
 
-import { Loader2, UserPlus, RefreshCw, ArrowLeft, ArrowRight, Check, Sprout, Shield, User2, MapPin, Briefcase, ClipboardList } from 'lucide-react';
+import { Loader2, UserPlus, RefreshCw, ArrowLeft, ArrowRight, Check, Sprout, Shield, ShieldCheck, User2, MapPin, Briefcase, Building2, Eye, Crown, ClipboardList } from 'lucide-react';
 import clsx from 'clsx';
 import SlideOverPanel from '@/components/ui/SlideOverPanel';
 import { Field, Input, Select } from '@/components/ui/FormField';
@@ -17,13 +17,13 @@ import { useRegionsQuery, useSpecialtiesQuery, useCreateUserMutation, useUpdateU
 import { StepKey, useUserComposer } from './useUserComposer';
 
 const ROLE_OPTIONS = [
-  { name: 'SUPER_ADMIN', label: 'Super Admin', desc: 'Full platform control' },
-  { name: 'ADMIN', label: 'Admin', desc: 'Tenant administration' },
-  { name: 'FARMER', label: 'Farmer', desc: 'Farm plots & risk profile' },
-  { name: 'EXTENSION_WORKER', label: 'Extension Worker', desc: 'Region & specialties' },
-  { name: 'OFFICE_USER', label: 'Office User', desc: 'Job & department' },
-  { name: 'GUEST', label: 'Guest', desc: 'Read-only access' },
-  { name: 'OWNER', label: 'Owner', desc: 'Organization owner' },
+  { name: 'FARMER', label: 'Farmer', desc: 'Farm plots & risk profile', icon: Sprout },
+  { name: 'EXTENSION_WORKER', label: 'Extension Worker', desc: 'Region & specialties', icon: Briefcase },
+  { name: 'OFFICE_USER', label: 'Office User', desc: 'Job & department', icon: Building2 },
+  { name: 'ADMIN', label: 'Admin', desc: 'Tenant administration', icon: Shield },
+  { name: 'SUPER_ADMIN', label: 'Super Admin', desc: 'Full platform control', icon: ShieldCheck },
+  { name: 'OWNER', label: 'Owner', desc: 'Organization owner', icon: Crown },
+  { name: 'GUEST', label: 'Guest', desc: 'Read-only access', icon: Eye },
 ];
 
 // Section metadata for the desktop rail (icon + a per-section subtitle).
@@ -261,30 +261,41 @@ function SectionContent({ section, f, regions, specialties, genPassword, wide }:
     const roleOptions = ROLE_OPTIONS.filter((r) => creatableRoles.includes(r.name));
     return (
       <section className={`${card} space-y-4`}>
-        <h3 className="text-sm font-bold text-faint uppercase tracking-widest flex items-center gap-2">
-          <Shield className="w-4 h-4 text-primary" /> Roles
-        </h3>
-        <div className={wide ? 'grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3' : 'grid grid-cols-1 sm:grid-cols-2 gap-3'}>
+        <div>
+          <h3 className="text-sm font-bold text-content flex items-center gap-2">
+            <Shield className="w-4 h-4 text-primary" /> User type
+          </h3>
+          <p className="text-xs text-muted mt-0.5">Pick one or more — the form adapts to what you choose.</p>
+        </div>
+        <div className={wide ? 'grid grid-cols-2 xl:grid-cols-3 gap-3' : 'grid grid-cols-1 sm:grid-cols-2 gap-3'}>
           {roleOptions.map((r) => {
             const active = f.roles.includes(r.name);
+            const Icon = r.icon;
             return (
               <button
                 key={r.name}
                 type="button"
                 onClick={() => f.toggleRole(r.name)}
-                className={`text-left rounded-xl border px-4 py-3 transition-all ${active ? 'border-primary bg-primary-soft' : 'border-line bg-surface hover:border-line-strong'}`}
+                aria-pressed={active}
+                className={`group relative flex items-center gap-3 text-left rounded-xl border px-3.5 py-3 transition-all ${active ? 'border-primary bg-primary-soft ring-1 ring-primary/30' : 'border-line bg-surface hover:border-line-strong hover:bg-subtle/50'}`}
               >
-                <div className="flex items-center justify-between">
-                  <span className={`text-sm font-bold ${active ? 'text-primary-strong' : 'text-content'}`}>{r.label}</span>
-                  {active && <Check className="w-4 h-4 text-primary" />}
-                </div>
-                <p className="text-xs text-muted mt-0.5">{r.desc}</p>
+                <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors ${active ? 'bg-primary text-primary-fg' : 'bg-subtle text-muted group-hover:text-content'}`}>
+                  <Icon className="w-[18px] h-[18px]" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className={`block text-sm font-bold truncate ${active ? 'text-primary-strong' : 'text-content'}`}>{r.label}</span>
+                  <span className="block text-xs text-muted truncate">{r.desc}</span>
+                </span>
+                {active && (
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-primary-fg">
+                    <Check className="w-3 h-3" />
+                  </span>
+                )}
               </button>
             );
           })}
         </div>
         {f.rolesError && <p className="text-xs text-rose-500 font-medium">{f.rolesError}</p>}
-        <p className="text-xs text-faint">Sections adapt to the roles you pick. Admin/Owner/Guest need no extra profile.</p>
       </section>
     );
   }
