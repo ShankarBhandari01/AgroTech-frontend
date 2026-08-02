@@ -74,7 +74,7 @@ export default function RealRiskMap({
     return (
       <div className="w-full h-full flex flex-col items-center justify-center bg-slate-900 text-white rounded-xl border border-slate-800">
         <Loader2 className="w-8 h-8 text-emerald-400 animate-spin mb-3" />
-        <span className="text-xs font-mono text-slate-300">Loading GIS Satellite & Map Tiles...</span>
+        <span className="text-xs font-mono text-faint">Loading GIS Satellite & Map Tiles...</span>
       </div>
     );
   }
@@ -144,19 +144,19 @@ export default function RealRiskMap({
   };
 
   return (
-    <div className="relative w-full h-full rounded-xl overflow-hidden shadow-inner border border-stone-200">
+    <div className="relative w-full h-full rounded-xl overflow-hidden shadow-inner border border-line">
       {/* Map Control Bar (Top Right) */}
-      <div className="absolute top-4 right-4 z-[400] flex items-center gap-2 bg-white/90 backdrop-blur p-1.5 rounded-xl border border-stone-200 shadow-md">
+      <div className="absolute top-4 right-4 z-[400] flex items-center gap-2 bg-surface/90 backdrop-blur p-1.5 rounded-xl border border-line shadow-md">
         <div className="flex items-center gap-1">
-          <Layers className="w-4 h-4 text-stone-500 ml-1.5 mr-1" />
+          <Layers className="w-4 h-4 text-muted ml-1.5 mr-1" />
           {(Object.keys(MAP_LAYERS) as Array<keyof typeof MAP_LAYERS>).map((key) => (
             <button
               key={key}
               onClick={() => setActiveLayer(key)}
               className={`px-2.5 py-1 text-xs font-semibold rounded-lg transition-all ${
                 activeLayer === key
-                  ? 'bg-emerald-600 text-white shadow-sm'
-                  : 'text-stone-600 hover:bg-stone-100'
+                  ? 'bg-primary text-white shadow-sm'
+                  : 'text-muted hover:bg-subtle'
               }`}
             >
               {MAP_LAYERS[key].name}
@@ -212,8 +212,8 @@ export default function RealRiskMap({
               >
                 <Popup className="custom-popup">
                   <div className="p-1 min-w-[200px]">
-                    <div className="flex items-center justify-between border-b border-stone-200 pb-2 mb-2">
-                      <h4 className="font-bold text-stone-900 text-sm">{rName}</h4>
+                    <div className="flex items-center justify-between border-b border-line pb-2 mb-2">
+                      <h4 className="font-bold text-content text-sm">{rName}</h4>
                       {topAlert ? (
                         <span
                           className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase text-white ${
@@ -227,7 +227,7 @@ export default function RealRiskMap({
                           {topAlert.level}
                         </span>
                       ) : (
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full uppercase bg-emerald-100 text-emerald-800">
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full uppercase bg-primary-soft text-primary-strong">
                           Normal
                         </span>
                       )}
@@ -235,18 +235,18 @@ export default function RealRiskMap({
 
                     {topAlert ? (
                       <div className="space-y-1 text-xs">
-                        <p className="font-semibold text-stone-800">{topAlert.title}</p>
-                        <p className="text-stone-500 line-clamp-2 text-[11px]">
+                        <p className="font-semibold text-content">{topAlert.title}</p>
+                        <p className="text-muted line-clamp-2 text-[11px]">
                           {topAlert.description}
                         </p>
                       </div>
                     ) : (
-                      <p className="text-xs text-stone-500">
+                      <p className="text-xs text-muted">
                         No active critical alerts for this region. Sensor metrics within normal thresholds.
                       </p>
                     )}
 
-                    <div className="mt-3 pt-2 border-t border-stone-100 flex items-center justify-between text-xs font-semibold text-emerald-600">
+                    <div className="mt-3 pt-2 border-t border-line flex items-center justify-between text-xs font-semibold text-primary">
                       <span>View Detailed Analytics</span>
                       <ChevronRight className="w-4 h-4" />
                     </div>

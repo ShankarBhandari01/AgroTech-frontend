@@ -21,12 +21,22 @@ const SessionContext = createContext<SessionContextType>({
 
 export const useSession = () => useContext(SessionContext);
 
-export default function SessionProvider({ children, accessToken }: { children: React.ReactNode; accessToken?: string }) {
+export default function SessionProvider({
+  children,
+  accessToken,
+  refreshToken,
+}: {
+  children: React.ReactNode;
+  accessToken?: string;
+  refreshToken?: string;
+}) {
   const [mounted, setMounted] = useState(false);
   
-  // Set the access token immediately before any rendering or queries happen
-  if (typeof window !== 'undefined' && accessToken && !getAuthRepository().isAuthenticated()) {
-    getAuthRepository().setTokens(accessToken);
+  // Set access & refresh tokens immediately before any rendering or queries happen
+  if (typeof window !== 'undefined' && (accessToken || refreshToken) && !getAuthRepository().isAuthenticated()) {
+    if (accessToken) {
+      getAuthRepository().setTokens(accessToken, refreshToken);
+    }
   }
 
   const hasToken = typeof window !== 'undefined' ? getAuthRepository().isAuthenticated() : false;
@@ -67,9 +77,9 @@ export default function SessionProvider({ children, accessToken }: { children: R
   // Prevent hydration mismatch on initial render
   if (!mounted) {
     return (
-      <div className="flex h-screen w-screen items-center justify-center bg-stone-50">
+      <div className="flex h-screen w-screen items-center justify-center bg-subtle">
         <div className="flex flex-col items-center gap-3">
-          <Loader2 className="h-10 w-10 animate-spin text-emerald-600" />
+          <Loader2 className="h-10 w-10 animate-spin text-primary" />
         </div>
       </div>
     );

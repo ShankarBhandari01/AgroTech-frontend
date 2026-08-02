@@ -4,7 +4,7 @@
  * can be extended for different retry strategies
  */
 
-import { HttpClient, Interceptor, HttpError } from "./http-client";
+import { HttpClient, Interceptor, HttpError, RequestConfig } from "./http-client";
 
 export interface RetryConfig {
   maxRetries?: number;
@@ -24,6 +24,14 @@ export interface RetryConfig {
 // of everyone hammering it in parallel.
 let backendDownUntil = 0;
 const BACKEND_DOWN_COOLDOWN_MS = 15000;
+
+/** True while the backend is in its post-502 cooldown — other layers can use this to back off. */
+export function isBackendDown(): boolean {
+  return Date.now() < backendDownUntil;
+}
+
+const isAuthRecoveryRoute = (url: string) =>
+  url.includes("/auth/login") || url.includes("/auth/refresh");
 
 export class RetryInterceptor implements Interceptor {
   private maxRetries: number;
@@ -48,6 +56,22 @@ export class RetryInterceptor implements Interceptor {
       return error.isRetryable ?? false;
     });
   }
+
+  // Circuit breaker: while the backend is in its post-502 cooldown, fail requests BEFORE they hit
+  // the network. Without this, a component that re-renders/refetches (e.g. the auth `me` query on a
+  // redirect loop) keeps firing real requests at the proxy every few ms — the "hitting after and
+  // after" storm — even though each one only fails fast. Auth login/refresh bypass so the user can
+  // still recover. Throwing 503 (not 502) so it doesn't itself re-arm the cooldown.
+  request = async (config: RequestConfig): Promise<RequestConfig> => {
+    if (!isAuthRecoveryRoute(config.url) && isBackendDown()) {
+      throw new HttpError("Service temporarily unavailable — backend is unreachable", {
+        status: 503,
+        isRetryable: false,
+        config,
+      });
+    }
+    return config;
+  };
 
   error = async (error: HttpError): Promise<any> => {
     if (!this.httpClient || !error.config) {

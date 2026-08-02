@@ -10,8 +10,9 @@ interface SlideOverPanelProps {
   title: string;
   subtitle?: string;
   icon?: ReactNode;
-  /** sm ~ 28rem, md ~ 42rem, lg ~ 56rem, xl ~ 72rem (all cap out at 100vw on mobile regardless). */
-  width?: 'sm' | 'md' | 'lg' | 'xl';
+  /** sm ~ 28rem, md ~ 42rem, lg ~ 56rem, xl ~ 72rem, full = whole viewport (all cap out at 100vw on
+   *  mobile regardless). */
+  width?: 'sm' | 'md' | 'lg' | 'xl' | 'full';
   footer?: ReactNode;
   children: ReactNode;
   /** When true, ESC and backdrop-click are ignored — for panels with an in-progress edit that
@@ -25,6 +26,7 @@ const WIDTH_CLASS: Record<NonNullable<SlideOverPanelProps['width']>, string> = {
   md: 'max-w-xl',
   lg: 'max-w-2xl',
   xl: 'max-w-4xl',
+  full: 'max-w-none',
 };
 
 const FOCUSABLE_SELECTOR =
@@ -115,21 +117,21 @@ export default function SlideOverPanel({
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-            className={`relative w-full ${WIDTH_CLASS[width]} bg-stone-50 h-full shadow-2xl border-l border-stone-200 flex flex-col z-10 overflow-hidden`}
+            className={`relative w-full ${WIDTH_CLASS[width]} bg-subtle h-full shadow-2xl border-l border-line flex flex-col z-10 overflow-hidden`}
           >
-            <div className="flex-none px-4 sm:px-8 py-4 sm:py-6 bg-white border-b border-stone-200 flex items-center justify-between gap-3">
+            <div className="flex-none px-4 sm:px-8 py-4 sm:py-6 bg-surface border-b border-line flex items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
-                {icon && <div className="p-2 sm:p-2.5 bg-emerald-50 rounded-xl shrink-0">{icon}</div>}
+                {icon && <div className="p-2 sm:p-2.5 bg-primary-soft rounded-xl shrink-0">{icon}</div>}
                 <div className="min-w-0">
-                  <h2 className="text-sm sm:text-xl font-bold text-stone-900 truncate">{title}</h2>
+                  <h2 className="text-sm sm:text-xl font-bold text-content truncate">{title}</h2>
                   {subtitle && (
-                    <p className="text-xs sm:text-sm text-stone-500 font-medium truncate">{subtitle}</p>
+                    <p className="text-xs sm:text-sm text-muted font-medium truncate">{subtitle}</p>
                   )}
                 </div>
               </div>
               <button
                 onClick={onClose}
-                className="p-2 text-stone-400 hover:text-stone-600 hover:bg-stone-100 rounded-full transition-colors shrink-0"
+                className="p-2 text-faint hover:text-muted hover:bg-subtle rounded-full transition-colors shrink-0"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -138,7 +140,7 @@ export default function SlideOverPanel({
             <div className="flex-1 overflow-y-auto p-4 sm:p-8 custom-scrollbar">{children}</div>
 
             {footer && (
-              <div className="flex-none px-4 sm:px-8 py-3.5 sm:py-5 bg-white border-t border-stone-200 flex flex-wrap justify-end gap-3 items-center">
+              <div className="flex-none px-4 sm:px-8 py-3.5 sm:py-5 bg-surface border-t border-line flex flex-wrap justify-end gap-3 items-center">
                 {footer}
               </div>
             )}

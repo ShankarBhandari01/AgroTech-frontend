@@ -107,7 +107,7 @@ const RegisterFormNew: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex flex-col lg:flex-row antialiased font-sans">
+    <div className="min-h-screen bg-app flex flex-col lg:flex-row antialiased font-sans">
       {/* LEFT COLUMN: Stripe / Uber Style Brand Showcase (50% width) */}
       <div className="lg:w-1/2 bg-[#0A2540] text-white p-8 lg:p-14 flex flex-col justify-between relative overflow-hidden">
         {/* Background Accent Glows */}
@@ -118,11 +118,11 @@ const RegisterFormNew: React.FC = () => {
         <div className="relative z-10 flex items-center justify-between">
           <Link
             href="/"
-            className="inline-flex items-center gap-2 text-xs font-semibold text-slate-300 hover:text-white transition bg-slate-800/60 px-3.5 py-2 rounded-xl border border-slate-700/60 backdrop-blur-md"
+            className="inline-flex items-center gap-2 text-xs font-semibold text-faint hover:text-white transition bg-slate-800/60 px-3.5 py-2 rounded-xl border border-slate-700/60 backdrop-blur-md"
           >
             <ArrowLeft className="w-4 h-4" /> Back to Home
           </Link>
-          <span className="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+          <span className="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-primary/30">
             Account Registration
           </span>
         </div>
@@ -142,7 +142,7 @@ const RegisterFormNew: React.FC = () => {
             <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-white leading-tight">
               Join the FarmerXential Early Warning & Agricultural Network
             </h1>
-            <p className="text-sm sm:text-base text-slate-300 font-normal leading-relaxed">
+            <p className="text-sm sm:text-base text-faint font-normal leading-relaxed">
               Connect directly with agricultural authorities, extension agents, and buyers while monitoring field microclimate telemetry in real time.
             </p>
           </div>
@@ -155,7 +155,7 @@ const RegisterFormNew: React.FC = () => {
               </div>
               <div>
                 <span className="font-bold block text-white">Role-Based Access</span>
-                <span className="text-slate-400 text-[11px]">Farmers, Buyers & Admins</span>
+                <span className="text-faint text-[11px]">Farmers, Buyers & Admins</span>
               </div>
             </div>
 
@@ -165,14 +165,14 @@ const RegisterFormNew: React.FC = () => {
               </div>
               <div>
                 <span className="font-bold block text-white">Encrypted & Secure</span>
-                <span className="text-slate-400 text-[11px]">Multi-tenant data isolation</span>
+                <span className="text-faint text-[11px]">Multi-tenant data isolation</span>
               </div>
             </div>
           </div>
         </div>
 
         {/* Bottom Ticker Footer */}
-        <div className="relative z-10 pt-6 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
+        <div className="relative z-10 pt-6 border-t border-slate-800/80 flex items-center justify-between text-xs text-faint">
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
             <span>Join 48,000+ monitored agricultural users</span>
@@ -182,7 +182,7 @@ const RegisterFormNew: React.FC = () => {
       </div>
 
       {/* RIGHT COLUMN: Form Canvas (50% width) */}
-      <div className="lg:w-1/2 flex items-center justify-center p-6 sm:p-10 lg:p-14 bg-[#F8FAFC]">
+      <div className="lg:w-1/2 flex items-center justify-center p-6 sm:p-10 lg:p-14 bg-app">
         <div className="w-full max-w-xl space-y-6">
           {/* Header for Form View */}
           <div className="text-left space-y-2">
@@ -195,16 +195,16 @@ const RegisterFormNew: React.FC = () => {
               />
             </div>
 
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-content tracking-tight">
               Create your account
             </h2>
-            <p className="text-xs sm:text-sm text-slate-500 font-medium">
+            <p className="text-xs sm:text-sm text-muted font-medium">
               Select your role and fill in your details to get started
             </p>
           </div>
 
           {/* Form Card Container */}
-          <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-xl border border-slate-200/80 space-y-6">
+          <div className="bg-surface rounded-3xl p-6 sm:p-8 shadow-xl border border-line/80 space-y-6">
             <Formik
               initialValues={initialValues}
               validationSchema={registrationSchema}
@@ -214,7 +214,7 @@ const RegisterFormNew: React.FC = () => {
                 <Form className="space-y-6">
                   {/* Select Role */}
                   <div className="space-y-2">
-                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
+                    <label className="block text-xs font-bold uppercase tracking-wider text-muted">
                       Select Account Type <span className="text-rose-500">*</span>
                     </label>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -236,7 +236,7 @@ const RegisterFormNew: React.FC = () => {
 
                   {/* Personal Information */}
                   <div className="space-y-4">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 border-b border-slate-100 pb-2">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-faint border-b border-line pb-2">
                       Personal Details
                     </h3>
 
@@ -312,7 +312,7 @@ const RegisterFormNew: React.FC = () => {
 
                   {/* Security Fields */}
                   <div className="space-y-4 pt-2">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 border-b border-slate-100 pb-2">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-faint border-b border-line pb-2">
                       Security & Password
                     </h3>
 
@@ -366,10 +366,10 @@ const RegisterFormNew: React.FC = () => {
                         name="agreeToTerms"
                         checked={values.agreeToTerms}
                         onChange={handleChange}
-                        className="mt-0.5 w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                        className="mt-0.5 w-4 h-4 rounded border-line-strong text-primary focus:ring-primary cursor-pointer"
                       />
-                      <span className="text-xs text-slate-600 group-hover:text-slate-900 leading-relaxed font-medium">
-                        I agree to the <Link href="/terms" className="text-emerald-600 hover:underline font-bold">Terms of Service</Link> and <Link href="/privacy" className="text-emerald-600 hover:underline font-bold">Privacy Policy</Link>
+                      <span className="text-xs text-muted group-hover:text-content leading-relaxed font-medium">
+                        I agree to the <Link href="/terms" className="text-primary hover:underline font-bold">Terms of Service</Link> and <Link href="/privacy" className="text-primary hover:underline font-bold">Privacy Policy</Link>
                       </span>
                     </label>
                     {errors.agreeToTerms && touched.agreeToTerms && (
@@ -394,9 +394,9 @@ const RegisterFormNew: React.FC = () => {
                   </button>
 
                   <div className="text-center pt-2">
-                    <p className="text-xs text-slate-500 font-medium">
+                    <p className="text-xs text-muted font-medium">
                       Already have an account?{' '}
-                      <Link href="/login" className="text-emerald-600 hover:text-emerald-700 font-bold transition">
+                      <Link href="/login" className="text-primary hover:text-primary-strong font-bold transition">
                         Sign in here
                       </Link>
                     </p>

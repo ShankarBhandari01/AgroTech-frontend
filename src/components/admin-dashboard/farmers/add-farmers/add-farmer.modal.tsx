@@ -202,7 +202,7 @@ export const AddFarmerModal = ({ open, onClose }: AddFarmerModalProps) => {
       isOpen={open}
       onClose={resetAndClose}
       width="lg"
-      icon={<User2 className="w-5 h-5 text-emerald-600" />}
+      icon={<User2 className="w-5 h-5 text-primary" />}
       title="Add New Farmer"
       subtitle="Register a new farmer into the system directory"
       footer={
@@ -210,7 +210,7 @@ export const AddFarmerModal = ({ open, onClose }: AddFarmerModalProps) => {
           <button
             type="button"
             onClick={resetAndClose}
-            className="px-6 py-2.5 text-sm font-bold text-stone-600 bg-white border border-stone-200 rounded-xl hover:bg-stone-50 hover:text-stone-900 transition-colors"
+            className="px-6 py-2.5 text-sm font-bold text-muted bg-surface border border-line rounded-xl hover:bg-subtle hover:text-content transition-colors"
           >
             Cancel
           </button>
@@ -218,7 +218,7 @@ export const AddFarmerModal = ({ open, onClose }: AddFarmerModalProps) => {
             type="submit"
             form="add-farmer-form"
             disabled={addFarmer.isPending}
-            className="px-8 py-2.5 text-sm font-bold text-white bg-emerald-600 rounded-xl hover:bg-emerald-700 focus:ring-4 focus:ring-emerald-600/20 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center gap-2 shadow-sm shadow-emerald-600/20"
+            className="px-8 py-2.5 text-sm font-bold text-white bg-primary rounded-xl hover:bg-primary focus:ring-4 focus:ring-primary/20 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center gap-2 shadow-sm shadow-emerald-600/20"
           >
             {addFarmer.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
             {addFarmer.isPending ? 'Adding...' : 'Add Farmer'}
@@ -229,8 +229,8 @@ export const AddFarmerModal = ({ open, onClose }: AddFarmerModalProps) => {
       <form id="add-farmer-form" onSubmit={handleSubmit} noValidate className="space-y-8 max-w-xl mx-auto">
 
         {/* Personal Information & Identity */}
-        <div className="bg-white p-6 rounded-2xl border border-stone-200 shadow-sm space-y-5">
-          <h3 className="text-sm font-bold text-stone-400 uppercase tracking-widest flex items-center gap-2 mb-2">
+        <div className="bg-surface p-6 rounded-2xl border border-line shadow-sm space-y-5">
+          <h3 className="text-sm font-bold text-faint uppercase tracking-widest flex items-center gap-2 mb-2">
             Personal Information & Identity
           </h3>
 
@@ -270,13 +270,13 @@ export const AddFarmerModal = ({ open, onClose }: AddFarmerModalProps) => {
                 <option value="Other">Other</option>
               </Select>
             </Field>
-            <div className="sm:col-span-2 bg-stone-50/80 p-4 rounded-xl border border-stone-200 space-y-3">
+            <div className="sm:col-span-2 bg-subtle/80 p-4 rounded-xl border border-line space-y-3">
               <div className="flex items-center justify-between">
-                <label className="block text-xs font-semibold text-stone-700 uppercase tracking-wider">Initial Password</label>
+                <label className="block text-xs font-semibold text-content uppercase tracking-wider">Initial Password</label>
                 <button
                   type="button"
                   onClick={() => updateField('password', generateRandomPassword())}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-600 hover:text-emerald-700 bg-white hover:bg-emerald-50 px-3 py-1.5 rounded-lg border border-stone-200 transition-colors shadow-sm"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:text-primary-strong bg-surface hover:bg-primary-soft px-3 py-1.5 rounded-lg border border-line transition-colors shadow-sm"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
                   Generate New
@@ -288,20 +288,20 @@ export const AddFarmerModal = ({ open, onClose }: AddFarmerModalProps) => {
                 value={form.password}
                 onChange={(value) => updateField('password', value)}
                 error={!!errors.password}
-                inputClassName="bg-white"
+                inputClassName="bg-surface"
               />
               {errors.password && <p className="mt-1 text-xs text-rose-500 font-medium">{errors.password}</p>}
-              <div className="flex items-center justify-between text-xs text-stone-500 font-medium pt-1">
+              <div className="flex items-center justify-between text-xs text-muted font-medium pt-1">
                 <span>🔑 Password generated automatically.</span>
-                <span className="text-emerald-600 font-semibold">Ready for SMS/Email dispatch</span>
+                <span className="text-primary font-semibold">Ready for SMS/Email dispatch</span>
               </div>
             </div>
           </div>
         </div>
 
         {/* Location & GPS Details */}
-        <div className="bg-white p-6 rounded-2xl border border-stone-200 shadow-sm space-y-5">
-          <h3 className="text-sm font-bold text-stone-400 uppercase tracking-widest flex items-center gap-2 mb-2">
+        <div className="bg-surface p-6 rounded-2xl border border-line shadow-sm space-y-5">
+          <h3 className="text-sm font-bold text-faint uppercase tracking-widest flex items-center gap-2 mb-2">
             Location & GPS Coordinates
           </h3>
 
@@ -333,8 +333,8 @@ export const AddFarmerModal = ({ open, onClose }: AddFarmerModalProps) => {
         </div>
 
         {/* Farmer & Farm Media Photos */}
-        <div className="bg-white p-6 rounded-2xl border border-stone-200 shadow-sm space-y-5">
-          <h3 className="text-sm font-bold text-stone-400 uppercase tracking-widest flex items-center gap-2 mb-2">
+        <div className="bg-surface p-6 rounded-2xl border border-line shadow-sm space-y-5">
+          <h3 className="text-sm font-bold text-faint uppercase tracking-widest flex items-center gap-2 mb-2">
             Farmer & Farm Photos
           </h3>
 
@@ -349,8 +349,8 @@ export const AddFarmerModal = ({ open, onClose }: AddFarmerModalProps) => {
         </div>
 
         {/* Farm Details */}
-        <div className="bg-white p-6 rounded-2xl border border-stone-200 shadow-sm space-y-5">
-          <h3 className="text-sm font-bold text-stone-400 uppercase tracking-widest flex items-center gap-2 mb-2">
+        <div className="bg-surface p-6 rounded-2xl border border-line shadow-sm space-y-5">
+          <h3 className="text-sm font-bold text-faint uppercase tracking-widest flex items-center gap-2 mb-2">
             Farm Details
           </h3>
 
@@ -367,8 +367,8 @@ export const AddFarmerModal = ({ open, onClose }: AddFarmerModalProps) => {
                     onClick={() => updateField('status', status)}
                     className={`flex-1 rounded-xl border px-3 py-2 text-sm font-bold shadow-sm transition-all ${
                       form.status === status
-                        ? (status === 'Active' ? 'border-emerald-500 bg-emerald-50 text-emerald-700' : 'border-amber-500 bg-amber-50 text-amber-700')
-                        : 'border-stone-200 bg-white text-stone-600 hover:bg-stone-50 hover:border-stone-300'
+                        ? (status === 'Active' ? 'border-primary bg-primary-soft text-primary-strong' : 'border-amber-500 bg-amber-50 text-amber-700')
+                        : 'border-line bg-surface text-muted hover:bg-subtle hover:border-line-strong'
                     }`}
                   >
                     {status}
@@ -379,7 +379,7 @@ export const AddFarmerModal = ({ open, onClose }: AddFarmerModalProps) => {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-stone-700 uppercase tracking-wider mb-3">Crops Grown</label>
+            <label className="block text-xs font-semibold text-content uppercase tracking-wider mb-3">Crops Grown</label>
             <div className="flex flex-wrap gap-2">
               {CROP_OPTIONS.map((crop) => {
                 const active = form.crops.includes(crop);
@@ -388,8 +388,8 @@ export const AddFarmerModal = ({ open, onClose }: AddFarmerModalProps) => {
                     key={crop}
                     className={`inline-flex items-center rounded-xl border px-4 py-2 text-sm font-bold cursor-pointer shadow-sm transition-all ${
                       active
-                        ? 'border-emerald-500 bg-emerald-50 text-emerald-700'
-                        : 'border-stone-200 bg-white text-stone-600 hover:bg-stone-50 hover:border-stone-300'
+                        ? 'border-primary bg-primary-soft text-primary-strong'
+                        : 'border-line bg-surface text-muted hover:bg-subtle hover:border-line-strong'
                     }`}
                   >
                     <input type="checkbox" className="sr-only" checked={active} onChange={() => toggleCrop(crop)} />
@@ -403,8 +403,8 @@ export const AddFarmerModal = ({ open, onClose }: AddFarmerModalProps) => {
         </div>
 
         {/* Socio-Economic & Household Profile */}
-        <div className="bg-white p-6 rounded-2xl border border-stone-200 shadow-sm space-y-5">
-          <h3 className="text-sm font-bold text-stone-400 uppercase tracking-widest flex items-center gap-2 mb-2">
+        <div className="bg-surface p-6 rounded-2xl border border-line shadow-sm space-y-5">
+          <h3 className="text-sm font-bold text-faint uppercase tracking-widest flex items-center gap-2 mb-2">
             Socio-Economic & Household Profile
           </h3>
 

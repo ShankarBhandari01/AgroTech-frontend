@@ -48,19 +48,19 @@ export const FarmerProfileModal = ({
           animate={{ x: 0, opacity: 1 }}
           exit={{ x: '100%', opacity: 0.5 }}
           transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-          className="fixed inset-y-0 right-0 z-50 w-full md:w-[85vw] lg:w-[1050px] bg-stone-50 shadow-2xl flex flex-col overflow-hidden"
+          className="fixed inset-y-0 right-0 z-50 w-full md:w-[85vw] lg:w-[1050px] bg-subtle shadow-2xl flex flex-col overflow-hidden"
         >
           {/* Header Bar */}
-          <div className="flex-none px-6 py-4 bg-white border-b border-stone-200/80 flex items-center justify-between shadow-sm z-10">
+          <div className="flex-none px-6 py-4 bg-surface border-b border-line/80 flex items-center justify-between shadow-sm z-10">
             <div className="flex items-center gap-3">
-              <div className="p-2.5 bg-emerald-50 rounded-2xl border border-emerald-100">
-                <UserCheck className="w-5 h-5 text-emerald-600" />
+              <div className="p-2.5 bg-primary-soft rounded-2xl border border-primary/20">
+                <UserCheck className="w-5 h-5 text-primary" />
               </div>
               <div>
-                <h2 className="text-lg font-bold text-stone-900 leading-tight">
-                  {farmer.firstName} {farmer.lastName}
+                <h2 className="text-lg font-bold text-content leading-tight">
+                  {[farmer.firstName, farmer.lastName].filter(Boolean).join(' ').trim() || ((farmer as any).profile?.nin ? `Farmer • NIN ${(farmer as any).profile.nin}` : 'Farmer')}
                 </h2>
-                <p className="text-xs text-stone-500 font-medium">
+                <p className="text-xs text-muted font-medium">
                   Farmer Profile & ML Risk Assessment Engine
                 </p>
               </div>

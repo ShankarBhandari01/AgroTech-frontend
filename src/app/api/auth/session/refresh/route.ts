@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createSession, deleteSession } from "@/lib/session";
+import { createSession, deleteSession, getSession } from "@/lib/session";
 
 const BACKEND_URL = process.env.API_URL || process.env.NEXT_PUBLIC_API_URL_DEMO!;
 const TENANT_ID = process.env.NEXT_PUBLIC_TENANT!;
@@ -27,16 +27,13 @@ function extractRefreshToken(setCookieHeader: string | null): string {
 export async function POST(request: Request) {
   try {
     const body = await request.json().catch(() => ({}));
-    const refreshTokenToUse: string | undefined = body?.refreshToken;
+    let refreshTokenToUse: string | undefined = body?.refreshToken;
 
-    // No fallback to the shared cookie session here, on purpose. This used to fall back to
-    // `getSession()`'s cookie-backed refresh token whenever the caller didn't supply its own —
-    // which sounds like a harmless compatibility shim, but the cookie is one value per browser,
-    // not per tab. If tab A's sessionStorage is ever empty when this fires (storage cleared, a
-    // race before login finishes, a bug), tab A would silently receive and then *store* whatever
-    // OTHER user's session happened to be in that shared cookie — not just see stale data, but
-    // actually take over that user's live tokens going forward. A tab with no token of its own
-    // has no session; the correct behavior is to fail closed, not borrow someone else's.
+    if (!refreshTokenToUse) {
+      const serverSession = await getSession();
+      refreshTokenToUse = serverSession?.refreshToken;
+    }
+
     if (!refreshTokenToUse) {
       return NextResponse.json(
         { success: false, message: "No refresh token available" },

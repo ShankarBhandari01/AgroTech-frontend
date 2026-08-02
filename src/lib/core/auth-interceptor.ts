@@ -61,18 +61,31 @@ export class AuthInterceptor implements Interceptor {
   error = async (error: HttpError): Promise<never | HttpResponse> => {
     const isAuthRoute = error.config?.url.includes("/auth/refresh") || error.config?.url.includes("/auth/login");
 
-    // Handle 403 Forbidden directly by logging out (as requested by user)
-    if (error.status === 403 && !isAuthRoute) {
-      this.isSessionDead = true;
-      if (typeof window !== "undefined") {
-        window.dispatchEvent(new Event("auth:logout"));
-      }
+    // A 403 means the user is authenticated but not authorized for THIS specific resource — it must
+    // NOT end the session. In a multi-role app, non-admins legitimately hit 403 on admin-only
+    // endpoints (e.g. an extension worker landing on a hub that also fires admin queries). Logging
+    // them out here kicked them straight back to /login the instant they signed in. Let the 403
+    // propagate so the calling query fails gracefully (snackbar / PermissionGuard) while the session
+    // stays intact. Only 401 (invalid/expired token) drives the refresh/logout flow below.
+    if (error.status === 403) {
       throw error;
     }
 
     if (error.status === 401 && this.config.onUnauthorized && this.config.httpClient && error.config && !isAuthRoute) {
       // If we already know the session is dead, don't attempt another refresh
       if (this.isSessionDead) {
+        throw error;
+      }
+
+      // Loop guard: a request is refreshed + retried at most ONCE. If a request that was already
+      // retried after a refresh still comes back 401, refreshing again would just repeat forever
+      // (401 → refresh → retry → 401 → …), pinning the `me` query in a loading state. Instead we
+      // mark the session dead and fail so the app redirects to /login.
+      if ((error.config as any)._authRetried) {
+        this.isSessionDead = true;
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(new Event("auth:logout"));
+        }
         throw error;
       }
 
@@ -92,13 +105,16 @@ export class AuthInterceptor implements Interceptor {
       this.refreshPromise = null;
 
       if (refreshed) {
-        // Retry original request
-        const retryConfig = { ...error.config };
+        // Retry original request (marked so a second 401 won't trigger another refresh — see guard above)
+        const retryConfig = { ...error.config, _authRetried: true } as RequestConfig;
         // Strip out the url prefix since httpClient.request will prepend it again
         if (retryConfig.url.startsWith("http")) {
-            // httpClient handles baseUrl, so we only want the path
-            const urlObj = new URL(retryConfig.url);
-            retryConfig.url = urlObj.pathname + urlObj.search;
+            try {
+              const urlObj = new URL(retryConfig.url);
+              retryConfig.url = urlObj.pathname + urlObj.search;
+            } catch {
+              // Keep original url if parsing fails
+            }
         }
         
         return await this.config.httpClient.request(retryConfig);

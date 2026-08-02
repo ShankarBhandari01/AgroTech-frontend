@@ -98,3 +98,26 @@ export function useRBAC() {
     isAuthenticated,
   };
 }
+
+// Every role a privileged actor may assign/create, in display order.
+export const ASSIGNABLE_ROLES = [
+  'SUPER_ADMIN', 'ADMIN', 'FARMER', 'EXTENSION_WORKER', 'OFFICE_USER', 'GUEST', 'OWNER',
+] as const;
+
+/**
+ * The roles the CURRENT user is allowed to create, derived from their permissions:
+ *  - an admin (users:manage, or an admin/owner role) can create every role;
+ *  - otherwise only the granular ones they hold (today just farmers:create → FARMER).
+ * The creation UI uses this to (a) hide roles they can't create and (b) when exactly one is
+ * creatable, auto-select it and skip the role-picker entirely. Add granular cases here as new
+ * `resource:create` permissions are introduced (e.g. workers:create → EXTENSION_WORKER).
+ */
+export function useCreatableRoles(): string[] {
+  const { hasPermission, hasRole } = useRBAC();
+  const isAdmin = hasRole(['SUPER_ADMIN', 'ADMIN', 'OWNER']) || hasPermission('users', 'manage');
+  if (isAdmin) return [...ASSIGNABLE_ROLES];
+
+  const roles: string[] = [];
+  if (hasPermission('farmers', 'create')) roles.push('FARMER');
+  return roles;
+}

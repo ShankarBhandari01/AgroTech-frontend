@@ -13,7 +13,7 @@ const RealRiskMap = dynamic(() => import('./RealRiskMap'), {
   loading: () => (
     <div className="w-full h-full flex flex-col items-center justify-center bg-slate-900 text-white rounded-2xl border border-slate-800">
       <Loader2 className="w-8 h-8 text-sky-400 animate-spin mb-3" />
-      <span className="text-xs font-mono text-slate-300">Loading GIS Satellite & Risk Tiles...</span>
+      <span className="text-xs font-mono text-faint">Loading GIS Satellite & Risk Tiles...</span>
     </div>
   ),
 });
@@ -122,7 +122,7 @@ export default function NigeriaRiskMap({ regions, alerts, weather, cropHealth }:
       <motion.div 
         initial={{ opacity: 0, scale: 0.98 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="flex-1 relative rounded-2xl overflow-hidden border border-slate-200 shadow-md bg-slate-900"
+        className="flex-1 relative rounded-2xl overflow-hidden border border-line shadow-md bg-slate-900"
       >
         <RealRiskMap
           regionAlerts={regionAlerts}
@@ -136,14 +136,14 @@ export default function NigeriaRiskMap({ regions, alerts, weather, cropHealth }:
             <Layers className="w-4 h-4 text-sky-400" />
             <span>Interactive Regional Risk GIS Map</span>
           </div>
-          <p className="text-[11px] text-slate-300 mt-1">
+          <p className="text-[11px] text-faint mt-1">
             Real-time geospatial hotspot overlay combining Leaflet cartography, Open-Meteo telemetry & NDVI health.
           </p>
         </div>
 
         {/* Legend Overlay */}
         <div className="absolute bottom-4 left-4 z-[400] bg-slate-900/90 text-white p-3 rounded-xl backdrop-blur-md border border-slate-700/80 shadow-lg text-xs space-y-1.5 pointer-events-auto">
-          <div className="font-bold text-[11px] text-slate-400 uppercase tracking-wider mb-1">Risk Severity</div>
+          <div className="font-bold text-[11px] text-faint uppercase tracking-wider mb-1">Risk Severity</div>
           <div className="flex items-center gap-2"><span className="w-3 h-3 rounded-full bg-red-500" /> Critical Risk (80+)</div>
           <div className="flex items-center gap-2"><span className="w-3 h-3 rounded-full bg-orange-500" /> High Warning (60-79)</div>
           <div className="flex items-center gap-2"><span className="w-3 h-3 rounded-full bg-yellow-500" /> Moderate (40-59)</div>
@@ -167,46 +167,46 @@ export default function NigeriaRiskMap({ regions, alerts, weather, cropHealth }:
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -20 }}
               transition={{ duration: 0.2 }}
-              className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-4"
+              className="bg-surface rounded-2xl border border-line/80 shadow-sm p-5 space-y-4"
             >
               <div className="flex items-start justify-between">
                 <div>
-                  <h3 className="font-bold text-slate-900 text-xl">{selectedData.region.name}</h3>
-                  <div className="text-xs text-slate-500 font-mono mt-0.5">{selectedData.lat.toFixed(4)}° N, {selectedData.lng.toFixed(4)}° E</div>
+                  <h3 className="font-bold text-content text-xl">{selectedData.region.name}</h3>
+                  <div className="text-xs text-muted font-mono mt-0.5">{selectedData.lat.toFixed(4)}° N, {selectedData.lng.toFixed(4)}° E</div>
                 </div>
                 <button 
                   onClick={() => setSelected(null)} 
-                  className="text-slate-400 hover:text-slate-600 text-xl leading-none p-1 bg-slate-100 rounded-full w-8 h-8 flex items-center justify-center transition-colors"
+                  className="text-faint hover:text-muted text-xl leading-none p-1 bg-subtle rounded-full w-8 h-8 flex items-center justify-center transition-colors"
                 >
                   ×
                 </button>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
-                <div className="bg-slate-50 rounded-xl p-3 border border-slate-100">
-                  <div className="text-xl font-bold text-slate-900">
+                <div className="bg-subtle rounded-xl p-3 border border-line">
+                  <div className="text-xl font-bold text-content">
                     {((selectedData.region as any).farmers_count || (selectedData.region as any).farmersCount || 450).toLocaleString()}
                   </div>
-                  <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Farmers</div>
+                  <div className="text-[10px] font-bold text-faint uppercase tracking-wider">Farmers</div>
                 </div>
-                <div className="bg-slate-50 rounded-xl p-3 border border-slate-100">
-                  <div className="text-xl font-bold text-slate-900">
+                <div className="bg-subtle rounded-xl p-3 border border-line">
+                  <div className="text-xl font-bold text-content">
                     {(((selectedData.region as any).area_hectares || (selectedData.region as any).areaHectares || 15000) / 1000).toFixed(0)}k
                   </div>
-                  <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Hectares</div>
+                  <div className="text-[10px] font-bold text-faint uppercase tracking-wider">Hectares</div>
                 </div>
               </div>
 
               {selectedData.topAlert && (
                 <div className="space-y-1">
-                  <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Active Regional Alert</div>
+                  <div className="text-[10px] font-bold text-faint uppercase tracking-wider">Active Regional Alert</div>
                   <div className={`rounded-xl p-3.5 border-l-4 ${
                     selectedData.topAlert.level === 'critical' ? 'bg-rose-50 border-rose-500' :
                     selectedData.topAlert.level === 'high' ? 'bg-amber-50 border-amber-500' :
                     'bg-yellow-50 border-yellow-500'
                   }`}>
-                    <div className="font-bold text-sm text-slate-900">{selectedData.topAlert.title}</div>
-                    <div className="text-xs text-slate-600 font-mono mt-1">
+                    <div className="font-bold text-sm text-content">{selectedData.topAlert.title}</div>
+                    <div className="text-xs text-muted font-mono mt-1">
                       Risk Index: {selectedData.topAlert.risk_score}/100
                     </div>
                   </div>
@@ -215,8 +215,8 @@ export default function NigeriaRiskMap({ regions, alerts, weather, cropHealth }:
 
               {selectedData.weather && (
                 <div className="space-y-1">
-                  <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Open-Meteo Telemetry</div>
-                  <div className="grid grid-cols-2 gap-2 text-xs font-semibold text-slate-700 bg-slate-50 p-3 rounded-xl border border-slate-100 font-mono">
+                  <div className="text-[10px] font-bold text-faint uppercase tracking-wider">Open-Meteo Telemetry</div>
+                  <div className="grid grid-cols-2 gap-2 text-xs font-semibold text-content bg-subtle p-3 rounded-xl border border-line font-mono">
                     <div>🌡 {selectedData.weather.temperature_min}–{selectedData.weather.temperature_max}°C</div>
                     <div>💧 {selectedData.weather.rainfall_mm}mm</div>
                     <div>🌬 {selectedData.weather.wind_speed_kmh}km/h</div>
@@ -241,13 +241,13 @@ export default function NigeriaRiskMap({ regions, alerts, weather, cropHealth }:
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 text-center space-y-3"
+              className="bg-surface rounded-2xl border border-line/80 shadow-sm p-6 text-center space-y-3"
             >
               <div className="w-12 h-12 rounded-2xl bg-sky-50 border border-sky-200/60 text-sky-600 flex items-center justify-center mx-auto shadow-2xs">
                 <MapPin className="w-6 h-6" />
               </div>
-              <h4 className="font-bold text-slate-900 text-sm">Geospatial Inspection</h4>
-              <p className="text-xs text-slate-500 leading-relaxed">
+              <h4 className="font-bold text-content text-sm">Geospatial Inspection</h4>
+              <p className="text-xs text-muted leading-relaxed">
                 Click any interactive region pin on the GIS map to inspect live satellite telemetry, risk indices & launch its dedicated 168h microclimate analytics window.
               </p>
             </motion.div>

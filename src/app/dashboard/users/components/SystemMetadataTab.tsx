@@ -23,7 +23,7 @@ export function SystemMetadataTab() {
   // Queries
   const { data: regions = [], isLoading: isLoadingRegions } = useRegionsQuery();
   const { data: specialties = [], isLoading: isLoadingSpecialties } = useSpecialtiesQuery();
-  const { data: usersData } = useUsersQuery('all', 1, 100);
+  const { data: usersData } = useUsersQuery('all', 'all', 1, 100);
   const users = usersData?.data || [];
 
   // Mutations
@@ -274,58 +274,58 @@ export function SystemMetadataTab() {
   return (
     <div className="space-y-6">
       {/* Sub Tab Navigation */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-stone-200 shadow-sm">
-        <div className="flex items-center gap-2 bg-stone-100 p-1 rounded-xl">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-surface p-4 rounded-2xl border border-line shadow-sm">
+        <div className="flex items-center gap-2 bg-subtle p-1 rounded-xl">
           <button
             onClick={() => setSubTab('regions')}
             className={`px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-2 ${
               subTab === 'regions' 
-                ? 'bg-white text-emerald-800 shadow-sm' 
-                : 'text-stone-600 hover:text-stone-900'
+                ? 'bg-surface text-primary-strong shadow-sm' 
+                : 'text-muted hover:text-content'
             }`}
           >
-            <MapPin className="w-4 h-4 text-emerald-600" />
+            <MapPin className="w-4 h-4 text-primary" />
             Regions ({regions.length})
           </button>
           <button
             onClick={() => setSubTab('specialties')}
             className={`px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-2 ${
               subTab === 'specialties' 
-                ? 'bg-white text-emerald-800 shadow-sm' 
-                : 'text-stone-600 hover:text-stone-900'
+                ? 'bg-surface text-primary-strong shadow-sm' 
+                : 'text-muted hover:text-content'
             }`}
           >
-            <Stethoscope className="w-4 h-4 text-emerald-600" />
+            <Stethoscope className="w-4 h-4 text-primary" />
             Agent Specialties ({specialties.length})
           </button>
           <button
             onClick={() => setSubTab('office')}
             className={`px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-2 ${
               subTab === 'office' 
-                ? 'bg-white text-emerald-800 shadow-sm' 
-                : 'text-stone-600 hover:text-stone-900'
+                ? 'bg-surface text-primary-strong shadow-sm' 
+                : 'text-muted hover:text-content'
             }`}
           >
-            <Building2 className="w-4 h-4 text-emerald-600" />
+            <Building2 className="w-4 h-4 text-primary" />
             Office Departments ({deptList.length})
           </button>
         </div>
 
         <div className="flex items-center gap-3 w-full sm:w-auto">
           <div className="relative flex-1 sm:w-64">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-400" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-faint" />
             <input
               type="text"
               placeholder={`Search ${subTab}...`}
               value={search}
               onChange={e => setSearch(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-medium focus:bg-white focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:outline-none"
+              className="w-full pl-9 pr-4 py-2 bg-subtle border border-line rounded-xl text-xs font-medium focus:bg-surface focus:ring-2 focus:ring-primary/20 focus:border-primary focus:outline-none"
             />
           </div>
           {subTab === 'regions' && (
             <button
               onClick={() => handleOpenRegionModal()}
-              className="px-4 py-2 bg-emerald-600 text-white rounded-xl text-xs font-bold hover:bg-emerald-700 transition-colors flex items-center gap-1.5 shadow-sm whitespace-nowrap"
+              className="px-4 py-2 bg-primary text-white rounded-xl text-xs font-bold hover:bg-primary transition-colors flex items-center gap-1.5 shadow-sm whitespace-nowrap"
             >
               <Plus className="w-4 h-4" />
               Add Region
@@ -334,7 +334,7 @@ export function SystemMetadataTab() {
           {subTab === 'specialties' && (
             <button
               onClick={() => handleOpenSpecialtyModal()}
-              className="px-4 py-2 bg-emerald-600 text-white rounded-xl text-xs font-bold hover:bg-emerald-700 transition-colors flex items-center gap-1.5 shadow-sm whitespace-nowrap"
+              className="px-4 py-2 bg-primary text-white rounded-xl text-xs font-bold hover:bg-primary transition-colors flex items-center gap-1.5 shadow-sm whitespace-nowrap"
             >
               <Plus className="w-4 h-4" />
               Add Specialty
@@ -343,7 +343,7 @@ export function SystemMetadataTab() {
           {subTab === 'office' && (
             <button
               onClick={() => handleOpenDeptModal()}
-              className="px-4 py-2 bg-emerald-600 text-white rounded-xl text-xs font-bold hover:bg-emerald-700 transition-colors flex items-center gap-1.5 shadow-sm whitespace-nowrap"
+              className="px-4 py-2 bg-primary text-white rounded-xl text-xs font-bold hover:bg-primary transition-colors flex items-center gap-1.5 shadow-sm whitespace-nowrap"
             >
               <Plus className="w-4 h-4" />
               Add Department
@@ -357,9 +357,9 @@ export function SystemMetadataTab() {
         <div className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {isLoadingRegions ? (
-              <div className="col-span-full py-12 text-center text-stone-500 font-medium">Loading registered regions...</div>
+              <div className="col-span-full py-12 text-center text-muted font-medium">Loading registered regions...</div>
             ) : filteredRegions.length === 0 ? (
-              <div className="col-span-full py-12 text-center text-stone-500 font-medium bg-white rounded-2xl border border-stone-200">No regions found. Click "+ Add Region" to create one.</div>
+              <div className="col-span-full py-12 text-center text-muted font-medium bg-surface rounded-2xl border border-line">No regions found. Click "+ Add Region" to create one.</div>
             ) : (
               paginatedRegions.map((reg: any) => {
                 const assignedWorkersCount = users.filter((u: any) => 
@@ -372,7 +372,7 @@ export function SystemMetadataTab() {
 
                 if (isEditing) {
                   return (
-                    <div key={reg.id} className="bg-emerald-50/60 p-5 rounded-2xl border-2 border-emerald-500 shadow-md space-y-3">
+                    <div key={reg.id} className="bg-primary-soft/60 p-5 rounded-2xl border-2 border-primary shadow-md space-y-3">
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex-1 space-y-2">
                           <input 
@@ -380,27 +380,27 @@ export function SystemMetadataTab() {
                             value={inlineRegionData.name || ''} 
                             onChange={(e) => setInlineRegionData({ ...inlineRegionData, name: e.target.value })}
                             placeholder="Region Name"
-                            className="w-full px-3 py-1.5 bg-white border border-emerald-300 rounded-lg text-sm font-bold text-stone-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                            className="w-full px-3 py-1.5 bg-surface border border-emerald-300 rounded-lg text-sm font-bold text-content focus:outline-none focus:ring-2 focus:ring-primary"
                           />
                           <input 
                             type="text" 
                             value={inlineRegionData.district || ''} 
                             onChange={(e) => setInlineRegionData({ ...inlineRegionData, district: e.target.value })}
                             placeholder="District / State"
-                            className="w-full px-3 py-1 bg-white border border-emerald-300 rounded-lg text-xs font-medium text-stone-700 focus:outline-none"
+                            className="w-full px-3 py-1 bg-surface border border-emerald-300 rounded-lg text-xs font-medium text-content focus:outline-none"
                           />
                         </div>
                         <div className="flex items-center gap-1.5">
                           <button 
                             onClick={() => handleSaveInlineRegion(reg.id)} 
-                            className="p-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 shadow-sm transition-all"
+                            className="p-2 bg-primary text-white rounded-lg hover:bg-primary shadow-sm transition-all"
                             title="Save Changes"
                           >
                             <Check className="w-4 h-4" />
                           </button>
                           <button 
                             onClick={() => setInlineEditingRegionId(null)} 
-                            className="p-2 bg-white text-stone-600 border border-stone-200 rounded-lg hover:bg-stone-100 transition-all"
+                            className="p-2 bg-surface text-muted border border-line rounded-lg hover:bg-subtle transition-all"
                             title="Cancel"
                           >
                             <X className="w-4 h-4" />
@@ -408,44 +408,44 @@ export function SystemMetadataTab() {
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-2 pt-2 border-t border-emerald-200/60">
+                      <div className="grid grid-cols-2 gap-2 pt-2 border-t border-primary/25">
                         <div>
-                          <label className="text-[10px] font-bold text-emerald-800 uppercase">Area (ha)</label>
+                          <label className="text-[10px] font-bold text-primary-strong uppercase">Area (ha)</label>
                           <input 
                             type="number" 
                             value={inlineRegionData.areaHectares || ''} 
                             onChange={(e) => setInlineRegionData({ ...inlineRegionData, areaHectares: e.target.value })}
-                            className="w-full px-2.5 py-1 bg-white border border-emerald-300 rounded-md text-xs font-bold"
+                            className="w-full px-2.5 py-1 bg-surface border border-emerald-300 rounded-md text-xs font-bold"
                           />
                         </div>
                         <div>
-                          <label className="text-[10px] font-bold text-emerald-800 uppercase">Active Farmers</label>
+                          <label className="text-[10px] font-bold text-primary-strong uppercase">Active Farmers</label>
                           <input 
                             type="number" 
                             value={inlineRegionData.farmersCount || ''} 
                             onChange={(e) => setInlineRegionData({ ...inlineRegionData, farmersCount: e.target.value })}
-                            className="w-full px-2.5 py-1 bg-white border border-emerald-300 rounded-md text-xs font-bold"
+                            className="w-full px-2.5 py-1 bg-surface border border-emerald-300 rounded-md text-xs font-bold"
                           />
                         </div>
                       </div>
 
                       <div className="grid grid-cols-2 gap-2 pt-1">
                         <div>
-                          <label className="text-[10px] font-bold text-emerald-800 uppercase">Latitude</label>
+                          <label className="text-[10px] font-bold text-primary-strong uppercase">Latitude</label>
                           <input 
                             type="text" 
                             value={inlineRegionData.latitude || ''} 
                             onChange={(e) => setInlineRegionData({ ...inlineRegionData, latitude: e.target.value })}
-                            className="w-full px-2 py-1 bg-white border border-emerald-300 rounded-md text-xs font-mono"
+                            className="w-full px-2 py-1 bg-surface border border-emerald-300 rounded-md text-xs font-mono"
                           />
                         </div>
                         <div>
-                          <label className="text-[10px] font-bold text-emerald-800 uppercase">Longitude</label>
+                          <label className="text-[10px] font-bold text-primary-strong uppercase">Longitude</label>
                           <input 
                             type="text" 
                             value={inlineRegionData.longitude || ''} 
                             onChange={(e) => setInlineRegionData({ ...inlineRegionData, longitude: e.target.value })}
-                            className="w-full px-2 py-1 bg-white border border-emerald-300 rounded-md text-xs font-mono"
+                            className="w-full px-2 py-1 bg-surface border border-emerald-300 rounded-md text-xs font-mono"
                           />
                         </div>
                       </div>
@@ -454,44 +454,44 @@ export function SystemMetadataTab() {
                 }
 
                 return (
-                  <div key={reg.id} className="bg-white p-5 rounded-2xl border border-stone-200 shadow-sm hover:border-emerald-300 transition-all group">
+                  <div key={reg.id} className="bg-surface p-5 rounded-2xl border border-line shadow-sm hover:border-emerald-300 transition-all group">
                     <div className="flex items-start justify-between mb-3">
                       <div className="flex items-center gap-3">
-                        <div className="p-2.5 bg-emerald-50 rounded-xl group-hover:scale-105 transition-transform">
-                          <Globe2 className="w-5 h-5 text-emerald-600" />
+                        <div className="p-2.5 bg-primary-soft rounded-xl group-hover:scale-105 transition-transform">
+                          <Globe2 className="w-5 h-5 text-primary" />
                         </div>
                         <div>
-                          <h3 className="font-bold text-stone-900 text-base">{reg.name}</h3>
-                          <p className="text-xs font-medium text-stone-500">{reg.district || reg.name} District</p>
+                          <h3 className="font-bold text-content text-base">{reg.name}</h3>
+                          <p className="text-xs font-medium text-muted">{reg.district || reg.name} District</p>
                         </div>
                       </div>
                       <div className="flex items-center gap-1">
-                        <button onClick={() => handleStartInlineRegionEdit(reg)} className="p-1.5 text-stone-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors" title="Inline Edit">
+                        <button onClick={() => handleStartInlineRegionEdit(reg)} className="p-1.5 text-faint hover:text-primary hover:bg-primary-soft rounded-lg transition-colors" title="Inline Edit">
                           <Edit2 className="w-4 h-4" />
                         </button>
-                        <button onClick={() => handleDeleteRegion(reg)} className="p-1.5 text-stone-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors" title="Delete Region">
+                        <button onClick={() => handleDeleteRegion(reg)} className="p-1.5 text-faint hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors" title="Delete Region">
                           <Trash2 className="w-4 h-4" />
                         </button>
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-3 pt-3 border-t border-stone-100">
-                      <div className="bg-stone-50 p-2.5 rounded-xl border border-stone-100">
-                        <p className="text-[10px] font-bold text-stone-400 uppercase tracking-wider">Area Hectares</p>
-                        <p className="text-sm font-bold text-stone-800 mt-0.5">{(reg.area_hectares || reg.areaHectares || 0).toLocaleString()} ha</p>
+                    <div className="grid grid-cols-2 gap-3 pt-3 border-t border-line">
+                      <div className="bg-subtle p-2.5 rounded-xl border border-line">
+                        <p className="text-[10px] font-bold text-faint uppercase tracking-wider">Area Hectares</p>
+                        <p className="text-sm font-bold text-content mt-0.5">{(reg.area_hectares || reg.areaHectares || 0).toLocaleString()} ha</p>
                       </div>
-                      <div className="bg-stone-50 p-2.5 rounded-xl border border-stone-100">
-                        <p className="text-[10px] font-bold text-stone-400 uppercase tracking-wider">Active Farmers</p>
-                        <p className="text-sm font-bold text-stone-800 mt-0.5">{(reg.farmers_count || reg.farmersCount || 0).toLocaleString()}</p>
+                      <div className="bg-subtle p-2.5 rounded-xl border border-line">
+                        <p className="text-[10px] font-bold text-faint uppercase tracking-wider">Active Farmers</p>
+                        <p className="text-sm font-bold text-content mt-0.5">{(reg.farmers_count || reg.farmersCount || 0).toLocaleString()}</p>
                       </div>
                     </div>
 
-                    <div className="mt-3 pt-2 flex items-center justify-between text-xs text-stone-500 font-medium">
-                      <span className="flex items-center gap-1.5 text-emerald-700 font-semibold bg-emerald-50 px-2.5 py-1 rounded-md">
+                    <div className="mt-3 pt-2 flex items-center justify-between text-xs text-muted font-medium">
+                      <span className="flex items-center gap-1.5 text-primary-strong font-semibold bg-primary-soft px-2.5 py-1 rounded-md">
                         <Users className="w-3.5 h-3.5" />
                         {assignedWorkersCount} Extension Agents
                       </span>
-                      <span className="font-mono text-[11px] text-stone-400">
+                      <span className="font-mono text-[11px] text-faint">
                         {reg.coordinates?.lat || reg.latitude}, {reg.coordinates?.lng || reg.longitude}
                       </span>
                     </div>
@@ -503,17 +503,17 @@ export function SystemMetadataTab() {
 
           {/* Region Pagination Controls */}
           {filteredRegions.length > 0 && (
-            <div className="flex items-center justify-between bg-white px-5 py-3 rounded-2xl border border-stone-200 shadow-sm">
-              <p className="text-xs font-medium text-stone-600">
-                Showing <span className="font-bold text-stone-900">{(regionPage - 1) * itemsPerPage + 1}</span> to{" "}
-                <span className="font-bold text-stone-900">{Math.min(regionPage * itemsPerPage, filteredRegions.length)}</span> of{" "}
-                <span className="font-bold text-stone-900">{filteredRegions.length}</span> regions
+            <div className="flex items-center justify-between bg-surface px-5 py-3 rounded-2xl border border-line shadow-sm">
+              <p className="text-xs font-medium text-muted">
+                Showing <span className="font-bold text-content">{(regionPage - 1) * itemsPerPage + 1}</span> to{" "}
+                <span className="font-bold text-content">{Math.min(regionPage * itemsPerPage, filteredRegions.length)}</span> of{" "}
+                <span className="font-bold text-content">{filteredRegions.length}</span> regions
               </p>
               <div className="flex items-center gap-1.5">
                 <button
                   onClick={() => setRegionPage((p) => Math.max(1, p - 1))}
                   disabled={regionPage === 1}
-                  className="p-1.5 rounded-lg border border-stone-200 text-stone-600 hover:bg-stone-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  className="p-1.5 rounded-lg border border-line text-muted hover:bg-subtle disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
@@ -523,8 +523,8 @@ export function SystemMetadataTab() {
                     onClick={() => setRegionPage(p)}
                     className={`w-7 h-7 rounded-lg text-xs font-bold transition-all ${
                       regionPage === p
-                        ? "bg-emerald-600 text-white shadow-sm"
-                        : "text-stone-600 hover:bg-stone-100"
+                        ? "bg-primary text-white shadow-sm"
+                        : "text-muted hover:bg-subtle"
                     }`}
                   >
                     {p}
@@ -533,7 +533,7 @@ export function SystemMetadataTab() {
                 <button
                   onClick={() => setRegionPage((p) => Math.min(totalRegionPages, p + 1))}
                   disabled={regionPage >= totalRegionPages}
-                  className="p-1.5 rounded-lg border border-stone-200 text-stone-600 hover:bg-stone-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  className="p-1.5 rounded-lg border border-line text-muted hover:bg-subtle disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                 >
                   <ChevronRight className="w-4 h-4" />
                 </button>
@@ -548,35 +548,35 @@ export function SystemMetadataTab() {
         <div className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {isLoadingSpecialties ? (
-              <div className="col-span-full py-12 text-center text-stone-500 font-medium">Loading specialties...</div>
+              <div className="col-span-full py-12 text-center text-muted font-medium">Loading specialties...</div>
             ) : filteredSpecialties.length === 0 ? (
-              <div className="col-span-full py-12 text-center text-stone-500 font-medium bg-white rounded-2xl border border-stone-200">No specialties found. Click "+ Add Specialty" to create one.</div>
+              <div className="col-span-full py-12 text-center text-muted font-medium bg-surface rounded-2xl border border-line">No specialties found. Click "+ Add Specialty" to create one.</div>
             ) : (
               paginatedSpecialties.map((spec: any) => {
                 const isEditing = inlineEditingSpecialtyId === spec.id;
 
                 if (isEditing) {
                   return (
-                    <div key={spec.id} className="bg-emerald-50/60 p-5 rounded-2xl border-2 border-emerald-500 shadow-md space-y-3">
+                    <div key={spec.id} className="bg-primary-soft/60 p-5 rounded-2xl border-2 border-primary shadow-md space-y-3">
                       <div className="flex items-center justify-between gap-2">
                         <input 
                           type="text" 
                           value={inlineSpecialtyData.name || ''} 
                           onChange={(e) => setInlineSpecialtyData({ ...inlineSpecialtyData, name: e.target.value })}
                           placeholder="Specialty Name"
-                          className="flex-1 px-3 py-1.5 bg-white border border-emerald-300 rounded-lg text-sm font-bold text-stone-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                          className="flex-1 px-3 py-1.5 bg-surface border border-emerald-300 rounded-lg text-sm font-bold text-content focus:outline-none focus:ring-2 focus:ring-primary"
                         />
                         <div className="flex items-center gap-1.5">
                           <button 
                             onClick={() => handleSaveInlineSpecialty(spec.id)} 
-                            className="p-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 shadow-sm transition-all"
+                            className="p-2 bg-primary text-white rounded-lg hover:bg-primary shadow-sm transition-all"
                             title="Save Changes"
                           >
                             <Check className="w-4 h-4" />
                           </button>
                           <button 
                             onClick={() => setInlineEditingSpecialtyId(null)} 
-                            className="p-2 bg-white text-stone-600 border border-stone-200 rounded-lg hover:bg-stone-100 transition-all"
+                            className="p-2 bg-surface text-muted border border-line rounded-lg hover:bg-subtle transition-all"
                             title="Cancel"
                           >
                             <X className="w-4 h-4" />
@@ -588,40 +588,40 @@ export function SystemMetadataTab() {
                         value={inlineSpecialtyData.description || ''} 
                         onChange={(e) => setInlineSpecialtyData({ ...inlineSpecialtyData, description: e.target.value })}
                         placeholder="Description"
-                        className="w-full px-3 py-1.5 bg-white border border-emerald-300 rounded-lg text-xs font-medium text-stone-700 focus:outline-none"
+                        className="w-full px-3 py-1.5 bg-surface border border-emerald-300 rounded-lg text-xs font-medium text-content focus:outline-none"
                       />
                     </div>
                   );
                 }
 
                 return (
-                  <div key={spec.id} className="bg-white p-5 rounded-2xl border border-stone-200 shadow-sm hover:border-emerald-300 transition-all group">
+                  <div key={spec.id} className="bg-surface p-5 rounded-2xl border border-line shadow-sm hover:border-emerald-300 transition-all group">
                     <div className="flex items-start justify-between mb-3">
                       <div className="flex items-center gap-3">
-                        <div className="p-2.5 bg-emerald-50 rounded-xl group-hover:scale-105 transition-transform">
-                          <Stethoscope className="w-5 h-5 text-emerald-600" />
+                        <div className="p-2.5 bg-primary-soft rounded-xl group-hover:scale-105 transition-transform">
+                          <Stethoscope className="w-5 h-5 text-primary" />
                         </div>
                         <div>
-                          <h3 className="font-bold text-stone-900 text-base">{spec.name}</h3>
-                          <p className="text-xs font-medium text-stone-500 line-clamp-2">{spec.description || 'Agricultural field domain expertise'}</p>
+                          <h3 className="font-bold text-content text-base">{spec.name}</h3>
+                          <p className="text-xs font-medium text-muted line-clamp-2">{spec.description || 'Agricultural field domain expertise'}</p>
                         </div>
                       </div>
                       <div className="flex items-center gap-1">
-                        <button onClick={() => handleStartInlineSpecialtyEdit(spec)} className="p-1.5 text-stone-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors" title="Inline Edit">
+                        <button onClick={() => handleStartInlineSpecialtyEdit(spec)} className="p-1.5 text-faint hover:text-primary hover:bg-primary-soft rounded-lg transition-colors" title="Inline Edit">
                           <Edit2 className="w-4 h-4" />
                         </button>
-                        <button onClick={() => handleDeleteSpecialty(spec)} className="p-1.5 text-stone-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors" title="Delete Specialty">
+                        <button onClick={() => handleDeleteSpecialty(spec)} className="p-1.5 text-faint hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors" title="Delete Specialty">
                           <Trash2 className="w-4 h-4" />
                         </button>
                       </div>
                     </div>
 
-                    <div className="mt-4 pt-3 border-t border-stone-100 flex items-center justify-between text-xs">
-                      <span className="px-2.5 py-1 bg-emerald-50 text-emerald-800 rounded-md font-semibold border border-emerald-200 flex items-center gap-1">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                    <div className="mt-4 pt-3 border-t border-line flex items-center justify-between text-xs">
+                      <span className="px-2.5 py-1 bg-primary-soft text-primary-strong rounded-md font-semibold border border-primary/25 flex items-center gap-1">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-primary" />
                         Active Field Domain
                       </span>
-                      <span className="text-stone-400 font-mono text-[11px]">ID: {spec.id.substring(0, 8)}</span>
+                      <span className="text-faint font-mono text-[11px]">ID: {spec.id.substring(0, 8)}</span>
                     </div>
                   </div>
                 );
@@ -631,17 +631,17 @@ export function SystemMetadataTab() {
 
           {/* Specialty Pagination Controls */}
           {filteredSpecialties.length > 0 && (
-            <div className="flex items-center justify-between bg-white px-5 py-3 rounded-2xl border border-stone-200 shadow-sm">
-              <p className="text-xs font-medium text-stone-600">
-                Showing <span className="font-bold text-stone-900">{(specialtyPage - 1) * itemsPerPage + 1}</span> to{" "}
-                <span className="font-bold text-stone-900">{Math.min(specialtyPage * itemsPerPage, filteredSpecialties.length)}</span> of{" "}
-                <span className="font-bold text-stone-900">{filteredSpecialties.length}</span> specialties
+            <div className="flex items-center justify-between bg-surface px-5 py-3 rounded-2xl border border-line shadow-sm">
+              <p className="text-xs font-medium text-muted">
+                Showing <span className="font-bold text-content">{(specialtyPage - 1) * itemsPerPage + 1}</span> to{" "}
+                <span className="font-bold text-content">{Math.min(specialtyPage * itemsPerPage, filteredSpecialties.length)}</span> of{" "}
+                <span className="font-bold text-content">{filteredSpecialties.length}</span> specialties
               </p>
               <div className="flex items-center gap-1.5">
                 <button
                   onClick={() => setSpecialtyPage((p) => Math.max(1, p - 1))}
                   disabled={specialtyPage === 1}
-                  className="p-1.5 rounded-lg border border-stone-200 text-stone-600 hover:bg-stone-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  className="p-1.5 rounded-lg border border-line text-muted hover:bg-subtle disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
@@ -651,8 +651,8 @@ export function SystemMetadataTab() {
                     onClick={() => setSpecialtyPage(p)}
                     className={`w-7 h-7 rounded-lg text-xs font-bold transition-all ${
                       specialtyPage === p
-                        ? "bg-emerald-600 text-white shadow-sm"
-                        : "text-stone-600 hover:bg-stone-100"
+                        ? "bg-primary text-white shadow-sm"
+                        : "text-muted hover:bg-subtle"
                     }`}
                   >
                     {p}
@@ -661,7 +661,7 @@ export function SystemMetadataTab() {
                 <button
                   onClick={() => setSpecialtyPage((p) => Math.min(totalSpecialtyPages, p + 1))}
                   disabled={specialtyPage >= totalSpecialtyPages}
-                  className="p-1.5 rounded-lg border border-stone-200 text-stone-600 hover:bg-stone-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  className="p-1.5 rounded-lg border border-line text-muted hover:bg-subtle disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                 >
                   <ChevronRight className="w-4 h-4" />
                 </button>
@@ -685,26 +685,26 @@ export function SystemMetadataTab() {
 
               if (isEditing) {
                 return (
-                  <div key={dept.id} className="bg-emerald-50/60 p-5 rounded-2xl border-2 border-emerald-500 shadow-md space-y-3">
+                  <div key={dept.id} className="bg-primary-soft/60 p-5 rounded-2xl border-2 border-primary shadow-md space-y-3">
                     <div className="flex items-center justify-between gap-2">
                       <input 
                         type="text" 
                         value={inlineDeptData.name || ''} 
                         onChange={(e) => setInlineDeptData({ ...inlineDeptData, name: e.target.value })}
                         placeholder="Department Name"
-                        className="flex-1 px-3 py-1.5 bg-white border border-emerald-300 rounded-lg text-sm font-bold text-stone-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                        className="flex-1 px-3 py-1.5 bg-surface border border-emerald-300 rounded-lg text-sm font-bold text-content focus:outline-none focus:ring-2 focus:ring-primary"
                       />
                       <div className="flex items-center gap-1.5">
                         <button 
                           onClick={() => handleSaveInlineDept(dept.id)} 
-                          className="p-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 shadow-sm transition-all"
+                          className="p-2 bg-primary text-white rounded-lg hover:bg-primary shadow-sm transition-all"
                           title="Save Changes"
                         >
                           <Check className="w-4 h-4" />
                         </button>
                         <button 
                           onClick={() => setInlineEditingDeptId(null)} 
-                          className="p-2 bg-white text-stone-600 border border-stone-200 rounded-lg hover:bg-stone-100 transition-all"
+                          className="p-2 bg-surface text-muted border border-line rounded-lg hover:bg-subtle transition-all"
                           title="Cancel"
                         >
                           <X className="w-4 h-4" />
@@ -716,42 +716,42 @@ export function SystemMetadataTab() {
                       value={inlineDeptData.description || ''} 
                       onChange={(e) => setInlineDeptData({ ...inlineDeptData, description: e.target.value })}
                       placeholder="Description"
-                      className="w-full px-3 py-1.5 bg-white border border-emerald-300 rounded-lg text-xs font-medium text-stone-700 focus:outline-none"
+                      className="w-full px-3 py-1.5 bg-surface border border-emerald-300 rounded-lg text-xs font-medium text-content focus:outline-none"
                     />
                   </div>
                 );
               }
 
               return (
-                <div key={dept.id} className="bg-white p-5 rounded-2xl border border-stone-200 shadow-sm hover:border-emerald-300 transition-all group">
+                <div key={dept.id} className="bg-surface p-5 rounded-2xl border border-line shadow-sm hover:border-emerald-300 transition-all group">
                   <div className="flex items-start justify-between mb-3">
                     <div className="flex items-center gap-3">
-                      <div className="p-2.5 bg-emerald-50 rounded-xl group-hover:scale-105 transition-transform">
-                        <Building2 className="w-5 h-5 text-emerald-600" />
+                      <div className="p-2.5 bg-primary-soft rounded-xl group-hover:scale-105 transition-transform">
+                        <Building2 className="w-5 h-5 text-primary" />
                       </div>
                       <div>
-                        <h3 className="font-bold text-stone-900 text-base">{dept.name}</h3>
-                        <p className="text-xs font-medium text-stone-500">{dept.description}</p>
+                        <h3 className="font-bold text-content text-base">{dept.name}</h3>
+                        <p className="text-xs font-medium text-muted">{dept.description}</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-1">
-                      <button onClick={() => handleStartInlineDeptEdit(dept)} className="p-1.5 text-stone-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors" title="Inline Edit">
+                      <button onClick={() => handleStartInlineDeptEdit(dept)} className="p-1.5 text-faint hover:text-primary hover:bg-primary-soft rounded-lg transition-colors" title="Inline Edit">
                         <Edit2 className="w-4 h-4" />
                       </button>
-                      <button onClick={() => handleDeleteDept(dept)} className="p-1.5 text-stone-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors" title="Delete Department">
+                      <button onClick={() => handleDeleteDept(dept)} className="p-1.5 text-faint hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors" title="Delete Department">
                         <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3 pt-3 border-t border-stone-100">
-                    <div className="bg-stone-50 p-2.5 rounded-xl border border-stone-100">
-                      <p className="text-[10px] font-bold text-stone-400 uppercase tracking-wider">Designations</p>
-                      <p className="text-sm font-bold text-stone-800 mt-0.5">{dept.designationCount} Active Roles</p>
+                  <div className="grid grid-cols-2 gap-3 pt-3 border-t border-line">
+                    <div className="bg-subtle p-2.5 rounded-xl border border-line">
+                      <p className="text-[10px] font-bold text-faint uppercase tracking-wider">Designations</p>
+                      <p className="text-sm font-bold text-content mt-0.5">{dept.designationCount} Active Roles</p>
                     </div>
-                    <div className="bg-stone-50 p-2.5 rounded-xl border border-stone-100">
-                      <p className="text-[10px] font-bold text-stone-400 uppercase tracking-wider">Assigned Staff</p>
-                      <p className="text-sm font-bold text-stone-800 mt-0.5">{departmentStaffCount || dept.staffCount} Members</p>
+                    <div className="bg-subtle p-2.5 rounded-xl border border-line">
+                      <p className="text-[10px] font-bold text-faint uppercase tracking-wider">Assigned Staff</p>
+                      <p className="text-sm font-bold text-content mt-0.5">{departmentStaffCount || dept.staffCount} Members</p>
                     </div>
                   </div>
                 </div>
@@ -761,17 +761,17 @@ export function SystemMetadataTab() {
 
           {/* Department Pagination Controls */}
           {filteredDepts.length > 0 && (
-            <div className="flex items-center justify-between bg-white px-5 py-3 rounded-2xl border border-stone-200 shadow-sm">
-              <p className="text-xs font-medium text-stone-600">
-                Showing <span className="font-bold text-stone-900">{(deptPage - 1) * itemsPerPage + 1}</span> to{" "}
-                <span className="font-bold text-stone-900">{Math.min(deptPage * itemsPerPage, filteredDepts.length)}</span> of{" "}
-                <span className="font-bold text-stone-900">{filteredDepts.length}</span> departments
+            <div className="flex items-center justify-between bg-surface px-5 py-3 rounded-2xl border border-line shadow-sm">
+              <p className="text-xs font-medium text-muted">
+                Showing <span className="font-bold text-content">{(deptPage - 1) * itemsPerPage + 1}</span> to{" "}
+                <span className="font-bold text-content">{Math.min(deptPage * itemsPerPage, filteredDepts.length)}</span> of{" "}
+                <span className="font-bold text-content">{filteredDepts.length}</span> departments
               </p>
               <div className="flex items-center gap-1.5">
                 <button
                   onClick={() => setDeptPage((p) => Math.max(1, p - 1))}
                   disabled={deptPage === 1}
-                  className="p-1.5 rounded-lg border border-stone-200 text-stone-600 hover:bg-stone-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  className="p-1.5 rounded-lg border border-line text-muted hover:bg-subtle disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
@@ -781,8 +781,8 @@ export function SystemMetadataTab() {
                     onClick={() => setDeptPage(p)}
                     className={`w-7 h-7 rounded-lg text-xs font-bold transition-all ${
                       deptPage === p
-                        ? "bg-emerald-600 text-white shadow-sm"
-                        : "text-stone-600 hover:bg-stone-100"
+                        ? "bg-primary text-white shadow-sm"
+                        : "text-muted hover:bg-subtle"
                     }`}
                   >
                     {p}
@@ -791,7 +791,7 @@ export function SystemMetadataTab() {
                 <button
                   onClick={() => setDeptPage((p) => Math.min(totalDeptPages, p + 1))}
                   disabled={deptPage >= totalDeptPages}
-                  className="p-1.5 rounded-lg border border-stone-200 text-stone-600 hover:bg-stone-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  className="p-1.5 rounded-lg border border-line text-muted hover:bg-subtle disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                 >
                   <ChevronRight className="w-4 h-4" />
                 </button>
@@ -804,93 +804,93 @@ export function SystemMetadataTab() {
       {/* REGION MODAL */}
       {isRegionModalOpen && (
         <div className="fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-stone-100 space-y-5 animate-in fade-in zoom-in-95">
-            <div className="flex items-center justify-between pb-3 border-b border-stone-100">
+          <div className="bg-surface rounded-3xl max-w-md w-full p-6 shadow-2xl border border-line space-y-5 animate-fade-in-up">
+            <div className="flex items-center justify-between pb-3 border-b border-line">
               <div className="flex items-center gap-2.5">
-                <div className="p-2 bg-emerald-50 rounded-xl">
-                  <MapPin className="w-5 h-5 text-emerald-600" />
+                <div className="p-2 bg-primary-soft rounded-xl">
+                  <MapPin className="w-5 h-5 text-primary" />
                 </div>
-                <h3 className="font-bold text-stone-900 text-lg">
+                <h3 className="font-bold text-content text-lg">
                   {editingRegion ? "Edit Region" : "Add New Region"}
                 </h3>
               </div>
-              <button onClick={() => setIsRegionModalOpen(false)} className="text-stone-400 hover:text-stone-600 p-1 rounded-lg">
+              <button onClick={() => setIsRegionModalOpen(false)} className="text-faint hover:text-muted p-1 rounded-lg">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <form onSubmit={handleSaveRegion} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-1">Region Name *</label>
+                <label className="block text-xs font-bold text-content uppercase tracking-wider mb-1">Region Name *</label>
                 <input
                   type="text"
                   required
                   placeholder="e.g. Kano Central"
                   value={regionForm.name}
                   onChange={e => setRegionForm({ ...regionForm, name: e.target.value })}
-                  className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs font-medium focus:bg-white focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:outline-none"
+                  className="w-full px-3.5 py-2.5 bg-subtle border border-line rounded-xl text-xs font-medium focus:bg-surface focus:ring-2 focus:ring-primary/20 focus:border-primary focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-1">District / LGA *</label>
+                <label className="block text-xs font-bold text-content uppercase tracking-wider mb-1">District / LGA *</label>
                 <input
                   type="text"
                   required
                   placeholder="e.g. Dala / Municipal"
                   value={regionForm.district}
                   onChange={e => setRegionForm({ ...regionForm, district: e.target.value })}
-                  className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs font-medium focus:bg-white focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:outline-none"
+                  className="w-full px-3.5 py-2.5 bg-subtle border border-line rounded-xl text-xs font-medium focus:bg-surface focus:ring-2 focus:ring-primary/20 focus:border-primary focus:outline-none"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-1">Latitude</label>
+                  <label className="block text-xs font-bold text-content uppercase tracking-wider mb-1">Latitude</label>
                   <input
                     type="text"
                     value={regionForm.latitude}
                     onChange={e => setRegionForm({ ...regionForm, latitude: e.target.value })}
-                    className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs font-medium focus:bg-white focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:outline-none"
+                    className="w-full px-3.5 py-2.5 bg-subtle border border-line rounded-xl text-xs font-medium focus:bg-surface focus:ring-2 focus:ring-primary/20 focus:border-primary focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-1">Longitude</label>
+                  <label className="block text-xs font-bold text-content uppercase tracking-wider mb-1">Longitude</label>
                   <input
                     type="text"
                     value={regionForm.longitude}
                     onChange={e => setRegionForm({ ...regionForm, longitude: e.target.value })}
-                    className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs font-medium focus:bg-white focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:outline-none"
+                    className="w-full px-3.5 py-2.5 bg-subtle border border-line rounded-xl text-xs font-medium focus:bg-surface focus:ring-2 focus:ring-primary/20 focus:border-primary focus:outline-none"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-1">Area (Hectares)</label>
+                  <label className="block text-xs font-bold text-content uppercase tracking-wider mb-1">Area (Hectares)</label>
                   <input
                     type="number"
                     value={regionForm.areaHectares}
                     onChange={e => setRegionForm({ ...regionForm, areaHectares: e.target.value })}
-                    className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs font-medium focus:bg-white focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:outline-none"
+                    className="w-full px-3.5 py-2.5 bg-subtle border border-line rounded-xl text-xs font-medium focus:bg-surface focus:ring-2 focus:ring-primary/20 focus:border-primary focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-1">Farmers Count</label>
+                  <label className="block text-xs font-bold text-content uppercase tracking-wider mb-1">Farmers Count</label>
                   <input
                     type="number"
                     value={regionForm.farmersCount}
                     onChange={e => setRegionForm({ ...regionForm, farmersCount: e.target.value })}
-                    className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs font-medium focus:bg-white focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:outline-none"
+                    className="w-full px-3.5 py-2.5 bg-subtle border border-line rounded-xl text-xs font-medium focus:bg-surface focus:ring-2 focus:ring-primary/20 focus:border-primary focus:outline-none"
                   />
                 </div>
               </div>
 
-              <div className="pt-3 flex items-center justify-end gap-3 border-t border-stone-100">
-                <button type="button" onClick={() => setIsRegionModalOpen(false)} className="px-4 py-2.5 rounded-xl text-xs font-semibold text-stone-600 hover:bg-stone-100 transition-colors">
+              <div className="pt-3 flex items-center justify-end gap-3 border-t border-line">
+                <button type="button" onClick={() => setIsRegionModalOpen(false)} className="px-4 py-2.5 rounded-xl text-xs font-semibold text-muted hover:bg-subtle transition-colors">
                   Cancel
                 </button>
-                <button type="submit" disabled={createRegion.isPending || updateRegion.isPending} className="px-5 py-2.5 bg-emerald-600 text-white rounded-xl text-xs font-bold hover:bg-emerald-700 transition-colors flex items-center gap-1.5 shadow-sm">
+                <button type="submit" disabled={createRegion.isPending || updateRegion.isPending} className="px-5 py-2.5 bg-primary text-white rounded-xl text-xs font-bold hover:bg-primary transition-colors flex items-center gap-1.5 shadow-sm">
                   <Save className="w-4 h-4" />
                   Save Region
                 </button>
@@ -903,50 +903,50 @@ export function SystemMetadataTab() {
       {/* SPECIALTY MODAL */}
       {isSpecialtyModalOpen && (
         <div className="fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-stone-100 space-y-5 animate-in fade-in zoom-in-95">
-            <div className="flex items-center justify-between pb-3 border-b border-stone-100">
+          <div className="bg-surface rounded-3xl max-w-md w-full p-6 shadow-2xl border border-line space-y-5 animate-fade-in-up">
+            <div className="flex items-center justify-between pb-3 border-b border-line">
               <div className="flex items-center gap-2.5">
-                <div className="p-2 bg-emerald-50 rounded-xl">
-                  <Stethoscope className="w-5 h-5 text-emerald-600" />
+                <div className="p-2 bg-primary-soft rounded-xl">
+                  <Stethoscope className="w-5 h-5 text-primary" />
                 </div>
-                <h3 className="font-bold text-stone-900 text-lg">
+                <h3 className="font-bold text-content text-lg">
                   {editingSpecialty ? "Edit Specialty" : "Add New Specialty"}
                 </h3>
               </div>
-              <button onClick={() => setIsSpecialtyModalOpen(false)} className="text-stone-400 hover:text-stone-600 p-1 rounded-lg">
+              <button onClick={() => setIsSpecialtyModalOpen(false)} className="text-faint hover:text-muted p-1 rounded-lg">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <form onSubmit={handleSaveSpecialty} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-1">Specialty Name *</label>
+                <label className="block text-xs font-bold text-content uppercase tracking-wider mb-1">Specialty Name *</label>
                 <input
                   type="text"
                   required
                   placeholder="e.g. Pest Control & IPM"
                   value={specialtyForm.name}
                   onChange={e => setSpecialtyForm({ ...specialtyForm, name: e.target.value })}
-                  className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs font-medium focus:bg-white focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:outline-none"
+                  className="w-full px-3.5 py-2.5 bg-subtle border border-line rounded-xl text-xs font-medium focus:bg-surface focus:ring-2 focus:ring-primary/20 focus:border-primary focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-1">Description</label>
+                <label className="block text-xs font-bold text-content uppercase tracking-wider mb-1">Description</label>
                 <textarea
                   rows={3}
                   placeholder="Describe field domain scope and skills..."
                   value={specialtyForm.description}
                   onChange={e => setSpecialtyForm({ ...specialtyForm, description: e.target.value })}
-                  className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs font-medium focus:bg-white focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:outline-none"
+                  className="w-full px-3.5 py-2.5 bg-subtle border border-line rounded-xl text-xs font-medium focus:bg-surface focus:ring-2 focus:ring-primary/20 focus:border-primary focus:outline-none"
                 />
               </div>
 
-              <div className="pt-3 flex items-center justify-end gap-3 border-t border-stone-100">
-                <button type="button" onClick={() => setIsSpecialtyModalOpen(false)} className="px-4 py-2.5 rounded-xl text-xs font-semibold text-stone-600 hover:bg-stone-100 transition-colors">
+              <div className="pt-3 flex items-center justify-end gap-3 border-t border-line">
+                <button type="button" onClick={() => setIsSpecialtyModalOpen(false)} className="px-4 py-2.5 rounded-xl text-xs font-semibold text-muted hover:bg-subtle transition-colors">
                   Cancel
                 </button>
-                <button type="submit" disabled={createSpecialty.isPending || updateSpecialty.isPending} className="px-5 py-2.5 bg-emerald-600 text-white rounded-xl text-xs font-bold hover:bg-emerald-700 transition-colors flex items-center gap-1.5 shadow-sm">
+                <button type="submit" disabled={createSpecialty.isPending || updateSpecialty.isPending} className="px-5 py-2.5 bg-primary text-white rounded-xl text-xs font-bold hover:bg-primary transition-colors flex items-center gap-1.5 shadow-sm">
                   <Save className="w-4 h-4" />
                   Save Specialty
                 </button>
@@ -959,50 +959,50 @@ export function SystemMetadataTab() {
       {/* OFFICE DEPT MODAL */}
       {isDeptModalOpen && (
         <div className="fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-stone-100 space-y-5 animate-in fade-in zoom-in-95">
-            <div className="flex items-center justify-between pb-3 border-b border-stone-100">
+          <div className="bg-surface rounded-3xl max-w-md w-full p-6 shadow-2xl border border-line space-y-5 animate-fade-in-up">
+            <div className="flex items-center justify-between pb-3 border-b border-line">
               <div className="flex items-center gap-2.5">
-                <div className="p-2 bg-emerald-50 rounded-xl">
-                  <Building2 className="w-5 h-5 text-emerald-600" />
+                <div className="p-2 bg-primary-soft rounded-xl">
+                  <Building2 className="w-5 h-5 text-primary" />
                 </div>
-                <h3 className="font-bold text-stone-900 text-lg">
+                <h3 className="font-bold text-content text-lg">
                   {editingDept ? "Edit Department" : "Add Office Department"}
                 </h3>
               </div>
-              <button onClick={() => setIsDeptModalOpen(false)} className="text-stone-400 hover:text-stone-600 p-1 rounded-lg">
+              <button onClick={() => setIsDeptModalOpen(false)} className="text-faint hover:text-muted p-1 rounded-lg">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <form onSubmit={handleSaveDept} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-1">Department Name *</label>
+                <label className="block text-xs font-bold text-content uppercase tracking-wider mb-1">Department Name *</label>
                 <input
                   type="text"
                   required
                   placeholder="e.g. Risk & Advisory"
                   value={deptForm.name}
                   onChange={e => setDeptForm({ ...deptForm, name: e.target.value })}
-                  className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs font-medium focus:bg-white focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:outline-none"
+                  className="w-full px-3.5 py-2.5 bg-subtle border border-line rounded-xl text-xs font-medium focus:bg-surface focus:ring-2 focus:ring-primary/20 focus:border-primary focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-1">Description</label>
+                <label className="block text-xs font-bold text-content uppercase tracking-wider mb-1">Description</label>
                 <textarea
                   rows={3}
                   placeholder="Describe department responsibilities..."
                   value={deptForm.description}
                   onChange={e => setDeptForm({ ...deptForm, description: e.target.value })}
-                  className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs font-medium focus:bg-white focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:outline-none"
+                  className="w-full px-3.5 py-2.5 bg-subtle border border-line rounded-xl text-xs font-medium focus:bg-surface focus:ring-2 focus:ring-primary/20 focus:border-primary focus:outline-none"
                 />
               </div>
 
-              <div className="pt-3 flex items-center justify-end gap-3 border-t border-stone-100">
-                <button type="button" onClick={() => setIsDeptModalOpen(false)} className="px-4 py-2.5 rounded-xl text-xs font-semibold text-stone-600 hover:bg-stone-100 transition-colors">
+              <div className="pt-3 flex items-center justify-end gap-3 border-t border-line">
+                <button type="button" onClick={() => setIsDeptModalOpen(false)} className="px-4 py-2.5 rounded-xl text-xs font-semibold text-muted hover:bg-subtle transition-colors">
                   Cancel
                 </button>
-                <button type="submit" className="px-5 py-2.5 bg-emerald-600 text-white rounded-xl text-xs font-bold hover:bg-emerald-700 transition-colors flex items-center gap-1.5 shadow-sm">
+                <button type="submit" className="px-5 py-2.5 bg-primary text-white rounded-xl text-xs font-bold hover:bg-primary transition-colors flex items-center gap-1.5 shadow-sm">
                   <Save className="w-4 h-4" />
                   Save Department
                 </button>

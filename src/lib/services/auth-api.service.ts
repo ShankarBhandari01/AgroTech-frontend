@@ -57,7 +57,11 @@ export class AuthApiService {
   async me(): Promise<any> {
     try {
       const response = await this.httpClient.get("/auth/me");
-      return response.data.data;
+      const data = response.data.data;
+      if (data && data.userId && !data.id) {
+        data.id = data.userId;
+      }
+      return data;
     } catch (error) {
       throw ErrorHandler.handle(error);
     }
@@ -84,32 +88,35 @@ export class AuthApiService {
     }
   }
 
-  // /auth/sessions (a multi-device session list) never existed on the backend. The real
-  // self-service routes are GET/DELETE /sessions/{userId} — one session slot per user, not a
-  // list of concurrent devices (no sessionId/userAgent/ipAddress/isCurrent fields exist on the
-  // backend's session model at all). The Settings page's "Active Sessions" panel was built
-  // against a richer multi-device model the backend doesn't implement; rather than fabricate
-  // data, this returns an empty list so that UI safely shows its "no active sessions" state.
-  // Flagged for the backend/product to decide: either add real multi-device session tracking, or
-  // simplify that panel to a single "sign out everywhere" action against the one real session.
+  // Real multi-device self-service session routes on the backend (AuthApi):
+  //   GET    /auth/sessions       -> List<DeviceSessionInfo> {sessionId,userId,userAgent,ipAddress,lastActiveAt,isCurrent}
+  //   DELETE /auth/sessions/{id}  -> revoke one device session (by sessionId)
+  //   DELETE /auth/sessions       -> revoke all other device sessions
+  // These back the Settings "Active Sessions" panel, which renders exactly those fields.
   async getSessions(): Promise<any[]> {
-    return [];
+    try {
+      const response = await this.httpClient.get<any>(`/auth/sessions`);
+      return response.data?.data ?? [];
+    } catch (error) {
+      throw ErrorHandler.handle(error);
+    }
   }
 
-  async revokeSession(userId: string): Promise<any> {
+  async revokeSession(sessionId: string): Promise<any> {
     try {
-      const response = await this.httpClient.delete(`/sessions/${userId}`);
+      const response = await this.httpClient.delete(`/auth/sessions/${sessionId}`);
       return response.data;
     } catch (error) {
       throw ErrorHandler.handle(error);
     }
   }
 
-  // No bulk "revoke all other sessions" endpoint exists — getSessions() above always returns an
-  // empty list, so the UI button that triggers this never actually renders (it's gated on
-  // `activeSessions.length > 1`). Kept as a named method (rather than deleted) so callers/hooks
-  // don't need to change; throws clearly if it's ever somehow invoked instead of silently no-op'ing.
   async revokeAllOtherSessions(): Promise<any> {
-    throw new Error("Not supported: the backend has no bulk session-revocation endpoint yet.");
+    try {
+      const response = await this.httpClient.delete(`/auth/sessions`);
+      return response.data;
+    } catch (error) {
+      throw ErrorHandler.handle(error);
+    }
   }
 }

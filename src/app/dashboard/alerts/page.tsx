@@ -25,11 +25,11 @@ export default function AlertsPage() {
     });
 
   return (
-    <div className="min-h-screen bg-stone-50">
+    <div className="min-h-screen bg-subtle">
       <div className="p-3 md:p-6">
         {/* Filters */}
-        <div className="bg-white border border-stone-200 rounded-lg md:rounded-xl p-3 md:p-4 mb-4 md:mb-6 flex flex-col gap-3 md:gap-4">
-          <div className="flex items-center gap-2 text-stone-500">
+        <div className="bg-surface border border-line rounded-lg md:rounded-xl p-3 md:p-4 mb-4 md:mb-6 flex flex-col gap-3 md:gap-4">
+          <div className="flex items-center gap-2 text-muted">
             <Filter className="w-4 h-4 flex-shrink-0" />
             <span className="text-xs md:text-sm font-medium">Filters:</span>
           </div>
@@ -42,7 +42,7 @@ export default function AlertsPage() {
                 className={`px-3 py-1 rounded-full text-xs font-semibold border transition-colors whitespace-nowrap ${
                   filterLevel === level
                     ? 'bg-forest-700 text-white border-forest-700'
-                    : 'bg-stone-50 text-stone-600 border-stone-200 hover:border-stone-300'
+                    : 'bg-subtle text-muted border-line hover:border-line-strong'
                 }`}
               >
                 {level === 'all' ? 'All' : level.toUpperCase()}
@@ -50,7 +50,7 @@ export default function AlertsPage() {
             ))}
           </div>
 
-          <div className="h-4 w-px bg-stone-200 hidden md:block" />
+          <div className="h-4 w-px bg-line hidden md:block" />
 
           <div className="flex gap-2 flex-wrap">
             {[['all', 'All'], ['active', 'Active'], ['acknowledged', 'Ack.'], ['resolved', 'Resolved']].map(([val, label]) => (
@@ -60,7 +60,7 @@ export default function AlertsPage() {
                 className={`px-3 py-1 rounded-full text-xs font-medium border transition-colors whitespace-nowrap ${
                   filterStatus === val
                     ? 'bg-stone-700 text-white border-stone-700'
-                    : 'bg-stone-50 text-stone-600 border-stone-200 hover:border-stone-300'
+                    : 'bg-subtle text-muted border-line hover:border-line-strong'
                 }`}
               >
                 {label}
@@ -69,11 +69,11 @@ export default function AlertsPage() {
           </div>
 
           <div className="md:ml-auto flex items-center gap-2">
-            <SortAsc className="w-4 h-4 text-stone-400 hidden md:block" />
+            <SortAsc className="w-4 h-4 text-faint hidden md:block" />
             <select
               value={sortBy}
               onChange={e => setSortBy(e.target.value as any)}
-              className="text-xs md:text-sm bg-stone-50 border border-stone-200 rounded-lg px-2 py-1 focus:outline-none focus:ring-2 focus:ring-forest-400"
+              className="text-xs md:text-sm bg-subtle border border-line rounded-lg px-2 py-1 focus:outline-none focus:ring-2 focus:ring-forest-400"
             >
               <option value="risk">Risk</option>
               <option value="date">Date</option>
@@ -107,7 +107,7 @@ export default function AlertsPage() {
 
         {/* Alert list */}
         {filtered.length === 0 ? (
-          <div className="bg-white rounded-lg md:rounded-xl border border-stone-200 p-6 md:p-12 text-center text-stone-400">
+          <div className="bg-surface rounded-lg md:rounded-xl border border-line p-6 md:p-12 text-center text-faint">
             No alerts match your current filters.
           </div>
         ) : (

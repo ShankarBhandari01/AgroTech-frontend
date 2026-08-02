@@ -3,8 +3,8 @@
 import dynamic from 'next/dynamic';
 import { Loader2 } from 'lucide-react';
 
-// Cesium touches `window`/WebGL and ships a large bundle, so the globe is loaded client-only
-// (ssr:false), same pattern as the Leaflet NigeriaRiskMap.
+import { PermissionGuard } from '@/components/auth/PermissionGuard';
+
 const SentinelGlobe = dynamic(() => import('./components/SentinelGlobe'), {
   ssr: false,
   loading: () => (
@@ -16,5 +16,9 @@ const SentinelGlobe = dynamic(() => import('./components/SentinelGlobe'), {
 });
 
 export default function GlobePage() {
-  return <SentinelGlobe />;
+  return (
+    <PermissionGuard resource="sentinelearth" action="read">
+      <SentinelGlobe />
+    </PermissionGuard>
+  );
 }

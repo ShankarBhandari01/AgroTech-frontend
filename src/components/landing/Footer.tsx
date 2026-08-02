@@ -3,7 +3,7 @@ import { ShieldCheck, Activity, Globe, Lock, ArrowRight, Heart } from 'lucide-re
 
 export default function Footer() {
   return (
-    <footer className="bg-[#0A2540] text-slate-300 font-sans border-t border-slate-800 antialiased">
+    <footer className="bg-[#0A2540] text-faint font-sans border-t border-slate-800 antialiased">
       {/* TOP BRAND BANNER SECTION */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-12">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 pb-12 border-b border-slate-800">
@@ -17,7 +17,7 @@ export default function Footer() {
               />
             </Link>
 
-            <p className="text-sm text-slate-300 leading-relaxed max-w-md font-normal">
+            <p className="text-sm text-faint leading-relaxed max-w-md font-normal">
               FarmerXential is Africa's premier Agricultural Extension Intervention Needs Early Warning System, combining Sentinel-2 GIS satellite spectral indices and real-time microclimate intelligence.
             </p>
 
@@ -32,7 +32,7 @@ export default function Footer() {
             <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-200 border-b border-slate-800 pb-2">
               GIS Radar Suite
             </h4>
-            <ul className="space-y-2.5 text-xs font-medium text-slate-400">
+            <ul className="space-y-2.5 text-xs font-medium text-faint">
               <li>
                 <Link href="/dashboard/weather" className="hover:text-emerald-400 transition">
                   Weather Analytics
@@ -61,7 +61,7 @@ export default function Footer() {
             <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-200 border-b border-slate-800 pb-2">
               Platform & Roles
             </h4>
-            <ul className="space-y-2.5 text-xs font-medium text-slate-400">
+            <ul className="space-y-2.5 text-xs font-medium text-faint">
               <li>
                 <Link href="/login" className="hover:text-emerald-400 transition">
                   Admin Control Panel
@@ -90,7 +90,7 @@ export default function Footer() {
             <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-200 border-b border-slate-800 pb-2">
               Enterprise Security
             </h4>
-            <p className="text-xs text-slate-400 leading-relaxed font-normal">
+            <p className="text-xs text-faint leading-relaxed font-normal">
               Built with multi-tenant database isolation, Drizzle ORM audit trails, and strict role-based access control (RBAC).
             </p>
             <div className="flex items-center gap-2 text-xs font-semibold text-emerald-400 pt-1">
@@ -101,12 +101,12 @@ export default function Footer() {
         </div>
 
         {/* BOTTOM BANNER */}
-        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400 font-medium">
+        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-faint font-medium">
           <div className="flex items-center gap-2">
             <span>© 2026 FarmerXential. All rights reserved.</span>
           </div>
 
-          <div className="flex items-center gap-6 text-xs text-slate-400">
+          <div className="flex items-center gap-6 text-xs text-faint">
             <Link href="/privacy" className="hover:text-white transition">
               Privacy Policy
             </Link>

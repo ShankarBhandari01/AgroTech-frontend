@@ -81,8 +81,10 @@ export class HttpClient {
   private defaultTimeout: number;
   private interceptors: Interceptor[] = [];
 
-  constructor(baseUrl: string, defaultTimeout: number = 30000) {
-    this.baseUrl = baseUrl;
+  constructor(baseUrl?: string, defaultTimeout: number = 30000) {
+    this.baseUrl = (baseUrl && baseUrl !== "undefined")
+      ? baseUrl
+      : (process.env.NEXT_PUBLIC_API_URL_DEMO || "http://127.0.0.1:8080/api/v1");
     this.defaultTimeout = defaultTimeout;
   }
 
@@ -181,9 +183,22 @@ export class HttpClient {
       // config.url is already absolute (baseUrl itself was absolute, e.g. server-side clients
       // that call the backend directly), parse it as-is; otherwise resolve against the current
       // page's origin, which is only ever reachable for a relative baseUrl in a browser context.
-      const url = /^https?:\/\//i.test(config.url)
-        ? new URL(config.url)
-        : new URL(config.url, window.location.origin);
+      let url: URL;
+      try {
+        if (/^https?:\/\//i.test(config.url)) {
+          url = new URL(config.url);
+        } else {
+          const defaultBase =
+            typeof window !== "undefined"
+              ? window.location.origin
+              : (process.env.NEXT_PUBLIC_API_URL_DEMO || process.env.NEXT_PUBLIC_SITE_URL || "http://127.0.0.1:8080/api/v1");
+          const cleanPath = config.url.startsWith("/") ? config.url : `/${config.url}`;
+          url = new URL(cleanPath, defaultBase);
+        }
+      } catch {
+        const cleanPath = config.url.startsWith("/") ? config.url : `/${config.url}`;
+        url = new URL(cleanPath, "http://127.0.0.1:8080/api/v1");
+      }
 
       if (config.params) {
         Object.entries(config.params).forEach(([key, value]) => {
@@ -270,7 +285,7 @@ export class HttpClient {
   post<T = any>(
     url: string,
     body?: any,
-    options?: Pick<RequestConfig, "keepalive">,
+    options?: Pick<RequestConfig, "keepalive" | "headers">,
   ): Promise<HttpResponse<T>> {
     return this.request<T>({ method: "POST", url, body, ...options });
   }

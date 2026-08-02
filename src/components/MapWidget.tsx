@@ -86,7 +86,7 @@ export default function MapWidget({ regions, onSelectRegion }: MapWidgetProps) {
 
   if (!isMounted) {
     return (
-      <div className="w-full h-full flex flex-col items-center justify-center bg-stone-100 text-stone-500 rounded-xl">
+      <div className="w-full h-full flex flex-col items-center justify-center bg-subtle text-muted rounded-xl">
         <span className="text-xs font-semibold">Loading Map...</span>
       </div>
     );
@@ -143,26 +143,26 @@ export default function MapWidget({ regions, onSelectRegion }: MapWidgetProps) {
 
   if (!regions || regions.length === 0) {
     return (
-      <div className="w-full h-full flex items-center justify-center bg-stone-100 text-stone-500 rounded-xl">
+      <div className="w-full h-full flex items-center justify-center bg-subtle text-muted rounded-xl">
         No regional crop health data available to display.
       </div>
     );
   }
 
   return (
-    <div className="relative w-full h-full rounded-xl overflow-hidden shadow-inner border border-stone-200">
+    <div className="relative w-full h-full rounded-xl overflow-hidden shadow-inner border border-line">
       {/* Map Layer Switcher Bar */}
-      <div className="absolute top-3 right-3 z-[400] flex items-center gap-2 bg-white/90 backdrop-blur p-1.5 rounded-xl border border-stone-200 shadow-md">
+      <div className="absolute top-3 right-3 z-[400] flex items-center gap-2 bg-surface/90 backdrop-blur p-1.5 rounded-xl border border-line shadow-md">
         <div className="flex items-center gap-1">
-          <Layers className="w-4 h-4 text-stone-500 ml-1.5 mr-1" />
+          <Layers className="w-4 h-4 text-muted ml-1.5 mr-1" />
           {(Object.keys(MAP_LAYERS) as Array<keyof typeof MAP_LAYERS>).map((key) => (
             <button
               key={key}
               onClick={() => setActiveLayer(key)}
               className={`px-2.5 py-1 text-xs font-semibold rounded-lg transition-all ${
                 activeLayer === key
-                  ? 'bg-emerald-600 text-white shadow-sm'
-                  : 'text-stone-600 hover:bg-stone-100'
+                  ? 'bg-primary text-white shadow-sm'
+                  : 'text-muted hover:bg-subtle'
               }`}
             >
               {MAP_LAYERS[key].name}
@@ -225,14 +225,14 @@ export default function MapWidget({ regions, onSelectRegion }: MapWidgetProps) {
               >
                 <Popup className="custom-leaflet-popup">
                   <div className="p-2 space-y-2 min-w-[190px]">
-                    <div className="font-bold text-stone-900 text-sm border-b pb-1">
+                    <div className="font-bold text-content text-sm border-b pb-1">
                       {region.name}
                     </div>
 
-                    <div className="space-y-1 text-xs text-stone-600 font-medium">
+                    <div className="space-y-1 text-xs text-muted font-medium">
                       <div className="flex justify-between">
                         <span>NDVI Vigor:</span>
-                        <span className="font-mono font-bold text-emerald-600">{(region.ndvi_score ?? 0.72).toFixed(2)}</span>
+                        <span className="font-mono font-bold text-primary">{(region.ndvi_score ?? 0.72).toFixed(2)}</span>
                       </div>
                       <div className="flex justify-between">
                         <span>Pest Risk:</span>
@@ -243,7 +243,7 @@ export default function MapWidget({ regions, onSelectRegion }: MapWidgetProps) {
                     {onSelectRegion && (
                       <button
                         onClick={() => onSelectRegion(region.id)}
-                        className="w-full mt-2 py-1 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs rounded transition-colors text-center"
+                        className="w-full mt-2 py-1 bg-primary hover:bg-primary text-white font-semibold text-xs rounded transition-colors text-center"
                       >
                         Inspect Vigor
                       </button>

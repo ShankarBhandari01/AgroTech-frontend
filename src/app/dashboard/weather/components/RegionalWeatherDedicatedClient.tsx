@@ -20,7 +20,7 @@ const NigeriaRiskMap = dynamic(() => import('@/app/dashboard/map/components/Nige
   loading: () => (
     <div className="w-full h-96 flex flex-col items-center justify-center bg-slate-900 text-white rounded-2xl border border-slate-800">
       <Loader2 className="w-8 h-8 text-sky-400 animate-spin mb-3" />
-      <span className="text-xs font-mono text-slate-300">Loading Geospatial Interactive Map...</span>
+      <span className="text-xs font-mono text-faint">Loading Geospatial Interactive Map...</span>
     </div>
   ),
 });
@@ -181,23 +181,23 @@ export default function RegionalWeatherDedicatedClient({
   ];
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 font-sans antialiased p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
+    <div className="min-h-screen bg-app text-content font-sans antialiased p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
       {/* Top Header & Navigation */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200/80 pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-line/80 pb-4">
         <div>
-          <nav className="flex items-center gap-1.5 text-xs text-slate-500 font-medium mb-1">
-            <Link href="/dashboard" className="hover:text-slate-900 transition">Dashboard</Link>
-            <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-            <Link href="/dashboard/weather" className="hover:text-slate-900 transition">Weather Matrix</Link>
-            <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-            <span className="font-bold text-slate-900">{regionName}</span>
+          <nav className="flex items-center gap-1.5 text-xs text-muted font-medium mb-1">
+            <Link href="/dashboard" className="hover:text-content transition">Dashboard</Link>
+            <ChevronRight className="w-3.5 h-3.5 text-faint" />
+            <Link href="/dashboard/weather" className="hover:text-content transition">Weather Matrix</Link>
+            <ChevronRight className="w-3.5 h-3.5 text-faint" />
+            <span className="font-bold text-content">{regionName}</span>
           </nav>
 
           <div className="flex items-center gap-3">
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-content">
               {regionName} — Weather Analytics
             </h1>
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200/60 flex items-center gap-1">
+            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-primary-soft text-primary-strong border border-primary/25 flex items-center gap-1">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
               Active Selection
             </span>
@@ -207,7 +207,7 @@ export default function RegionalWeatherDedicatedClient({
         <div className="flex items-center gap-2">
           <Link
             href="/dashboard"
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200/80 text-slate-700 font-semibold text-xs shadow-2xs hover:bg-slate-50 transition"
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-surface border border-line/80 text-content font-semibold text-xs shadow-2xs hover:bg-subtle transition"
           >
             <ArrowLeft className="w-4 h-4" /> Back to Dashboard
           </Link>
@@ -215,11 +215,11 @@ export default function RegionalWeatherDedicatedClient({
       </div>
 
       {/* Stripe-Level State Selector & Quick Filter Bar (NO HORIZONTAL SCROLLBAR) */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs space-y-3">
+      <div className="bg-surface rounded-2xl border border-line/80 p-4 shadow-2xs space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <MapPin className="w-4 h-4 text-sky-600" />
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Select Monitored Region:</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-faint">Select Monitored Region:</span>
           </div>
 
           {/* Quick Selection Pills (Top 5 Monitored Zones) */}
@@ -239,7 +239,7 @@ export default function RegionalWeatherDedicatedClient({
                   className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all border ${
                     isSelected
                       ? 'bg-sky-600 text-white border-sky-600 shadow-xs font-bold'
-                      : 'bg-slate-100/80 text-slate-600 border-slate-200/80 hover:bg-slate-200/80'
+                      : 'bg-subtle/80 text-muted border-line/80 hover:bg-line/80'
                   }`}
                 >
                   {rName}
@@ -253,13 +253,13 @@ export default function RegionalWeatherDedicatedClient({
         <div className="relative" ref={dropdownRef}>
           <button
             onClick={() => setIsDropdownOpen((v) => !v)}
-            className="w-full flex items-center justify-between px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 hover:bg-slate-100 transition shadow-2xs"
+            className="w-full flex items-center justify-between px-4 py-2.5 bg-subtle border border-line rounded-xl text-xs font-semibold text-content hover:bg-subtle transition shadow-2xs"
           >
             <div className="flex items-center gap-2">
               <Compass className="w-4 h-4 text-sky-600" />
               <span>{regionName} ({allRegionsWeather.length} Regions Monitored)</span>
             </div>
-            <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform duration-200 ${isDropdownOpen ? 'rotate-180' : ''}`} />
+            <ChevronDown className={`w-4 h-4 text-faint transition-transform duration-200 ${isDropdownOpen ? 'rotate-180' : ''}`} />
           </button>
 
           {/* Search Dropdown Popup */}
@@ -269,16 +269,16 @@ export default function RegionalWeatherDedicatedClient({
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: 8 }}
-                className="absolute top-full left-0 right-0 mt-2 z-[500] bg-white border border-slate-200 rounded-2xl shadow-2xl p-3 space-y-2 max-h-80 overflow-y-auto"
+                className="absolute top-full left-0 right-0 mt-2 z-[500] bg-surface border border-line rounded-2xl shadow-2xl p-3 space-y-2 max-h-80 overflow-y-auto"
               >
                 <div className="relative">
-                  <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                  <Search className="w-4 h-4 text-faint absolute left-3 top-2.5" />
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search state or region name..."
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-3 py-2 text-xs font-medium text-slate-900 focus:outline-none focus:border-sky-500"
+                    className="w-full bg-subtle border border-line rounded-xl pl-9 pr-3 py-2 text-xs font-medium text-content focus:outline-none focus:border-sky-500"
                     autoFocus
                   />
                 </div>
@@ -297,7 +297,7 @@ export default function RegionalWeatherDedicatedClient({
                           key={rName}
                           onClick={() => selectRegion(rw)}
                           className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition-colors ${
-                            isSelected ? 'bg-sky-50 text-sky-700 font-bold' : 'hover:bg-slate-50 text-slate-700'
+                            isSelected ? 'bg-sky-50 text-sky-700 font-bold' : 'hover:bg-subtle text-content'
                           }`}
                         >
                           <span>{rName}</span>
@@ -306,7 +306,7 @@ export default function RegionalWeatherDedicatedClient({
                       );
                     })
                   ) : (
-                    <div className="text-center py-4 text-xs text-slate-400">No matching region found</div>
+                    <div className="text-center py-4 text-xs text-faint">No matching region found</div>
                   )}
                 </div>
               </motion.div>
@@ -317,44 +317,44 @@ export default function RegionalWeatherDedicatedClient({
 
       {/* Top Primary KPI Grid */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white p-4 md:p-5 rounded-2xl border border-slate-200/80 shadow-[0_1px_3px_0_rgba(0,0,0,0.03)] flex items-center justify-between">
+        <div className="bg-surface p-4 md:p-5 rounded-2xl border border-line/80 shadow-[0_1px_3px_0_rgba(0,0,0,0.03)] flex items-center justify-between">
           <div>
-            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Temperature Spread</p>
-            <p className="text-2xl font-black font-mono text-slate-900 mt-1">{weather.temperature_min}–{weather.temperature_max}°C</p>
-            <p className="text-xs text-slate-500 font-medium mt-0.5">Daily min/max spread</p>
+            <p className="text-[11px] font-bold text-faint uppercase tracking-wider">Temperature Spread</p>
+            <p className="text-2xl font-black font-mono text-content mt-1">{weather.temperature_min}–{weather.temperature_max}°C</p>
+            <p className="text-xs text-muted font-medium mt-0.5">Daily min/max spread</p>
           </div>
           <div className="p-3 bg-amber-50 border border-amber-200/60 rounded-xl text-amber-600">
             <Thermometer className="w-5 h-5" />
           </div>
         </div>
 
-        <div className="bg-white p-4 md:p-5 rounded-2xl border border-slate-200/80 shadow-[0_1px_3px_0_rgba(0,0,0,0.03)] flex items-center justify-between">
+        <div className="bg-surface p-4 md:p-5 rounded-2xl border border-line/80 shadow-[0_1px_3px_0_rgba(0,0,0,0.03)] flex items-center justify-between">
           <div>
-            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Relative Humidity</p>
-            <p className="text-2xl font-black font-mono text-slate-900 mt-1">{weather.humidity_pct}% RH</p>
-            <p className="text-xs text-slate-500 font-medium mt-0.5">Canopy saturation</p>
+            <p className="text-[11px] font-bold text-faint uppercase tracking-wider">Relative Humidity</p>
+            <p className="text-2xl font-black font-mono text-content mt-1">{weather.humidity_pct}% RH</p>
+            <p className="text-xs text-muted font-medium mt-0.5">Canopy saturation</p>
           </div>
           <div className="p-3 bg-sky-50 border border-sky-200/60 rounded-xl text-sky-600">
             <Sun className="w-5 h-5" />
           </div>
         </div>
 
-        <div className="bg-white p-4 md:p-5 rounded-2xl border border-slate-200/80 shadow-[0_1px_3px_0_rgba(0,0,0,0.03)] flex items-center justify-between">
+        <div className="bg-surface p-4 md:p-5 rounded-2xl border border-line/80 shadow-[0_1px_3px_0_rgba(0,0,0,0.03)] flex items-center justify-between">
           <div>
-            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">VPD Transpiration</p>
+            <p className="text-[11px] font-bold text-faint uppercase tracking-wider">VPD Transpiration</p>
             <p className="text-2xl font-black font-mono text-indigo-600 mt-1">{currentVpd} kPa</p>
-            <p className="text-xs text-slate-500 font-medium mt-0.5">Stomatal water deficit</p>
+            <p className="text-xs text-muted font-medium mt-0.5">Stomatal water deficit</p>
           </div>
           <div className="p-3 bg-indigo-50 border border-indigo-200/60 rounded-xl text-indigo-600">
             <Gauge className="w-5 h-5" />
           </div>
         </div>
 
-        <div className="bg-white p-4 md:p-5 rounded-2xl border border-slate-200/80 shadow-[0_1px_3px_0_rgba(0,0,0,0.03)] flex items-center justify-between">
+        <div className="bg-surface p-4 md:p-5 rounded-2xl border border-line/80 shadow-[0_1px_3px_0_rgba(0,0,0,0.03)] flex items-center justify-between">
           <div>
-            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Spore Germination</p>
+            <p className="text-[11px] font-bold text-faint uppercase tracking-wider">Spore Germination</p>
             <p className="text-2xl font-black font-mono text-rose-600 mt-1">{rh85ConsecutiveHours}h</p>
-            <p className="text-xs text-slate-500 font-medium mt-0.5">Consecutive RH &gt; 80%</p>
+            <p className="text-xs text-muted font-medium mt-0.5">Consecutive RH &gt; 80%</p>
           </div>
           <div className="p-3 bg-rose-50 border border-rose-200/60 rounded-xl text-rose-600">
             <Zap className="w-5 h-5" />
@@ -366,8 +366,8 @@ export default function RegionalWeatherDedicatedClient({
       <div className="flex flex-col lg:flex-row gap-6">
         {/* Left Secondary Sub-sidebar (Left Rail Navigation - NO HORIZONTAL SCROLLBAR) */}
         <div className="w-full lg:w-64 shrink-0 space-y-2">
-          <div className="bg-white p-3 rounded-2xl border border-slate-200/80 shadow-2xs space-y-1">
-            <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-3 py-1">Feature Analytics Options</div>
+          <div className="bg-surface p-3 rounded-2xl border border-line/80 shadow-2xs space-y-1">
+            <div className="text-[10px] font-bold text-faint uppercase tracking-wider px-3 py-1">Feature Analytics Options</div>
             {navMenuItems.map((item) => {
               const Icon = item.icon;
               const isSelected = activeTab === item.id;
@@ -379,13 +379,13 @@ export default function RegionalWeatherDedicatedClient({
                   className={`w-full text-left p-3 rounded-xl transition-all flex items-start gap-3 ${
                     isSelected
                       ? 'bg-slate-900 text-white font-bold shadow-md'
-                      : 'hover:bg-slate-100/80 text-slate-700 font-medium'
+                      : 'hover:bg-subtle/80 text-content font-medium'
                   }`}
                 >
-                  <Icon className={`w-4 h-4 shrink-0 mt-0.5 ${isSelected ? 'text-sky-400' : 'text-slate-400'}`} />
+                  <Icon className={`w-4 h-4 shrink-0 mt-0.5 ${isSelected ? 'text-sky-400' : 'text-faint'}`} />
                   <div>
                     <div className="text-xs leading-tight">{item.label}</div>
-                    <div className={`text-[10px] mt-0.5 ${isSelected ? 'text-slate-300' : 'text-slate-400'}`}>{item.subtitle}</div>
+                    <div className={`text-[10px] mt-0.5 ${isSelected ? 'text-faint' : 'text-faint'}`}>{item.subtitle}</div>
                   </div>
                 </button>
               );
@@ -394,22 +394,22 @@ export default function RegionalWeatherDedicatedClient({
         </div>
 
         {/* Right Master Analytics Body */}
-        <div className="flex-1 bg-white rounded-3xl border border-slate-200/80 p-6 md:p-8 shadow-[0_1px_3px_0_rgba(0,0,0,0.03)] min-h-[500px]">
+        <div className="flex-1 bg-surface rounded-3xl border border-line/80 p-6 md:p-8 shadow-[0_1px_3px_0_rgba(0,0,0,0.03)] min-h-[500px]">
           {activeTab === 'hourly' && (
             <div className="space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-line pb-4">
                 <div>
-                  <h3 className="text-base font-bold text-slate-900">7-Day Hourly Temperature, Humidity & Precipitation Telemetry</h3>
-                  <p className="text-xs text-slate-500 mt-0.5">High-resolution hourly Open-Meteo model output for {regionName}</p>
+                  <h3 className="text-base font-bold text-content">7-Day Hourly Temperature, Humidity & Precipitation Telemetry</h3>
+                  <p className="text-xs text-muted mt-0.5">High-resolution hourly Open-Meteo model output for {regionName}</p>
                 </div>
                 <div className="flex gap-3 text-xs font-semibold">
                   <span className="flex items-center gap-1 text-indigo-600"><span className="w-2.5 h-2.5 rounded-full bg-indigo-600" />Temp (°C)</span>
                   <span className="flex items-center gap-1 text-sky-600"><span className="w-2.5 h-2.5 rounded-full bg-sky-500" />Humidity (%)</span>
-                  <span className="flex items-center gap-1 text-emerald-600"><span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />Rain (mm)</span>
+                  <span className="flex items-center gap-1 text-primary"><span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />Rain (mm)</span>
                 </div>
               </div>
 
-              <div className="w-full h-80 bg-slate-50/70 p-4 rounded-2xl border border-slate-200">
+              <div className="w-full h-80 bg-subtle/70 p-4 rounded-2xl border border-line">
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={hourlyTelemetry} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
@@ -438,22 +438,22 @@ export default function RegionalWeatherDedicatedClient({
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-                <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200">
-                  <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block mb-1">Late Blight Spore Risk</span>
+                <div className="bg-subtle p-5 rounded-2xl border border-line">
+                  <span className="text-xs font-bold text-faint uppercase tracking-wider block mb-1">Late Blight Spore Risk</span>
                   <span className="text-3xl font-black text-rose-600 block">{lateBlightRisk}</span>
-                  <p className="text-xs text-slate-500 mt-2">Consecutive high humidity hours: <span className="font-bold font-mono text-slate-800">{rh85ConsecutiveHours}h</span>.</p>
+                  <p className="text-xs text-muted mt-2">Consecutive high humidity hours: <span className="font-bold font-mono text-content">{rh85ConsecutiveHours}h</span>.</p>
                 </div>
 
-                <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200">
-                  <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block mb-1">Fall Armyworm Incubation</span>
+                <div className="bg-subtle p-5 rounded-2xl border border-line">
+                  <span className="text-xs font-bold text-faint uppercase tracking-wider block mb-1">Fall Armyworm Incubation</span>
                   <span className="text-3xl font-black text-amber-600 block">{fallArmywormSuitability}</span>
-                  <p className="text-xs text-slate-500 mt-2">Growing degree day ($GDD$) supports rapid egg hatching.</p>
+                  <p className="text-xs text-muted mt-2">Growing degree day ($GDD$) supports rapid egg hatching.</p>
                 </div>
 
-                <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200">
-                  <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block mb-1">Locust Swarm Suitability</span>
-                  <span className="text-3xl font-black text-emerald-600 block">{locustSuitability}</span>
-                  <p className="text-xs text-slate-500 mt-2">Evaluated against local wind vector and soil moisture baseline.</p>
+                <div className="bg-subtle p-5 rounded-2xl border border-line">
+                  <span className="text-xs font-bold text-faint uppercase tracking-wider block mb-1">Locust Swarm Suitability</span>
+                  <span className="text-3xl font-black text-primary block">{locustSuitability}</span>
+                  <p className="text-xs text-muted mt-2">Evaluated against local wind vector and soil moisture baseline.</p>
                 </div>
               </div>
             </div>
@@ -461,12 +461,12 @@ export default function RegionalWeatherDedicatedClient({
 
           {activeTab === 'vpd-stress' && (
             <div className="space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-                <h3 className="text-base font-bold text-slate-900">Vapor Pressure Deficit (VPD) & Stomatal Stress Analysis</h3>
-                <span className="text-xs text-slate-500 font-mono">Current VPD: {currentVpd} kPa</span>
+              <div className="flex items-center justify-between border-b border-line pb-4">
+                <h3 className="text-base font-bold text-content">Vapor Pressure Deficit (VPD) & Stomatal Stress Analysis</h3>
+                <span className="text-xs text-muted font-mono">Current VPD: {currentVpd} kPa</span>
               </div>
 
-              <div className="w-full h-80 bg-slate-50/70 p-4 rounded-2xl border border-slate-200">
+              <div className="w-full h-80 bg-subtle/70 p-4 rounded-2xl border border-line">
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={hourlyTelemetry} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
@@ -482,10 +482,10 @@ export default function RegionalWeatherDedicatedClient({
 
           {activeTab === 'map' && (
             <div className="space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+              <div className="flex items-center justify-between border-b border-line pb-4">
                 <div>
-                  <h3 className="text-base font-bold text-slate-900">Interactive Geospatial Regional GIS Map</h3>
-                  <p className="text-xs text-slate-500 mt-0.5">Explore satellite layers, spatial hotspot risk levels, and monitored agricultural state coordinates</p>
+                  <h3 className="text-base font-bold text-content">Interactive Geospatial Regional GIS Map</h3>
+                  <p className="text-xs text-muted mt-0.5">Explore satellite layers, spatial hotspot risk levels, and monitored agricultural state coordinates</p>
                 </div>
               </div>
 
@@ -523,19 +523,19 @@ export default function RegionalWeatherDedicatedClient({
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-2 text-xs">
                   <div className="bg-slate-800 p-3.5 rounded-xl border border-slate-700">
-                    <span className="text-slate-400 block text-[11px]">Simulated Temp</span>
+                    <span className="text-faint block text-[11px]">Simulated Temp</span>
                     <span className="text-xl font-bold text-white font-mono">{simulatedStep?.temp}°C</span>
                   </div>
                   <div className="bg-slate-800 p-3.5 rounded-xl border border-slate-700">
-                    <span className="text-slate-400 block text-[11px]">Simulated RH</span>
+                    <span className="text-faint block text-[11px]">Simulated RH</span>
                     <span className="text-xl font-bold text-white font-mono">{simulatedStep?.rh}%</span>
                   </div>
                   <div className="bg-slate-800 p-3.5 rounded-xl border border-slate-700">
-                    <span className="text-slate-400 block text-[11px]">Simulated VPD</span>
+                    <span className="text-faint block text-[11px]">Simulated VPD</span>
                     <span className="text-xl font-bold text-sky-300 font-mono">{simulatedStep?.vpd} kPa</span>
                   </div>
                   <div className="bg-slate-800 p-3.5 rounded-xl border border-slate-700">
-                    <span className="text-slate-400 block text-[11px]">Fungal Risk Index</span>
+                    <span className="text-faint block text-[11px]">Fungal Risk Index</span>
                     <span className="text-xl font-bold text-rose-400 font-mono">{simulatedStep?.fungalRisk}%</span>
                   </div>
                 </div>

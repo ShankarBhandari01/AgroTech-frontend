@@ -43,7 +43,13 @@ interface NavItem {
   badge?: number;
   resource?: string;
   action?: string;
+  // Visible if the user holds ANY of these permissions. Used for hubs that aggregate several
+  // permission-gated areas (e.g. User Management now hosts Farmers & Risk, Roles, Audit, Regions),
+  // so an extension worker with only farmers:read can still reach it.
+  anyOf?: { resource: string; action: string }[];
   superAdminOnly?: boolean;
+  // Gate purely on role (no resource permission), e.g. the admin-only Dashboard Home overview.
+  adminOnly?: boolean;
 }
 
 interface NavGroup {
@@ -60,7 +66,8 @@ const navGroups: NavGroup[] = [
     id: 'overview',
     title: 'Overview',
     items: [
-      { href: '/dashboard', label: 'Dashboard Home', icon: LayoutDashboard },
+      // Admin analytics overview — non-admins are redirected off it, so don't advertise it to them.
+      { href: '/dashboard', label: 'Dashboard Home', icon: LayoutDashboard, adminOnly: true },
     ],
   },
   {
@@ -78,12 +85,12 @@ const navGroups: NavGroup[] = [
         action: 'read'
       },
       {
-        // No resource/action gate: the globe is role-authorized (ADMIN/SUPER_ADMIN) on the backend,
-        // not permission-gated, so it stays visible for admins (whose fine-grained perms aren't seeded).
         href: '/dashboard/globe',
         label: 'Sentinel Earth Globe',
         subtitle: 'Interactive 3D Satellite Imagery',
         icon: Globe,
+        resource: 'sentinelearth',
+        action: 'read'
       },
       {
         href: '/dashboard/weather',
@@ -121,18 +128,20 @@ const navGroups: NavGroup[] = [
       {
         href: '/dashboard/users',
         label: 'User Management',
-        subtitle: 'Admins, Extension Agents & Roles',
+        // Farmers + ML risk scoring were consolidated into User Management (the "Farmers & Risk" tab).
+        subtitle: 'Users, Farmers, Roles & ML Risk',
         icon: UserCheck,
         resource: 'users',
-        action: 'read'
-      },
-      {
-        href: '/dashboard/farmers',
-        label: 'Farmer Profiles',
-        subtitle: 'Farmer Directory & ML Risk Scores',
-        icon: Users,
-        resource: 'farmers',
-        action: 'read'
+        action: 'read',
+        // The hub aggregates several tabs — show it to anyone who can see ANY of them, so an extension
+        // worker with only farmers:read reaches the Farmers & Risk workspace (the page auto-lands them there).
+        anyOf: [
+          { resource: 'users', action: 'read' },
+          { resource: 'farmers', action: 'read' },
+          { resource: 'roles', action: 'read' },
+          { resource: 'audit', action: 'read' },
+          { resource: 'settings', action: 'read' },
+        ],
       },
     ],
   },
@@ -283,17 +292,21 @@ export default function Sidebar() {
         `}
       >
         {/* Brand Header */}
-        <div className="border-b border-slate-800/80 px-4 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-3 overflow-hidden">
+        <div className="border-b border-slate-800/80 px-3.5 py-4 flex items-center justify-between gap-2 min-w-0">
+          <div className="flex items-center min-w-0 overflow-hidden">
             {!isDesktopCollapsed ? (
-              <div className="flex items-center gap-2">
-                <img src="/logo-full.svg" alt="FarmerXential Logo" className="h-11 w-auto max-w-[175px] object-contain filter brightness-110 contrast-105 drop-shadow-md" />
-                <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 uppercase tracking-wider shrink-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <img
+                  src="/logo-full.svg"
+                  alt="FarmerXential Logo"
+                  className="h-8 md:h-9 w-auto max-w-[130px] md:max-w-[135px] object-contain filter brightness-110 contrast-105 drop-shadow-md shrink min-w-0"
+                />
+                <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 uppercase tracking-wider shrink-0">
                   PRO
                 </span>
               </div>
             ) : (
-              <img src="/logo-icon.svg" alt="FarmerXential Icon" className="h-10 w-10 object-contain filter brightness-110 contrast-105 drop-shadow-md" />
+              <img src="/logo-icon.svg" alt="FarmerXential Icon" className="h-9 w-9 object-contain filter brightness-110 contrast-105 drop-shadow-md" />
             )}
           </div>
 
@@ -301,7 +314,7 @@ export default function Sidebar() {
           <button
             onClick={toggleDesktopCollapse}
             title={isDesktopCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
-            className="hidden md:flex items-center justify-center w-8 h-8 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/80 transition-colors"
+            className="hidden md:flex items-center justify-center w-8 h-8 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/80 transition-colors shrink-0"
           >
             {isDesktopCollapsed ? (
               <PanelLeftOpen className="w-4 h-4" />
@@ -315,8 +328,11 @@ export default function Sidebar() {
         <nav className="flex-1 space-y-4 overflow-y-auto px-3 py-4 custom-scrollbar">
           {navGroups.map((group) => {
             const visibleItems = group.items.filter((item: NavItem) => {
+              if (item.superAdminOnly) return isSuperAdmin;
               if (isSuperAdmin) return true;
-              if (!item.resource || !item.action) return true;
+              if (item.adminOnly) return hasRole(['ADMIN', 'SUPER_ADMIN', 'OWNER']);
+              if (item.anyOf) return item.anyOf.some((p) => hasPermission(p.resource, p.action));
+              if (!item.resource || !item.action) return false;
               return hasPermission(item.resource, item.action);
             });
 

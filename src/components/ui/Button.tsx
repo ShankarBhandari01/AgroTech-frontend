@@ -12,9 +12,9 @@ export default function Button({
   const styles: any = {
     primary: "bg-green-600 text-white hover:bg-green-700",
     secondary:
-      "border border-stone-300 text-stone-900 hover:bg-stone-100",
+      "border border-line-strong text-content hover:bg-subtle",
     inverse:
-      "bg-white text-green-700 hover:bg-green-50",
+      "bg-surface text-green-700 hover:bg-green-50",
   };
 
   if (href) {

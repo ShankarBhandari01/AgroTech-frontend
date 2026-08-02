@@ -11,7 +11,7 @@ import Footer from '@/components/landing/Footer';
 
 export default function LandingPage() {
   return (
-    <div className="min-h-screen bg-[#F8FAFC]">
+    <div className="min-h-screen bg-app">
       <Navbar />
       <HeroSection />
       <FeaturesSection />

@@ -49,7 +49,7 @@ export function useLoginMutation(
 
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.success) {
-        throw new Error(data.error || "Login failed");
+        throw new Error(data.error || "Invalid email or password. Please check your credentials and try again.");
       }
 
       return data;

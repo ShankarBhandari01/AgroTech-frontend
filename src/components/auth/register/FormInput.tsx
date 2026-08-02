@@ -40,7 +40,7 @@ const FormInput: React.FC<FormInputProps> = ({
     <div className="space-y-2">
       <label
         htmlFor={name}
-        className="block text-sm font-semibold text-stone-900"
+        className="block text-sm font-semibold text-content"
       >
         {label}
         {required && <span className="text-red-500 ml-1">*</span>}
@@ -62,9 +62,9 @@ const FormInput: React.FC<FormInputProps> = ({
           ${
             hasError
               ? 'border-red-400 bg-red-50 focus:border-red-500 focus:ring-2 focus:ring-red-200'
-              : 'border-stone-200 bg-white focus:border-green-500 focus:ring-2 focus:ring-green-100'
+              : 'border-line bg-surface focus:border-green-500 focus:ring-2 focus:ring-green-100'
           }
-          ${disabled ? 'opacity-50 cursor-not-allowed bg-stone-100' : ''}
+          ${disabled ? 'opacity-50 cursor-not-allowed bg-subtle' : ''}
         `}
       />
 
@@ -82,7 +82,7 @@ const FormInput: React.FC<FormInputProps> = ({
       {!hasError && helperText && (
         <p
           id={`${name}-helper`}
-          className="text-xs text-stone-500"
+          className="text-xs text-muted"
         >
           {helperText}
         </p>

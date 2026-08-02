@@ -2,7 +2,7 @@ import { ArrowRight, Shield, BarChart3, MapPin, Users, Zap, AlertTriangle, Leaf,
 
 export default function AboutSection() {
   return (
-    <section id="about" className="py-16 sm:py-20 bg-stone-50 dark:bg-stone-950">
+    <section id="about" className="py-16 sm:py-20 bg-subtle dark:bg-stone-950">
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
 
         {/* GRID LAYOUT */}
@@ -12,15 +12,15 @@ export default function AboutSection() {
           <div className="space-y-6">
 
             <div>
-              <h2 className="text-3xl sm:text-4xl font-bold text-stone-900 dark:text-stone-100 mb-4">
+              <h2 className="text-3xl sm:text-4xl font-bold text-content dark:text-stone-100 mb-4">
                 About FarmerXential
               </h2>
 
-              <p className="text-base sm:text-lg text-stone-700 dark:text-stone-300 mb-4 leading-relaxed">
+              <p className="text-base sm:text-lg text-content dark:text-faint mb-4 leading-relaxed">
                 FarmerXential is a production-ready web application designed to empower agricultural extension services with real-time monitoring and rapid response capabilities.
               </p>
 
-              <p className="text-base sm:text-lg text-stone-700 dark:text-stone-300 leading-relaxed">
+              <p className="text-base sm:text-lg text-content dark:text-faint leading-relaxed">
                 Built with modern web technologies and a focus on usability, FarmerXential helps extension teams detect emerging crop threats, coordinate interventions, and ultimately protect farmer livelihoods.
               </p>
             </div>
@@ -60,10 +60,10 @@ export default function AboutSection() {
                     </div>
 
                     <div>
-                      <div className="font-semibold text-stone-900 dark:text-stone-100">
+                      <div className="font-semibold text-content dark:text-stone-100">
                         {item.title}
                       </div>
-                      <div className="text-sm sm:text-base text-stone-600 dark:text-stone-400 leading-relaxed">
+                      <div className="text-sm sm:text-base text-muted dark:text-faint leading-relaxed">
                         {item.desc}
                       </div>
                     </div>
@@ -103,8 +103,8 @@ export default function AboutSection() {
                 key={i}
                 className="
               rounded-2xl p-4 sm:p-5 lg:p-6
-              bg-white dark:bg-stone-900/40
-              border border-stone-200/60 dark:border-stone-800/60
+              bg-surface dark:bg-stone-900/40
+              border border-line/60 dark:border-stone-800/60
               shadow-sm hover:shadow-md
               transition-all duration-300
             "
@@ -112,7 +112,7 @@ export default function AboutSection() {
                 <div className={`text-2xl sm:text-3xl lg:text-4xl font-bold mb-1 ${stat.color}`}>
                   {stat.value}
                 </div>
-                <div className="text-xs sm:text-sm text-stone-600 dark:text-stone-400">
+                <div className="text-xs sm:text-sm text-muted dark:text-faint">
                   {stat.label}
                 </div>
               </div>

@@ -12,10 +12,14 @@
  * "HIGH_RISK_FARMER_DETECTED" listener fires when a payload carries that status).
  *
  * Native WebSocket can't set an Authorization header on the upgrade request, so the token travels
- * as a query param instead; the backend's CookieOrHeaderBearerTokenResolver accepts that only for
- * this one path.
+ * in the one header the browser WS API *does* let you set: `Sec-WebSocket-Protocol`. We connect
+ * with two subprotocol values — a literal marker "access_token" and the JWT itself — which the
+ * backend's CookieOrHeaderBearerTokenResolver reads off that header. This keeps the token out of
+ * the URL (query params leak into access logs / browser history / referrers).
  */
 type Listener = (data: any) => void;
+
+const WS_TOKEN_MARKER = "access_token";
 
 const RECONNECT_BASE_DELAY_MS = 1000;
 const RECONNECT_MAX_DELAY_MS = 30000;
@@ -25,6 +29,10 @@ const RECONNECT_MAX_DELAY_MS = 30000;
 // reasons) resets the backoff to zero every cycle, and a server that keeps rejecting every
 // attempt gets hammered at a constant ~1s cadence forever instead of backing off.
 const MIN_STABLE_CONNECTION_MS = 2000;
+// Give up after this many consecutive failed reconnects so a down backend isn't hammered forever
+// (the "hitting after and after" problem). A stable connection resets the counter; an explicit
+// connect() call (e.g. user re-login / manual retry) also resets and resumes.
+const MAX_RECONNECT_ATTEMPTS = 6;
 
 class SocketService {
   private socket: WebSocket | null = null;
@@ -32,28 +40,39 @@ class SocketService {
   private reconnectAttempts = 0;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private currentUrl: string | null = null;
+  private currentToken: string | null = null;
   private manuallyClosed = false;
   private connectedAt = 0;
 
   public connect(token?: string, namespace: string = "/notifications") {
+    if (!token) {
+      return null;
+    }
     if (this.socket && (this.socket.readyState === WebSocket.OPEN || this.socket.readyState === WebSocket.CONNECTING)) {
       return this.socket;
     }
+    this.reconnectAttempts = 0;
 
-    const SOCKET_URL =
-      process.env.NEXT_PUBLIC_SOCKET_URL_DEMO || "http://localhost:8080";
+    const rawUrl =
+      process.env.NEXT_PUBLIC_SOCKET_URL_DEMO || "http://127.0.0.1:8080/api/v1";
+    const SOCKET_URL = rawUrl.replace("//localhost", "//127.0.0.1");
     const nsp = namespace.startsWith("/") ? namespace : `/${namespace}`;
     const wsBase = SOCKET_URL.replace(/^http/, "ws");
-    const url = token ? `${wsBase}${nsp}?access_token=${encodeURIComponent(token)}` : `${wsBase}${nsp}`;
+    
+    // Token goes strictly in the Sec-WebSocket-Protocol header (via subprotocol array ["access_token", token]), NOT in the URL.
+    const url = `${wsBase}${nsp}`;
 
     this.currentUrl = url;
+    this.currentToken = token ?? null;
     this.manuallyClosed = false;
     this.openSocket(url, nsp);
     return this.socket;
   }
 
   private openSocket(url: string, nsp: string) {
-    const socket = new WebSocket(url);
+    const socket = this.currentToken
+      ? new WebSocket(url, [WS_TOKEN_MARKER, this.currentToken])
+      : new WebSocket(url);
 
     socket.onopen = () => {
       this.connectedAt = Date.now();
@@ -85,6 +104,12 @@ class SocketService {
 
   private scheduleReconnect(nsp: string) {
     if (this.reconnectTimer || !this.currentUrl) return;
+    // Stop after a bounded number of consecutive failures instead of reconnecting forever. Resumes
+    // on the next explicit connect() (manual retry / re-login), which resets the counter.
+    if (this.reconnectAttempts >= MAX_RECONNECT_ATTEMPTS) {
+      console.warn(`WebSocket giving up after ${MAX_RECONNECT_ATTEMPTS} failed reconnects to ${nsp}`);
+      return;
+    }
     const delay = Math.min(RECONNECT_BASE_DELAY_MS * 2 ** this.reconnectAttempts, RECONNECT_MAX_DELAY_MS);
     this.reconnectAttempts += 1;
     this.reconnectTimer = setTimeout(() => {
@@ -132,6 +157,7 @@ class SocketService {
       this.socket = null;
     }
     this.currentUrl = null;
+    this.currentToken = null;
   }
 
   /** The backend handler doesn't consume inbound messages, so this is a no-op kept for API compatibility. */

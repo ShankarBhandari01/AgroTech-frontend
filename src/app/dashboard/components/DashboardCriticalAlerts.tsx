@@ -53,7 +53,7 @@ export default async function DashboardCriticalAlerts() {
           </div>
           <Link
             href="/dashboard/alerts"
-            className="flex items-center gap-1.5 px-3.5 py-2 bg-white text-rose-950 font-bold text-xs rounded-xl shadow-md hover:bg-rose-50 transition-all active:scale-95 whitespace-nowrap"
+            className="flex items-center gap-1.5 px-3.5 py-2 bg-surface text-rose-950 font-bold text-xs rounded-xl shadow-md hover:bg-rose-50 transition-all active:scale-95 whitespace-nowrap"
           >
             Review Alert <ArrowRight className="w-3.5 h-3.5 text-rose-800" />
           </Link>

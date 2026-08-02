@@ -1,0 +1,275 @@
+'use client';
+
+import { useCallback, useMemo, useState } from 'react';
+import { FarmDraft } from '@/components/admin-dashboard/farmers/shared/farmer-form.model';
+import { createFarmDraft, farmToDraft, toFarmPayload } from '@/components/admin-dashboard/farmers/shared/farmer-form.logic';
+import { useCreatableRoles } from '@/lib/core/useRBAC';
+
+/**
+ * State machine for the unified role-aware user wizard — the User Management counterpart of
+ * useAddFarmerForm. Holds identity + residential + roles + one profile section per role, exposes
+ * a step list that ADAPTS to the selected roles (so the wizard is the same shell as farmer creation
+ * but only shows the steps that apply), validates per step, hydrates from an existing user for edit,
+ * and builds the single merged `userProfile` blob the backend expects.
+ */
+
+export interface PersonState {
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string;
+  password: string;
+}
+export interface ResidentialState {
+  address: string;
+  state: string;
+  lga: string;
+}
+export interface FarmerState {
+  gender: string;
+  educationLevel: string;
+  nin: string;
+  dateOfBirth: string;
+  householdSize: string;
+  dependents: string;
+  incomeBand: string;
+  supportReceived: string;
+  marketAccess: string;
+  profilePicture: string;
+  farms: FarmDraft[];
+}
+export interface ExtensionState {
+  regionId: string;
+  activeCases: string;
+  specialtyIds: string[];
+}
+export interface OfficeState {
+  employeeCode: string;
+  jobTitle: string;
+  department: string;
+  designation: string;
+}
+
+export type StepKey = 'Personal' | 'Residential' | 'Roles' | 'Farmer' | 'Extension' | 'Office' | 'Review';
+
+/** Role → the profile step it contributes, in display order. */
+const ROLE_STEP: Array<{ role: string; step: StepKey }> = [
+  { role: 'FARMER', step: 'Farmer' },
+  { role: 'EXTENSION_WORKER', step: 'Extension' },
+  { role: 'OFFICE_USER', step: 'Office' },
+];
+
+const emptyPerson = (): PersonState => ({ firstName: '', lastName: '', email: '', phone: '', password: '' });
+const emptyResidential = (): ResidentialState => ({ address: '', state: '', lga: '' });
+const emptyFarmer = (): FarmerState => ({
+  gender: '', educationLevel: '', nin: '', dateOfBirth: '', householdSize: '', dependents: '',
+  incomeBand: '', supportReceived: '', marketAccess: '', profilePicture: '', farms: [createFarmDraft()],
+});
+const emptyExtension = (): ExtensionState => ({ regionId: '', activeCases: '', specialtyIds: [] });
+const emptyOffice = (): OfficeState => ({ employeeCode: '', jobTitle: '', department: '', designation: '' });
+
+const roleNamesOf = (user: any): string[] =>
+  (user?.roles || []).map((r: any) => (typeof r === 'string' ? r : r.role?.name || r.name)).filter(Boolean).map((s: string) => s.toUpperCase());
+
+const clean = (v: string) => (v.trim() ? v.trim() : undefined);
+const toInt = (v: string) => (v.trim() ? parseInt(v, 10) : undefined);
+
+export function useUserComposer(editingUser?: any | null, initialRoles?: string[]) {
+  const isEdit = !!editingUser;
+
+  // Roles this actor may create (permission-derived). When they can create exactly one type we skip
+  // the role-picker and preselect it; when they can create several we show only those. See useCreatableRoles.
+  const creatableRoles = useCreatableRoles();
+  // A fresh create has a real "which type?" choice only when no preset was passed AND more than one
+  // role is creatable. Otherwise the role is predetermined and the Roles step is omitted entirely.
+  const hasRoleChoice = !editingUser && !(initialRoles && initialRoles.length) && creatableRoles.length > 1;
+
+  const [person, setPerson] = useState<PersonState>(() => {
+    if (!editingUser) return emptyPerson();
+    return { firstName: editingUser.firstName || '', lastName: editingUser.lastName || '', email: editingUser.email || '', phone: editingUser.phone || '', password: '' };
+  });
+
+  const farmerObj = editingUser?.farmer || editingUser?.profile || {};
+  const extObj = editingUser?.extensionWorker || editingUser?.profile || {};
+  const officeObj = editingUser?.officeProfile || editingUser?.office_profile || editingUser?.officeUserProfile || editingUser?.profile || {};
+
+  const [residential, setResidential] = useState<ResidentialState>(() =>
+    editingUser
+      ? { address: editingUser.address || '', state: editingUser.state || farmerObj.state || '', lga: editingUser.lga || farmerObj.lga || '' }
+      : emptyResidential());
+
+  // Edit → the user's existing roles; create → a preset (e.g. "Register Farmer"/"Add Extension Worker")
+  // if given; else auto-select when only one role is creatable, otherwise empty (the picker will show).
+  const [roles, setRoles] = useState<string[]>(() => {
+    if (editingUser) return roleNamesOf(editingUser);
+    if (initialRoles && initialRoles.length) return initialRoles;
+    if (creatableRoles.length === 1) return [creatableRoles[0]];
+    return [];
+  });
+
+  const [farmer, setFarmer] = useState<FarmerState>(() => {
+    if (!editingUser) return emptyFarmer();
+    const existing = (farmerObj.farms || editingUser.farms || []).map(farmToDraft);
+    return {
+      gender: farmerObj.gender || '', educationLevel: farmerObj.educationLevel || '', nin: farmerObj.nin || '',
+      dateOfBirth: farmerObj.dateOfBirth ? new Date(farmerObj.dateOfBirth).toISOString().split('T')[0] : '',
+      householdSize: farmerObj.householdSize?.toString() || '', dependents: farmerObj.dependents?.toString() || '',
+      incomeBand: farmerObj.incomeBand || '', supportReceived: farmerObj.supportReceived || '', marketAccess: farmerObj.marketAccess || '',
+      profilePicture: farmerObj.profilePicture || '', farms: existing.length ? existing : [createFarmDraft()],
+    };
+  });
+
+  const [extension, setExtension] = useState<ExtensionState>(() => {
+    if (!editingUser) return emptyExtension();
+    const regionId = extObj.regionId || extObj.region_id || (typeof extObj.region === 'object' ? extObj.region?.id : '') || '';
+    // The detail endpoint returns `specialtyIds` directly; fall back to a nested `specialties` list.
+    const specialtyIds = Array.isArray(extObj.specialtyIds)
+      ? extObj.specialtyIds
+      : (extObj.specialties || []).map((s: any) => s.specialtyId || s.specialty?.id || s.id || (typeof s === 'string' ? s : '')).filter(Boolean);
+    return { regionId, activeCases: extObj.activeCases?.toString() || '', specialtyIds };
+  });
+
+  const [office, setOffice] = useState<OfficeState>(() =>
+    editingUser
+      ? { employeeCode: officeObj.employeeCode || '', jobTitle: officeObj.jobTitle || officeObj.job_title || '', department: officeObj.department || '', designation: officeObj.designation || '' }
+      : emptyOffice());
+
+  const [step, setStep] = useState(0);
+  const [personErrors, setPersonErrors] = useState<Partial<Record<keyof PersonState, string>>>({});
+  const [rolesError, setRolesError] = useState<string | undefined>();
+  const [extensionError, setExtensionError] = useState<string | undefined>();
+  const [farmerError, setFarmerError] = useState<{ nin?: string }>({});
+
+  // Step list adapts to the chosen roles: base steps, then one step per role that has a profile, then
+  // Review. The 'Roles' step is shown only when there's an actual choice to make (editing, or a create
+  // where >1 role is creatable) — a single-type creator (e.g. an extension worker who can only make
+  // farmers) skips it entirely and goes straight to the profile.
+  const steps: StepKey[] = useMemo(() => {
+    const roleSteps = ROLE_STEP.filter((r) => roles.includes(r.role)).map((r) => r.step);
+    const showRoles = isEdit || hasRoleChoice;
+    return ['Personal', 'Residential', ...(showRoles ? (['Roles'] as StepKey[]) : []), ...roleSteps, 'Review'];
+  }, [roles, isEdit, hasRoleChoice]);
+
+  const currentStep: StepKey = steps[Math.min(step, steps.length - 1)];
+  const isLastStep = step >= steps.length - 1;
+
+  const validateStep = useCallback((key: StepKey): boolean => {
+    if (key === 'Personal') {
+      const e: Partial<Record<keyof PersonState, string>> = {};
+      if (!person.firstName.trim()) e.firstName = 'First name is required';
+      if (!person.lastName.trim()) e.lastName = 'Last name is required';
+      if (!person.email.trim()) e.email = 'Email is required';
+      else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(person.email.trim())) e.email = 'Enter a valid email';
+      if (!person.phone.trim()) e.phone = 'Phone is required';
+      if (!isEdit && !person.password.trim()) e.password = 'Password is required';
+      setPersonErrors(e);
+      return Object.keys(e).length === 0;
+    }
+    if (key === 'Roles') {
+      const ok = roles.length > 0;
+      setRolesError(ok ? undefined : 'Select at least one role');
+      return ok;
+    }
+    if (key === 'Farmer') {
+      // NIN (Nigeria's National Identification Number) is mandatory and always exactly 11 digits.
+      const nin = farmer.nin.trim();
+      const e: { nin?: string } = {};
+      if (!nin) e.nin = 'NIN is required';
+      else if (!/^\d{11}$/.test(nin)) e.nin = 'NIN must be exactly 11 digits';
+      setFarmerError(e);
+      return Object.keys(e).length === 0;
+    }
+    if (key === 'Extension') {
+      const ok = !!extension.regionId;
+      setExtensionError(ok ? undefined : 'Assigned region is required for an extension worker');
+      return ok;
+    }
+    return true;
+  }, [person, roles, extension, farmer, isEdit]);
+
+  const next = useCallback(() => setStep((s) => (validateStep(steps[s]) ? Math.min(s + 1, steps.length - 1) : s)), [validateStep, steps]);
+  const back = useCallback(() => setStep((s) => Math.max(s - 1, 0)), []);
+  // Free navigation to any step when editing (all data is already loaded & valid); create flow only
+  // allows jumping back to a completed step.
+  const goToStep = useCallback(
+    (target: number) => setStep((s) => (isEdit ? target : (target < s ? target : s))),
+    [isEdit],
+  );
+
+  const validateAll = useCallback((): boolean => {
+    // Validate every step that's currently in the flow; jump to the first failing one.
+    for (let i = 0; i < steps.length; i++) {
+      if (!validateStep(steps[i])) { setStep(i); return false; }
+    }
+    return true;
+  }, [steps, validateStep]);
+
+  const toggleRole = useCallback((role: string) => {
+    setRoles((prev) => (prev.includes(role) ? prev.filter((r) => r !== role) : [...prev, role]));
+    setRolesError(undefined);
+  }, []);
+
+  /** The merged role-specific profile blob (undefined when no role contributes fields). */
+  const buildProfile = useCallback((): Record<string, any> | undefined => {
+    const p: Record<string, any> = {};
+    if (roles.includes('FARMER')) {
+      // Drop blank placeholder plots so an edit that didn't hydrate existing farms doesn't persist an
+      // empty junk farm; a real (or user-added) plot has an id, a location, crops, or map points.
+      const meaningfulFarms = farmer.farms.filter(
+        (fm) => fm.id || fm.state || fm.lga || fm.location.trim() || fm.farmSize.trim() || fm.crops.length > 0 || fm.farmCoordinates.length > 0,
+      );
+      Object.assign(p, {
+        gender: clean(farmer.gender), educationLevel: clean(farmer.educationLevel), nin: clean(farmer.nin),
+        dateOfBirth: farmer.dateOfBirth || undefined, householdSize: toInt(farmer.householdSize), dependents: toInt(farmer.dependents),
+        incomeBand: clean(farmer.incomeBand), supportReceived: clean(farmer.supportReceived), marketAccess: clean(farmer.marketAccess),
+        profilePicture: clean(farmer.profilePicture), farms: meaningfulFarms.map(toFarmPayload),
+      });
+    }
+    if (roles.includes('EXTENSION_WORKER')) {
+      p.regionId = clean(extension.regionId);
+      p.activeCases = toInt(extension.activeCases);
+      p.specialtyIds = extension.specialtyIds;
+    }
+    if (roles.includes('OFFICE_USER')) {
+      p.employeeCode = clean(office.employeeCode);
+      p.jobTitle = clean(office.jobTitle);
+      p.department = clean(office.department);
+      p.designation = clean(office.designation);
+    }
+    return Object.keys(p).length ? p : undefined;
+  }, [roles, farmer, extension, office]);
+
+  const buildCreatePayload = useCallback(() => ({
+    firstName: person.firstName.trim(),
+    lastName: person.lastName.trim(),
+    email: person.email.trim(),
+    phone: person.phone.trim(),
+    password: person.password,
+    address: clean(residential.address),
+    state: clean(residential.state),
+    lga: clean(residential.lga),
+    roles,
+    status: roles.includes('FARMER') ? 'disabled' : 'active',
+    userProfile: buildProfile(),
+  }), [person, residential, roles, buildProfile]);
+
+  const buildUpdatePayload = useCallback(() => ({
+    firstName: person.firstName.trim(),
+    lastName: person.lastName.trim(),
+    email: person.email.trim(),
+    phone: person.phone.trim(),
+    address: clean(residential.address),
+    state: clean(residential.state),
+    lga: clean(residential.lga),
+    roles,
+    userProfile: buildProfile(),
+  }), [person, residential, roles, buildProfile]);
+
+  return {
+    isEdit, steps, step, currentStep, isLastStep,
+    person, residential, roles, farmer, extension, office,
+    personErrors, rolesError, extensionError, farmerError,
+    setPerson, setResidential, setFarmer, setExtension, setOffice, toggleRole,
+    next, back, goToStep, validateAll, buildCreatePayload, buildUpdatePayload,
+  };
+}

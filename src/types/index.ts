@@ -15,22 +15,49 @@ export interface Pagination {
   hasPreviousPage: boolean;
 }
 
+/**
+ * A single land plot. A farmer owns zero-or-more (1:N). Mirrors the backend FarmResponse:
+ * `crops` and `farmCoordinates` arrive from the API as JSON *text* and are parsed to arrays by
+ * `normalizeFarmer` before reaching components.
+ */
+export interface Farm {
+  id?: string;
+  farmerProfileId?: string;
+  farmSize?: string;
+  latitude?: number;
+  longitude?: number;
+  location?: string;
+  state?: string;
+  lga?: string;
+  landTenure?: string;
+  farmPhoto?: string;
+  crops?: string[];
+  farmCoordinates?: { lat: number; lng: number }[];
+  createdAt?: string;
+  updatedAt?: string;
+}
+
 export interface Farmer {
   id?: string;
+  createdBy?: string;
   firstName: string;
   lastName?: string;
   email: string;
   age?: number;
   phone: string;
-  state: string;
-  farmSize?: string;
-  location?: string;
   address?: string;
-  lga: string;
-  crops?: string[];
   status: FarmerStatus;
   tenantId?: string;
   profilePicture: string;
+  /** All land plots for this farmer (1:N). */
+  farms: Farm[];
+  // Convenience mirrors of the primary plot (farms[0]) so existing list/table UI keeps working.
+  // Prefer reading `farms` directly in new code.
+  state?: string;
+  farmSize?: string;
+  location?: string;
+  lga?: string;
+  crops?: string[];
 }
 // Auth Types
 export interface User {

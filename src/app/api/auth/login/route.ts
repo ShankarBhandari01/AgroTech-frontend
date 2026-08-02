@@ -3,10 +3,6 @@ import { createSession } from "@/lib/session";
 import { getServerAuthApi } from "@/lib/server/api";
 import { HttpResponse } from "@/lib/core/http-client";
 
-// The backend's Set-Cookie value is "<userId>.<rawRefreshToken>" (see AuthController.kt /
-// buildRefreshTokenCookie) — the exact compound string /auth/refresh and /auth/logout expect
-// back as the refreshToken cookie value. Extracting it here means the client can hold onto this
-// one opaque string (in sessionStorage) without needing to separately track userId itself.
 function extractRefreshToken(setCookieHeader: string | string[] | undefined): string {
   if (!setCookieHeader) return "";
 
@@ -37,25 +33,18 @@ export async function POST(request: Request) {
       true,
     )) as HttpResponse<any>;
 
-    const accessToken = response.data.data?.token;
+    const accessToken = response?.data?.data?.token;
     if (!accessToken) {
       return NextResponse.json(
-        { success: false, error: "Invalid response from server" },
-        { status: 502 },
+        { success: false, error: "Invalid email or password. Please check your credentials and try again." },
+        { status: 401 },
       );
     }
 
     const refreshToken = extractRefreshToken(
-      response.headers["set-cookie"] || response.headers["Set-Cookie"],
+      response?.headers?.["set-cookie"] || response?.headers?.["Set-Cookie"],
     );
 
-    // Dual-write: the shared httpOnly cookie session keeps the existing Server-Component
-    // dashboard sections (getServerDashboardApi) working exactly as before — those genuinely
-    // cannot be made tab-specific (Server Components run before any browser JS/sessionStorage
-    // exists), so they fall back to "whichever tab logged in most recently" rather than being
-    // broken outright. Every other call in the app (everything routed through the client-side
-    // HttpClient / the /api/proxy layer) is now driven by the per-tab token below instead, which
-    // IS correctly isolated.
     await createSession(accessToken, refreshToken);
 
     return NextResponse.json({
@@ -64,9 +53,22 @@ export async function POST(request: Request) {
       refreshToken,
     });
   } catch (error: any) {
+    const status = error?.status || error?.response?.status || 401;
+    let errorMessage =
+      error?.response?.data?.message ||
+      error?.response?.message ||
+      error?.message;
+
+    // Sanitize technical fetch/network/500 errors into clean, user-friendly messages
+    if (!errorMessage || typeof errorMessage !== "string" || errorMessage.toLowerCase().includes("fetch") || errorMessage.toLowerCase().includes("econnrefused")) {
+      errorMessage = "Unable to connect to the authentication service. Please check your network or try again shortly.";
+    } else if (status === 401 && (errorMessage.includes("HTTP 401") || errorMessage.toLowerCase().includes("unauthorized") || errorMessage.toLowerCase().includes("bad credentials"))) {
+      errorMessage = "Invalid email or password. Please check your credentials and try again.";
+    }
+
     return NextResponse.json(
-      { success: false, error: error?.message || "Login failed" },
-      { status: error?.status || 401 },
+      { success: false, error: errorMessage },
+      { status: status >= 400 && status < 600 ? status : 401 },
     );
   }
 }

@@ -29,17 +29,17 @@ export function PasswordInput({ value, onChange, error, required, inputClassName
   return (
     <div className="relative flex items-center">
       <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-        <Lock className="h-4 w-4 text-stone-400" />
+        <Lock className="h-4 w-4 text-faint" />
       </div>
       <input
         required={required}
         type={show ? 'text' : 'password'}
         className={clsx(
-          'w-full rounded-xl border pl-10 pr-24 py-2.5 text-stone-900 focus:outline-none focus:ring-2 transition-all text-sm font-mono tracking-wider font-semibold',
-          inputClassName ?? 'bg-stone-50 focus:bg-white',
+          'w-full rounded-xl border pl-10 pr-24 py-2.5 text-content focus:outline-none focus:ring-2 transition-all text-sm font-mono tracking-wider font-semibold',
+          inputClassName ?? 'bg-subtle focus:bg-surface',
           error
             ? 'border-rose-300 focus:border-rose-400 focus:ring-rose-400/20'
-            : 'border-stone-200 focus:border-emerald-500 focus:ring-emerald-500/20',
+            : 'border-line focus:border-primary focus:ring-primary/20',
         )}
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -48,7 +48,7 @@ export function PasswordInput({ value, onChange, error, required, inputClassName
         <button
           type="button"
           onClick={() => setShow((s) => !s)}
-          className="p-1.5 text-stone-400 hover:text-stone-600 rounded-lg hover:bg-stone-100 transition-colors"
+          className="p-1.5 text-faint hover:text-muted rounded-lg hover:bg-subtle transition-colors"
           title={show ? 'Hide password' : 'Show password'}
         >
           {show ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -62,10 +62,10 @@ export function PasswordInput({ value, onChange, error, required, inputClassName
               setTimeout(() => setCopied(false), 2000);
             }
           }}
-          className="p-1.5 text-stone-400 hover:text-emerald-600 rounded-lg hover:bg-stone-100 transition-colors"
+          className="p-1.5 text-faint hover:text-primary rounded-lg hover:bg-subtle transition-colors"
           title="Copy to clipboard"
         >
-          {copied ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
+          {copied ? <Check className="w-4 h-4 text-primary" /> : <Copy className="w-4 h-4" />}
         </button>
       </div>
     </div>

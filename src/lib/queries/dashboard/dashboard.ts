@@ -320,12 +320,12 @@ export function useAdminRevokeSessionMutation() {
 
 // --- User Management Hooks ---
 
-export function useUsersQuery(status?: string, page = 1, limit = 10, search?: string, config?: QueryConfig<{ data: any[], pagination: any }, Error>) {
+export function useUsersQuery(status?: string, role?: string, page = 1, limit = 10, search?: string, config?: QueryConfig<{ data: any[], pagination: any }, Error>) {
   return useQuery<{ data: any[], pagination: any }, Error>({
-    queryKey: ["admin", "users", status, page, limit, search],
+    queryKey: ["admin", "users", status, role, page, limit, search],
     queryFn: async () => {
       const api = getDashboardApiService();
-      return await api.getUsers(status, page, limit, search);
+      return await api.getUsers(status, role, page, limit, search);
     },
     ...config,
   });
@@ -342,12 +342,12 @@ export function useTenantsQuery(config?: QueryConfig<{ id: string, name: string 
   });
 }
 
-export function useRankedFarmersQuery(lga?: string, status?: string, page = 1, limit = 10, isHighRisk?: boolean, config?: QueryConfig<{ data: any[], pagination: any }, Error>) {
+export function useRankedFarmersQuery(lga?: string, status?: string, page = 1, limit = 10, isHighRisk?: boolean, createdBy?: string, config?: QueryConfig<{ data: any[], pagination: any }, Error>) {
   return useQuery<{ data: any[], pagination: any }, Error>({
-    queryKey: ["admin", "farmers", "ranked", lga, status, page, limit, isHighRisk],
+    queryKey: ["admin", "farmers", "ranked", lga, status, page, limit, isHighRisk, createdBy],
     queryFn: async () => {
       const api = getDashboardApiService();
-      return await api.getRankedFarmers(lga, status, page, limit, isHighRisk);
+      return await api.getRankedFarmers(lga, status, page, limit, isHighRisk, createdBy);
     },
     ...config,
   });

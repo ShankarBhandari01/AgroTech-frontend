@@ -27,7 +27,7 @@ interface FieldProps {
 export function Field({ label, error, hint, required, className, children }: FieldProps) {
   return (
     <div className={className}>
-      <label className="block text-xs font-semibold text-stone-700 uppercase tracking-wider mb-2">
+      <label className="block text-xs font-semibold text-content uppercase tracking-wider mb-2">
         {label}
         {required && <span className="text-rose-500 ml-0.5">*</span>}
       </label>
@@ -35,7 +35,7 @@ export function Field({ label, error, hint, required, className, children }: Fie
       {error ? (
         <p className="mt-1 text-xs text-rose-500 font-medium">{error}</p>
       ) : hint ? (
-        <p className="mt-1.5 text-xs text-stone-500">{hint}</p>
+        <p className="mt-1.5 text-xs text-muted">{hint}</p>
       ) : null}
     </div>
   );
@@ -50,16 +50,16 @@ type Variant = 'default' | 'compact';
 function controlClassName(variant: Variant, hasError: boolean, extra?: string) {
   if (variant === 'compact') {
     return clsx(
-      'w-full px-3 py-2 bg-white border rounded-lg text-sm focus:ring-1 focus:outline-none transition-colors',
-      hasError ? 'border-rose-300 focus:ring-rose-400' : 'border-emerald-200 focus:ring-emerald-500',
+      'w-full px-3 py-2 bg-surface border rounded-lg text-sm focus:ring-1 focus:outline-none transition-colors',
+      hasError ? 'border-rose-300 focus:ring-rose-400' : 'border-primary/25 focus:ring-primary',
       extra,
     );
   }
   return clsx(
-    'w-full rounded-xl border bg-stone-50 px-4 py-2.5 text-stone-900 placeholder:text-stone-400 focus:bg-white focus:outline-none focus:ring-2 transition-all text-sm font-medium',
+    'w-full rounded-xl border bg-subtle px-4 py-2.5 text-content placeholder:text-faint focus:bg-surface focus:outline-none focus:ring-2 transition-all text-sm font-medium',
     hasError
       ? 'border-rose-300 focus:border-rose-400 focus:ring-rose-400/20'
-      : 'border-stone-200 focus:border-emerald-500 focus:ring-emerald-500/20',
+      : 'border-line focus:border-primary focus:ring-primary/20',
     extra,
   );
 }

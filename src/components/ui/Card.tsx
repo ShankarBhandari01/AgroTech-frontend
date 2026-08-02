@@ -8,7 +8,7 @@ export function Card({
   return (
     <div
       className={`
-        bg-white border border-stone-200/60
+        bg-surface border border-line/60
         rounded-2xl p-6 sm:p-7
         shadow-sm
         ${hover ? "hover:shadow-lg hover:-translate-y-1 transition-all duration-300" : ""}

@@ -38,7 +38,7 @@ const LoginForm: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex flex-col lg:flex-row antialiased font-sans">
+    <div className="min-h-screen bg-app flex flex-col lg:flex-row antialiased font-sans">
       {/* LEFT COLUMN: Stripe / Uber Style Brand & Telemetry Showcase (50% width) */}
       <div className="lg:w-1/2 bg-[#0A2540] text-white p-8 lg:p-14 flex flex-col justify-between relative overflow-hidden">
         {/* Subtle Background Glow Elements */}
@@ -49,11 +49,11 @@ const LoginForm: React.FC = () => {
         <div className="relative z-10 flex items-center justify-between">
           <Link
             href="/"
-            className="inline-flex items-center gap-2 text-xs font-semibold text-slate-300 hover:text-white transition bg-slate-800/60 px-3.5 py-2 rounded-xl border border-slate-700/60 backdrop-blur-md"
+            className="inline-flex items-center gap-2 text-xs font-semibold text-faint hover:text-white transition bg-slate-800/60 px-3.5 py-2 rounded-xl border border-slate-700/60 backdrop-blur-md"
           >
             <ArrowLeft className="w-4 h-4" /> Back to Home
           </Link>
-          <span className="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+          <span className="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-primary/30">
             Enterprise Early Warning
           </span>
         </div>
@@ -73,7 +73,7 @@ const LoginForm: React.FC = () => {
             <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-white leading-tight">
               Intelligence-Driven Agricultural Extension & Early Warning Platform
             </h1>
-            <p className="text-sm sm:text-base text-slate-300 font-normal leading-relaxed">
+            <p className="text-sm sm:text-base text-faint font-normal leading-relaxed">
               Empowering agricultural authorities, extension workers, and regional planners with Sentinel-2 GIS satellite spectral indices and real-time microclimate risk alerts.
             </p>
           </div>
@@ -86,7 +86,7 @@ const LoginForm: React.FC = () => {
               </div>
               <div>
                 <span className="font-bold block text-white">GIS Telemetry</span>
-                <span className="text-slate-400 text-[11px]">Sentinel-2 STAC Optical</span>
+                <span className="text-faint text-[11px]">Sentinel-2 STAC Optical</span>
               </div>
             </div>
 
@@ -96,14 +96,14 @@ const LoginForm: React.FC = () => {
               </div>
               <div>
                 <span className="font-bold block text-white">AI Incubation Engine</span>
-                <span className="text-slate-400 text-[11px]">Spore & Pest Warnings</span>
+                <span className="text-faint text-[11px]">Spore & Pest Warnings</span>
               </div>
             </div>
           </div>
         </div>
 
         {/* Bottom Ticker Footer */}
-        <div className="relative z-10 pt-6 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
+        <div className="relative z-10 pt-6 border-t border-slate-800/80 flex items-center justify-between text-xs text-faint">
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
             <span>Operational across 7 Primary Monitored Zones</span>
@@ -113,7 +113,7 @@ const LoginForm: React.FC = () => {
       </div>
 
       {/* RIGHT COLUMN: Clean Sign-In Form Canvas (50% width) */}
-      <div className="lg:w-1/2 flex items-center justify-center p-6 sm:p-10 lg:p-16 bg-[#F8FAFC]">
+      <div className="lg:w-1/2 flex items-center justify-center p-6 sm:p-10 lg:p-16 bg-app">
         <div className="w-full max-w-md space-y-8">
           {/* Header for Form View */}
           <div className="text-left space-y-3">
@@ -126,16 +126,16 @@ const LoginForm: React.FC = () => {
               />
             </div>
 
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-content tracking-tight">
               Sign in to your account
             </h2>
-            <p className="text-xs sm:text-sm text-slate-500 font-medium">
+            <p className="text-xs sm:text-sm text-muted font-medium">
               Enter your credentials to access the early warning dashboard
             </p>
           </div>
 
           {/* Form Card */}
-          <div className="bg-white rounded-3xl p-7 sm:p-9 shadow-xl border border-slate-200/80 space-y-6">
+          <div className="bg-surface rounded-3xl p-7 sm:p-9 shadow-xl border border-line/80 space-y-6">
             <Formik
               initialValues={initialValues}
               validationSchema={loginSchema}
@@ -193,16 +193,16 @@ const LoginForm: React.FC = () => {
                         name="remember"
                         checked={values.remember}
                         onChange={handleChange}
-                        className="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                        className="w-4 h-4 rounded border-line-strong text-primary focus:ring-primary cursor-pointer"
                       />
-                      <span className="text-slate-600 group-hover:text-slate-900 font-medium">
+                      <span className="text-muted group-hover:text-content font-medium">
                         Remember me
                       </span>
                     </label>
 
                     <Link
                       href="/forgot-password"
-                      className="text-emerald-600 hover:text-emerald-700 font-bold transition"
+                      className="text-primary hover:text-primary-strong font-bold transition"
                     >
                       Forgot password?
                     </Link>
@@ -226,11 +226,11 @@ const LoginForm: React.FC = () => {
                   </button>
 
                   <div className="text-center pt-2">
-                    <p className="text-xs text-slate-500 font-medium">
+                    <p className="text-xs text-muted font-medium">
                       Don't have an account?{' '}
                       <Link
                         href="/register"
-                        className="text-emerald-600 hover:text-emerald-700 font-bold transition"
+                        className="text-primary hover:text-primary-strong font-bold transition"
                       >
                         Register new account
                       </Link>
@@ -241,7 +241,7 @@ const LoginForm: React.FC = () => {
             </Formik>
           </div>
 
-          <p className="text-center text-[11px] text-slate-400">
+          <p className="text-center text-[11px] text-faint">
             Protected by enterprise encryption & RBAC authorization
           </p>
         </div>

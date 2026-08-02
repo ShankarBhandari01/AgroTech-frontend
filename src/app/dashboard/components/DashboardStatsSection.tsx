@@ -37,13 +37,13 @@ export default async function DashboardStatsSection() {
           title="Hectares Affected"
           value={`${((stats.hectares_at_risk ?? 0) / 1000).toFixed(1)}k`}
           subtitle="monitored cropland area"
-          icon={<MapPin className="w-5 h-5 text-slate-600" />}
+          icon={<MapPin className="w-5 h-5 text-muted" />}
         />
         <StatsCard
           title="Active Interventions"
           value={stats.active_interventions ?? 0}
           subtitle={`${stats.alerts_resolved_this_week ?? 0} resolved this week`}
-          icon={<Zap className="w-5 h-5 text-emerald-600" />}
+          icon={<Zap className="w-5 h-5 text-primary" />}
           variant="success"
           trend={{ value: -1, label: 'vs last week' }}
         />
@@ -61,7 +61,7 @@ export default async function DashboardStatsSection() {
           title="Alerts Resolved"
           value={stats.alerts_resolved_this_week ?? 0}
           subtitle="successfully mitigated this week"
-          icon={<CheckCircle2 className="w-5 h-5 text-emerald-600" />}
+          icon={<CheckCircle2 className="w-5 h-5 text-primary" />}
           variant="success"
         />
         <StatsCard

@@ -99,11 +99,11 @@ export default function NotificationPopover() {
     <div className="relative" ref={popoverRef}>
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className={`relative p-2 rounded-lg transition-colors ${isOpen ? 'bg-stone-100 text-stone-800' : 'text-stone-500 hover:bg-stone-100'}`}
+        className={`relative p-2 rounded-lg transition-colors ${isOpen ? 'bg-subtle text-content' : 'text-muted hover:bg-subtle'}`}
       >
         <Bell className="w-5 h-5" />
         {unreadCount > 0 && (
-          <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-white" />
+          <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-surface" />
         )}
       </button>
 
@@ -114,19 +114,19 @@ export default function NotificationPopover() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 10, scale: 0.95 }}
             transition={{ type: "spring", stiffness: 400, damping: 30 }}
-            className="absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-xl shadow-2xl border border-stone-200 overflow-hidden z-50 origin-top-right"
+            className="absolute right-0 mt-2 w-80 sm:w-96 bg-surface rounded-xl shadow-2xl border border-line overflow-hidden z-50 origin-top-right"
           >
-            <div className="p-4 border-b border-stone-100 flex items-center justify-between bg-stone-50/50">
-              <h3 className="font-semibold text-stone-800 flex items-center gap-2">
+            <div className="p-4 border-b border-line flex items-center justify-between bg-subtle/50">
+              <h3 className="font-semibold text-content flex items-center gap-2">
                 Notifications
                 {unreadCount > 0 && (
-                  <span className="bg-stone-200 text-stone-700 py-0.5 px-2 rounded-full text-xs">{unreadCount} new</span>
+                  <span className="bg-line text-content py-0.5 px-2 rounded-full text-xs">{unreadCount} new</span>
                 )}
               </h3>
               {unreadCount > 0 && (
                 <button
                   onClick={markAllRead}
-                  className="text-xs text-forest-600 hover:text-forest-700 font-medium transition-colors"
+                  className="text-xs text-primary hover:text-primary-strong font-medium transition-colors"
                 >
                   Mark all read
                 </button>
@@ -139,10 +139,10 @@ export default function NotificationPopover() {
                   <motion.div
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
-                    className="p-8 text-center text-stone-500"
+                    className="p-8 text-center text-muted"
                   >
-                    <div className="w-12 h-12 bg-stone-100 rounded-full flex items-center justify-center mx-auto mb-3">
-                      <Bell className="w-5 h-5 text-stone-400" />
+                    <div className="w-12 h-12 bg-subtle rounded-full flex items-center justify-center mx-auto mb-3">
+                      <Bell className="w-5 h-5 text-faint" />
                     </div>
                     <p className="text-sm">You're all caught up!</p>
                   </motion.div>
@@ -154,7 +154,7 @@ export default function NotificationPopover() {
                       initial={{ opacity: 0, x: 20 }}
                       animate={{ opacity: 1, x: 0 }}
                       exit={{ opacity: 0, x: -20, backgroundColor: '#fef2f2' }}
-                      className={`relative p-4 border-b border-stone-50 hover:bg-stone-50 transition-colors group cursor-pointer ${notif.read ? 'opacity-70' : 'bg-blue-50/20'}`}
+                      className={`relative p-4 border-b border-line hover:bg-subtle transition-colors group cursor-pointer ${notif.read ? 'opacity-70' : 'bg-blue-50/20'}`}
                       onClick={() => setNotifications(notifications.map(n => n.id === notif.id ? { ...n, read: true } : n))}
                     >
                       <div className="flex gap-3">
@@ -162,19 +162,19 @@ export default function NotificationPopover() {
                           {getIcon(notif.type)}
                         </div>
                         <div className="flex-1 min-w-0">
-                          <p className={`text-sm font-medium text-stone-800 ${notif.read ? '' : 'font-semibold'}`}>
+                          <p className={`text-sm font-medium text-content ${notif.read ? '' : 'font-semibold'}`}>
                             {notif.title}
                           </p>
-                          <p className="text-xs text-stone-500 mt-0.5 line-clamp-2">
+                          <p className="text-xs text-muted mt-0.5 line-clamp-2">
                             {notif.message}
                           </p>
-                          <p className="text-[10px] text-stone-400 mt-1 font-medium">
+                          <p className="text-[10px] text-faint mt-1 font-medium">
                             {notif.time}
                           </p>
                         </div>
                         <button
                           onClick={(e) => removeNotification(notif.id, e)}
-                          className="opacity-0 group-hover:opacity-100 p-1 text-stone-400 hover:text-red-500 transition-all absolute top-2 right-2 rounded-md hover:bg-white shadow-sm"
+                          className="opacity-0 group-hover:opacity-100 p-1 text-faint hover:text-red-500 transition-all absolute top-2 right-2 rounded-md hover:bg-surface shadow-sm"
                         >
                           <X className="w-3.5 h-3.5" />
                         </button>
@@ -189,8 +189,8 @@ export default function NotificationPopover() {
             </div>
 
             {notifications.length > 0 && (
-              <div className="p-2 border-t border-stone-100 bg-stone-50/50 text-center">
-                <button className="text-xs text-stone-500 hover:text-stone-800 font-medium p-2 w-full transition-colors">
+              <div className="p-2 border-t border-line bg-subtle/50 text-center">
+                <button className="text-xs text-muted hover:text-content font-medium p-2 w-full transition-colors">
                   View all notifications
                 </button>
               </div>

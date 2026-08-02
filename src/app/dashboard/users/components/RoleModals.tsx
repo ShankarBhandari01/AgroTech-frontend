@@ -22,12 +22,12 @@ export function CreateRoleModal({
       isOpen={isOpen}
       onClose={onClose}
       width="sm"
-      icon={<Shield className="h-5 w-5 text-emerald-600" />}
+      icon={<Shield className="h-5 w-5 text-primary" />}
       title="New Role"
       footer={
         <>
-          <button type="button" onClick={onClose} className="px-4 py-2 text-sm font-medium text-stone-700 bg-white border border-stone-300 rounded-lg hover:bg-stone-50 transition-colors">Cancel</button>
-          <button type="button" onClick={onSubmit} disabled={isPending || !newRoleName} className="px-4 py-2 text-sm font-medium text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 disabled:opacity-50 transition-colors flex items-center gap-2">
+          <button type="button" onClick={onClose} className="px-4 py-2 text-sm font-medium text-content bg-surface border border-line-strong rounded-lg hover:bg-subtle transition-colors">Cancel</button>
+          <button type="button" onClick={onSubmit} disabled={isPending || !newRoleName} className="px-4 py-2 text-sm font-medium text-white bg-primary rounded-lg hover:bg-primary disabled:opacity-50 transition-colors flex items-center gap-2">
             {isPending && <Loader2 className="w-4 h-4 animate-spin" />}
             Create Role
           </button>
@@ -77,13 +77,13 @@ export function CreateModuleModal({
       isOpen={isOpen}
       onClose={onClose}
       width="sm"
-      icon={<Plus className="h-5 w-5 text-emerald-600" />}
+      icon={<Plus className="h-5 w-5 text-primary" />}
       title="New Module"
       subtitle="Creates a new resource and auto-generates permissions."
       footer={
         <>
-          <button type="button" onClick={onClose} className="px-4 py-2 text-sm font-medium text-stone-700 bg-white border border-stone-300 rounded-lg hover:bg-stone-50 transition-colors">Cancel</button>
-          <button type="button" onClick={onSubmit} disabled={isPending || !newModuleName} className="px-4 py-2 text-sm font-medium text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 disabled:opacity-50 transition-colors flex items-center gap-2">
+          <button type="button" onClick={onClose} className="px-4 py-2 text-sm font-medium text-content bg-surface border border-line-strong rounded-lg hover:bg-subtle transition-colors">Cancel</button>
+          <button type="button" onClick={onSubmit} disabled={isPending || !newModuleName} className="px-4 py-2 text-sm font-medium text-white bg-primary rounded-lg hover:bg-primary disabled:opacity-50 transition-colors flex items-center gap-2">
             {isPending && <Loader2 className="w-4 h-4 animate-spin" />}
             Create Module
           </button>
@@ -91,14 +91,14 @@ export function CreateModuleModal({
       }
     >
       <form onSubmit={onSubmit} className="space-y-5">
-        <Field label={<>Module Name <span className="text-stone-400 font-normal normal-case tracking-normal">(lowercase, no spaces)</span></>}>
+        <Field label={<>Module Name <span className="text-faint font-normal normal-case tracking-normal">(lowercase, no spaces)</span></>}>
           <Input
             required
             type="text"
             placeholder="e.g. billing, inventory"
             value={newModuleName}
             onChange={(e) => setNewModuleName(e.target.value.toLowerCase().replace(/[^a-z0-9]/g, ''))}
-            className="bg-white"
+            className="bg-surface"
           />
         </Field>
         <Field label="Description (Optional)">

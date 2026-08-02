@@ -1,31 +1,38 @@
 import { useState, useEffect } from 'react';
-import { io, Socket } from 'socket.io-client';
-import { getAuthRepository } from '@/lib/services';
+import { socketService, getAuthRepository } from '@/lib/services';
+import { useSession } from '@/components/providers/SessionProvider';
 
 export function useHighRiskAlerts(activeTab: string, refetch: () => void) {
-  const [recentAlert, setRecentAlert] = useState<{ farmerName: string, riskScore: number } | null>(null);
+  const [recentAlert, setRecentAlert] = useState<{ farmerName: string; riskScore: number } | null>(null);
+  const { isAuthenticated } = useSession();
 
   useEffect(() => {
+    if (!isAuthenticated) return;
+
     const token = getAuthRepository().getToken();
     if (!token) return;
 
-    const socket: Socket = io(process.env.NEXT_PUBLIC_SOCKET_URL_DEMO || 'http://localhost:3000', {
-      auth: { token },
-      transports: ['websocket'],
-    });
+    socketService.connect(token);
 
-    socket.on('highRiskFarmerDetected', (data: { farmerId: string, riskScore: number, tenantId: string, farmerName: string }) => {
-      setRecentAlert({ farmerName: data.farmerName, riskScore: data.riskScore });
+    const handleAlert = (data: { farmerId?: string; riskScore?: number; tenantId?: string; farmerName?: string }) => {
+      setRecentAlert({
+        farmerName: data.farmerName || 'Unknown Farmer',
+        riskScore: data.riskScore || 0,
+      });
       if (activeTab === 'high_risk') {
         refetch();
       }
       setTimeout(() => setRecentAlert(null), 5000);
-    });
+    };
+
+    socketService.on('HIGH_RISK_FARMER_DETECTED', handleAlert);
+    socketService.on('highRiskFarmerDetected', handleAlert);
 
     return () => {
-      socket.disconnect();
+      socketService.off('HIGH_RISK_FARMER_DETECTED', handleAlert);
+      socketService.off('highRiskFarmerDetected', handleAlert);
     };
-  }, [activeTab, refetch]);
+  }, [isAuthenticated, activeTab, refetch]);
 
   return { recentAlert };
 }
