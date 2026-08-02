@@ -117,7 +117,13 @@ export function useCreatableRoles(): string[] {
   const isAdmin = hasRole(['SUPER_ADMIN', 'ADMIN', 'OWNER']) || hasPermission('users', 'manage');
   if (isAdmin) return [...ASSIGNABLE_ROLES];
 
-  const roles: string[] = [];
-  if (hasPermission('farmers', 'create')) roles.push('FARMER');
-  return roles;
+  // Permission-driven (mirrors the backend create-guard): farmers:create → FARMER; users:create →
+  // operational staff (Extension Worker, Office User). Privileged roles still need users:manage/admin.
+  const roles = new Set<string>();
+  if (hasPermission('farmers', 'create')) roles.add('FARMER');
+  if (hasPermission('users', 'create')) {
+    roles.add('EXTENSION_WORKER');
+    roles.add('OFFICE_USER');
+  }
+  return ASSIGNABLE_ROLES.filter((r) => roles.has(r)); // preserve display order
 }
