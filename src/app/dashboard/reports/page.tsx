@@ -7,8 +7,6 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, Cell
 } from 'recharts';
 
-import { UserComposer } from '@/app/dashboard/users/components/UserComposer';
-import WorkerProfileModal from './components/WorkerProfileModal';
 import { ShimmerTable, ShimmerChart } from '@/components/ui/ShimmerLoader';
 import {
   useRegionsQuery,
@@ -44,10 +42,9 @@ const AVATAR_BG_STYLES = [
 ];
 
 export default function ReportsPage() {
-  const [activeTab, setActiveTab] = useState<'overview' | 'directory' | 'interventions'>('overview');
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [selectedWorker, setSelectedWorker] = useState<any | null>(null);
+  const [activeTab, setActiveTab] = useState<'overview' | 'interventions'>('overview');
 
+  // Worker filters retained: they still shape the "Extension Worker Caseload" analytics chart below.
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedRegion, setSelectedRegion] = useState('');
   const [selectedSpecialty, setSelectedSpecialty] = useState('');
@@ -139,21 +136,7 @@ export default function ReportsPage() {
 
   return (
     <div className="min-h-screen bg-subtle space-y-6 p-4 sm:p-6">
-      {/* Slide-over Side Panel for Add Worker */}
-      {/* Unified composer preset to Extension Worker (replaces the retired AddWorkerModal/UserModal). */}
-      <UserComposer
-        open={isModalOpen}
-        onClose={() => { setIsModalOpen(false); refetchWorkers(); }}
-        initialRoles={['EXTENSION_WORKER']}
-      />
 
-      {/* Slide-over Side Panel for Worker Profile */}
-      <WorkerProfileModal
-        worker={selectedWorker}
-        interventions={interventions}
-        onClose={() => setSelectedWorker(null)}
-      />
-      
       {/* Top Header & Actions */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-surface p-4 rounded-2xl border border-line shadow-sm">
         <div className="flex flex-col sm:flex-row gap-3">
@@ -197,17 +180,6 @@ export default function ReportsPage() {
           >
             <BarChart2 className="w-4 h-4" />
             Reports Overview
-          </button>
-          <button
-            onClick={() => setActiveTab('directory')}
-            className={`whitespace-nowrap pb-4 px-1 border-b-2 font-medium text-sm flex items-center gap-2 transition-colors ${
-              activeTab === 'directory'
-                ? 'border-primary text-primary font-bold'
-                : 'border-transparent text-muted hover:border-line-strong hover:text-content'
-            }`}
-          >
-            <Users className="w-4 h-4" />
-            Extension Worker Directory
           </button>
           <button
             onClick={() => setActiveTab('interventions')}
@@ -320,156 +292,6 @@ export default function ReportsPage() {
               </Bar>
             </BarChart>
           </ResponsiveContainer>
-        </div>
-      </div>
-      )}
-
-      {/* Tab 2: Extension Worker Directory */}
-      {activeTab === 'directory' && (
-      <div className="bg-surface rounded-2xl border border-line shadow-sm overflow-hidden">
-        <div className="p-4 sm:p-5 border-b border-line flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
-          <div>
-            <h2 className="section-title">Extension Worker Directory</h2>
-            <p className="text-xs text-faint mt-0.5">Active agricultural agents registered with role EXTENSION_WORKER</p>
-          </div>
-
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-            {/* Search */}
-            <div className="relative min-w-[180px]">
-              <Search className="w-3.5 h-3.5 text-faint absolute left-3 top-3" />
-              <input
-                type="text"
-                placeholder="Search agent name or email..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-8 pr-3 py-1.5 bg-subtle border border-line rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-primary focus:bg-surface"
-              />
-            </div>
-
-            {/* Region Filter */}
-            <select
-              value={selectedRegion}
-              onChange={(e) => setSelectedRegion(e.target.value)}
-              className="px-3 py-1.5 bg-subtle border border-line rounded-xl text-xs text-content font-semibold focus:outline-none focus:ring-2 focus:ring-primary"
-            >
-              <option value="">All Regions</option>
-              {regions.map((r: any) => (
-                <option key={r.id} value={r.id}>
-                  {r.name}
-                </option>
-              ))}
-            </select>
-
-            {/* Specialty Filter */}
-            <select
-              value={selectedSpecialty}
-              onChange={(e) => setSelectedSpecialty(e.target.value)}
-              className="px-3 py-1.5 bg-subtle border border-line rounded-xl text-xs text-content font-semibold focus:outline-none focus:ring-2 focus:ring-primary"
-            >
-              <option value="">All Specialties</option>
-              {(specialties.length > 0
-                ? specialties.map((s: any) => s.name)
-                : ['Agronomy', 'Soil Science', 'Crop Protection', 'Irrigation & Water', 'Pest Control']
-              ).map((spec: string) => (
-                <option key={spec} value={spec}>
-                  {spec}
-                </option>
-              ))}
-            </select>
-
-            <button 
-              onClick={() => setIsModalOpen(true)}
-              className="btn-primary flex items-center justify-center gap-1.5 text-xs font-semibold px-3.5 py-1.5 rounded-xl whitespace-nowrap"
-            >
-              <Users className="w-3.5 h-3.5" />
-              Add Worker
-            </button>
-          </div>
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="text-left text-xs text-muted uppercase tracking-wide bg-subtle/80 border-b border-line">
-                <th className="px-5 py-3.5 font-semibold">Name & Email</th>
-                <th className="px-5 py-3.5 font-semibold">Region</th>
-                <th className="px-5 py-3.5 font-semibold">Phone Contact</th>
-                <th className="px-5 py-3.5 font-semibold">Active Caseload</th>
-                <th className="px-5 py-3.5 font-semibold">Specialties</th>
-                <th className="px-5 py-3.5 font-semibold text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line">
-              {filteredWorkers.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="px-5 py-8 text-center text-xs text-faint">
-                    No extension workers match your search filters.
-                  </td>
-                </tr>
-              ) : (
-                filteredWorkers.map((worker: any, index: number) => {
-                  const regionName = worker.region_name || regions.find((r: any) => r.id === worker.region_id)?.name;
-                  const workerSpecialties = Array.isArray(worker.specialty) ? worker.specialty : [worker.specialty || 'Agronomy'];
-
-                  return (
-                    <tr key={worker.id} className="hover:bg-subtle/60 transition-colors">
-                      <td className="px-5 py-4">
-                        <div className="flex items-center gap-3">
-                          <div className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold shadow-sm ${AVATAR_BG_STYLES[index % AVATAR_BG_STYLES.length]}`}>
-                            {(worker.name || 'W').split(' ').map((n: string) => n[0]).join('')}
-                          </div>
-                          <div>
-                            <div className="font-semibold text-content">{worker.name}</div>
-                            <div className="text-[11px] text-faint">{worker.email}</div>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-5 py-4 text-content font-medium">{regionName || 'Unassigned'}</td>
-                      <td className="px-5 py-4">
-                        <div className="text-content font-mono text-xs">{worker.phone}</div>
-                      </td>
-                      <td className="px-5 py-4">
-                        <div className="flex items-center gap-2">
-                          <span className={`font-bold text-base ${
-                            (worker.active_cases || 0) >= 5 ? 'text-orange-600' :
-                            (worker.active_cases || 0) >= 3 ? 'text-yellow-600' : 'text-primary'
-                          }`}>
-                            {worker.active_cases || 0}
-                          </span>
-                          <div className="w-16 h-1.5 bg-subtle rounded-full overflow-hidden">
-                            <div 
-                              className={`h-full rounded-full ${
-                                (worker.active_cases || 0) >= 5 ? 'bg-orange-500' : 'bg-emerald-500'
-                              }`}
-                              style={{ width: `${Math.min(((worker.active_cases || 0) / 7) * 100, 100)}%` }} 
-                            />
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-5 py-4">
-                        <div className="flex flex-wrap gap-1">
-                          {workerSpecialties.map((s: string) => (
-                            <span key={s} className="text-xs bg-subtle font-semibold text-content px-2 py-0.5 rounded-lg border border-line/60">
-                              {interventionIcon(s)} {interventionLabel(s)}
-                            </span>
-                          ))}
-                        </div>
-                      </td>
-                      <td className="px-5 py-4 text-right">
-                        <button
-                          onClick={() => setSelectedWorker(worker)}
-                          className="px-3 py-1.5 bg-subtle hover:bg-line text-content font-semibold text-xs rounded-xl transition-colors inline-flex items-center gap-1.5"
-                        >
-                          <Eye className="w-3.5 h-3.5 text-primary" />
-                          View Profile
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
         </div>
       </div>
       )}
