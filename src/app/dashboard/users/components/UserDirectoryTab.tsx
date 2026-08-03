@@ -113,10 +113,25 @@ const UserRow = React.memo(function UserRow({
         </div>
       </td>
       <td className="whitespace-nowrap px-3 py-4">
-        <span className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium border ${user.status === "active" ? "bg-success-soft text-success border-success/25" : "bg-critical-soft text-critical border-critical/25"}`}>
-          {user.status === "active" ? <CheckCircle2 className="h-3.5 w-3.5" /> : <XCircle className="h-3.5 w-3.5" />}
-          {user.status.charAt(0).toUpperCase() + user.status.slice(1)}
-        </span>
+        <div className="flex flex-col items-start gap-1.5">
+          {/* Account status */}
+          <span className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium border ${user.status === "active" ? "bg-success-soft text-success border-success/25" : "bg-critical-soft text-critical border-critical/25"}`}>
+            {user.status === "active" ? <CheckCircle2 className="h-3.5 w-3.5" /> : <XCircle className="h-3.5 w-3.5" />}
+            {user.status.charAt(0).toUpperCase() + user.status.slice(1)}
+          </span>
+          {/* Verification status (farmers only) */}
+          {user.farmerSummary?.verificationStatus && (() => {
+            const vs = String(user.farmerSummary.verificationStatus).toUpperCase();
+            const tone = vs === 'APPROVED' ? 'bg-success-soft text-success border-success/25'
+              : vs === 'REJECTED' ? 'bg-critical-soft text-critical border-critical/25'
+              : 'bg-warning-soft text-warning border-warning/25';
+            return (
+              <span className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium border ${tone}`}>
+                <ShieldCheck className="h-3.5 w-3.5" /> {vs.charAt(0) + vs.slice(1).toLowerCase()}
+              </span>
+            );
+          })()}
+        </div>
       </td>
       <td className="relative whitespace-nowrap py-4 pl-3 pr-6 text-right text-sm font-medium">
         <div className="flex items-center justify-end gap-1 opacity-70 group-hover:opacity-100 transition-opacity">
