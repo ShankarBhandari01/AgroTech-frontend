@@ -1,7 +1,8 @@
 import React from 'react';
-import { Users, UserCheck, UserX, Activity, Search, Plus, Edit2, Trash2, ShieldOff, PowerOff, CheckCircle2, XCircle, Loader2, AlertTriangle, ArrowDownWideNarrow, Sprout, ShieldCheck } from 'lucide-react';
+import { Users, UserCheck, UserX, Activity, Search, Plus, Edit2, Trash2, ShieldOff, PowerOff, CheckCircle2, XCircle, Loader2, AlertTriangle, ArrowDownWideNarrow, Sprout, ShieldCheck, Briefcase, Clock, ShieldAlert } from 'lucide-react';
 import { PermissionGuard } from '@/components/auth/PermissionGuard';
 import { useRBAC } from '@/lib/core/useRBAC';
+import { resolveMediaSrc } from '@/lib/services/dashboard-api.service';
 
 // Dark-safe icon tints for the stat cards. The card shell itself is fully tokenized.
 const STAT_TONES: Record<string, string> = {
@@ -9,11 +10,24 @@ const STAT_TONES: Record<string, string> = {
   success: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400',
   danger: 'bg-red-50 text-red-600 dark:bg-red-500/15 dark:text-red-400',
   indigo: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400',
+  primary: 'bg-primary-soft text-primary',
+  amber: 'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400',
+  teal: 'bg-teal-50 text-teal-600 dark:bg-teal-500/15 dark:text-teal-400',
+  warning: 'bg-warning-soft text-warning',
 };
 
-function TabStatCard({ title, value, icon: Icon, tone = 'info' }: any) {
+// A stat card doubles as a filter shortcut: pass `onClick` to make it a button that applies the
+// matching directory filter, and `active` to show it as the currently-applied one.
+function TabStatCard({ title, value, icon: Icon, tone = 'info', onClick, active = false }: any) {
+  const clickable = typeof onClick === 'function';
   return (
-    <div className="bg-surface rounded-xl border border-line shadow-sm p-5 flex items-center justify-between transition-colors hover:border-line-strong">
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={!clickable}
+      aria-pressed={clickable ? active : undefined}
+      className={`text-left w-full bg-surface rounded-xl border shadow-sm p-5 flex items-center justify-between transition-all ${active ? 'border-primary ring-2 ring-primary/30' : 'border-line'} ${clickable ? 'cursor-pointer hover:border-line-strong hover:shadow-md active:scale-[0.98]' : 'cursor-default'}`}
+    >
       <div>
         <p className="text-sm font-medium text-muted mb-1">{title}</p>
         <p className="text-3xl font-bold text-content tabular-nums">{value}</p>
@@ -21,7 +35,7 @@ function TabStatCard({ title, value, icon: Icon, tone = 'info' }: any) {
       <div className={`p-3 rounded-xl ${STAT_TONES[tone] ?? STAT_TONES.info}`}>
         <Icon className="w-6 h-6" />
       </div>
-    </div>
+    </button>
   );
 }
 
@@ -54,9 +68,14 @@ const UserRow = React.memo(function UserRow({
       <td className="whitespace-nowrap py-4 pl-6 pr-3">
         <div className="flex items-center">
           <div className="relative h-10 w-10 flex-shrink-0">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary-soft text-primary-strong font-semibold border border-primary/20">
-              {user.firstName?.charAt(0)}{user.lastName?.charAt(0)}
-            </div>
+            {resolveMediaSrc(user.profilePicture) ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={resolveMediaSrc(user.profilePicture)} alt="" className="h-10 w-10 rounded-full object-cover border border-line" />
+            ) : (
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary-soft text-primary-strong font-semibold border border-primary/20">
+                {user.firstName?.charAt(0)}{user.lastName?.charAt(0)}
+              </div>
+            )}
             {(hasActiveSession(user.id) || isOnline(user.id)) && (
               <span className={`absolute bottom-0 right-0 block h-2.5 w-2.5 rounded-full ring-2 ring-surface ${isOnline(user.id) ? 'bg-emerald-500' : 'bg-faint'}`} />
             )}
@@ -154,7 +173,7 @@ export function UserDirectoryTab({
   searchTerm, setSearchTerm, statusFilter, setStatusFilter, roleFilter, setRoleFilter,
   sortByRisk, setSortByRisk, highRiskOnly, setHighRiskOnly, pendingOnly, setPendingOnly, page, setPage, limit,
   handleOpenUserModal, handleOpenProfile, handleToggleStatus, handleRevokeSession, handleDeleteUser,
-  hasActiveSession, isOnline, prefetchUserDetail, directoryPrivileged = true
+  hasActiveSession, isOnline, prefetchUserDetail, directoryPrivileged = true, stats
 }: any) {
   // Filtering to a single people-type turns on that type's inline column (farmer risk/plots or
   // worker region/caseload). Any other filter keeps the plain identity columns.
@@ -191,13 +210,44 @@ export function UserDirectoryTab({
         </div>
       )}
 
-      {/* Stats Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        <TabStatCard title="Total Users" value={pagination.total} icon={Users} tone="info" />
-        <TabStatCard title="Active Users" value={activeUsersCount} icon={UserCheck} tone="success" />
-        <TabStatCard title="Disabled Users" value={disabledUsersCount} icon={UserX} tone="danger" />
-        <TabStatCard title="Active Sessions" value={activeSessionsCount} icon={Activity} tone="indigo" />
-      </div>
+      {/* Stats Cards. When the tenant-wide `stats` are available (privileged viewers), each card is a
+          filter shortcut: clicking Farmers filters to farmers, Disabled filters to disabled, Pending
+          Review jumps to the review queue, etc. Without stats we keep the plain page-derived cards. */}
+      {stats ? (() => {
+        const noRole = !roleFilter || roleFilter === 'all';
+        const setRole = (r: string) => { setPendingOnly?.(false); setStatusFilter?.('all'); setRoleFilter?.(r); setPage?.(1); };
+        const setStatus = (s: string) => { setPendingOnly?.(false); setStatusFilter?.(s); setPage?.(1); };
+        return (
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+            <TabStatCard title="Total Users" value={stats.total} icon={Users} tone="info"
+              active={noRole && statusFilter === 'all' && !pendingOnly}
+              onClick={() => { setPendingOnly?.(false); setStatusFilter?.('all'); setRoleFilter?.('all'); setPage?.(1); }} />
+            <TabStatCard title="Active" value={stats.active} icon={UserCheck} tone="success"
+              active={statusFilter === 'active' && !pendingOnly} onClick={() => setStatus('active')} />
+            <TabStatCard title="Disabled" value={stats.disabled} icon={UserX} tone="danger"
+              active={statusFilter === 'disabled' && !pendingOnly} onClick={() => setStatus('disabled')} />
+            <TabStatCard title="Farmers" value={stats.byRole?.FARMER ?? 0} icon={Sprout} tone="primary"
+              active={roleFilter === 'FARMER' && !pendingOnly} onClick={() => setRole('FARMER')} />
+            <TabStatCard title="Extension Workers" value={stats.byRole?.EXTENSION_WORKER ?? 0} icon={Users} tone="teal"
+              active={roleFilter === 'EXTENSION_WORKER' && !pendingOnly} onClick={() => setRole('EXTENSION_WORKER')} />
+            <TabStatCard title="Office Users" value={stats.byRole?.OFFICE_USER ?? 0} icon={Briefcase} tone="indigo"
+              active={roleFilter === 'OFFICE_USER' && !pendingOnly} onClick={() => setRole('OFFICE_USER')} />
+            {stats.pendingReview > 0 && (
+              <TabStatCard title="Pending Review" value={stats.pendingReview} icon={ShieldAlert} tone="warning"
+                active={!!pendingOnly}
+                onClick={() => { setRoleFilter?.('FARMER'); setStatusFilter?.('all'); setPendingOnly?.(true); setPage?.(1); }} />
+            )}
+            <TabStatCard title="Active Sessions" value={activeSessionsCount} icon={Activity} tone="amber" />
+          </div>
+        );
+      })() : (
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+          <TabStatCard title="Total Users" value={pagination.total} icon={Users} tone="info" />
+          <TabStatCard title="Active Users" value={activeUsersCount} icon={UserCheck} tone="success" />
+          <TabStatCard title="Disabled Users" value={disabledUsersCount} icon={UserX} tone="danger" />
+          <TabStatCard title="Active Sessions" value={activeSessionsCount} icon={Activity} tone="indigo" />
+        </div>
+      )}
 
       {/* Main Content */}
       <div className="bg-surface rounded-xl border border-line shadow-sm overflow-hidden">

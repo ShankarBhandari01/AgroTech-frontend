@@ -9,6 +9,7 @@ import { FarmerRiskAssessment } from '@/components/farmers/FarmerRiskAssessment'
 import { useReviewFarmerMutation, useUpdateUserMutation } from '@/lib/queries/dashboard/dashboard';
 import { useCurrentUser } from '@/lib/queries/login/auth';
 import { RoleEnum } from '@/lib/core/useRBAC';
+import { PhotoUploadField } from '@/components/ui/PhotoUploadField';
 
 const detailTabs = ['Overview', 'Farm Info', 'Activity', 'Risk Assessment'];
 
@@ -487,14 +488,19 @@ export function FarmerProfile({ farmer, onEditingChange }: { farmer: Farmer; onE
                     <Camera className="w-3.5 h-3.5 text-emerald-600" /> Media & Photos
                   </h5>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-xs font-semibold text-stone-700 mb-1">Profile Picture URL</label>
-                      <input type="url" value={editForm.profilePicture} onChange={(e) => setEditForm({ ...editForm, profilePicture: e.target.value })} placeholder="https://..." className="w-full px-3.5 py-2.5 bg-stone-50/50 border border-stone-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:bg-white focus:outline-none transition-all" />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-stone-700 mb-1">Farm Photo URL</label>
-                      <input type="url" value={editForm.farmPhoto} onChange={(e) => setEditForm({ ...editForm, farmPhoto: e.target.value })} placeholder="https://..." className="w-full px-3.5 py-2.5 bg-stone-50/50 border border-stone-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:bg-white focus:outline-none transition-all" />
-                    </div>
+                    <PhotoUploadField
+                      label="Profile Picture"
+                      kind="PROFILE_PICTURE"
+                      variant="avatar"
+                      value={editForm.profilePicture}
+                      onChange={(key) => setEditForm({ ...editForm, profilePicture: key })}
+                    />
+                    <PhotoUploadField
+                      label="Farm Photo"
+                      kind="FARM_PHOTO"
+                      value={editForm.farmPhoto}
+                      onChange={(key) => setEditForm({ ...editForm, farmPhoto: key })}
+                    />
                   </div>
                 </div>
               </div>

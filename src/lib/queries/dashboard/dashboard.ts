@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { getDashboardApiService } from "@/lib/services";
+import type { UserStats } from "@/lib/services/dashboard-api.service";
 import { ActiveAlertsView } from "@/types";
 import { QueryConfig } from "../types";
 import { queryKeys } from "../query-keys";
@@ -291,6 +292,17 @@ export function useActiveSessionsQuery(config?: QueryConfig<any[], Error>) {
   });
 }
 
+export function useUserStatsQuery(config?: QueryConfig<UserStats, Error>) {
+  return useQuery<UserStats, Error>({
+    queryKey: ["admin", "user-stats"],
+    queryFn: async () => {
+      const api = getDashboardApiService();
+      return await api.getUserStats();
+    },
+    ...config,
+  });
+}
+
 export function useOnlineUsersQuery(config?: QueryConfig<string[], Error>) {
   return useQuery<string[], Error>({
     queryKey: ["admin", "online"],
@@ -361,7 +373,11 @@ export function useReviewFarmerMutation() {
       return await api.reviewFarmer(id, status, reason);
     },
     onSuccess: () => {
+      // A review decision flips both verification AND account status, and the pending-review count,
+      // so refresh the directory list and the stat cards alongside the ranked-farmers view.
       queryClient.invalidateQueries({ queryKey: ["admin", "farmers", "ranked"] });
+      queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
+      queryClient.invalidateQueries({ queryKey: ["admin", "user-stats"] });
     },
   });
 }

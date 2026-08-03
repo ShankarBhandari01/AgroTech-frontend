@@ -115,7 +115,8 @@ export class HttpClient {
       url: isAbsoluteUrl || alreadyPrefixed ? config.url : this.baseUrl + config.url,
     };
 
-    if (finalConfig.body != null) {
+    // FormData sets its own multipart Content-Type (with boundary) — never override it with JSON.
+    if (finalConfig.body != null && !(finalConfig.body instanceof FormData)) {
       finalConfig.headers = {
         "Content-Type": "application/json",
         ...finalConfig.headers,
@@ -211,7 +212,9 @@ export class HttpClient {
       const response = await fetch(url, {
         method: config.method,
         headers: config.headers,
-        body: config.body ? JSON.stringify(config.body) : undefined,
+        body: config.body
+          ? (config.body instanceof FormData ? config.body : JSON.stringify(config.body))
+          : undefined,
         // Authentication uses both an in-memory Bearer token and httpOnly cookies for refresh.
         credentials: "include",
         keepalive: config.keepalive,
@@ -288,6 +291,12 @@ export class HttpClient {
     options?: Pick<RequestConfig, "keepalive" | "headers">,
   ): Promise<HttpResponse<T>> {
     return this.request<T>({ method: "POST", url, body, ...options });
+  }
+
+  /** Multipart POST: pass a FormData body through untouched (no JSON stringify, no Content-Type
+   *  override) while keeping the auth/tenant interceptors. Used for file uploads. */
+  postForm<T = any>(url: string, formData: FormData): Promise<HttpResponse<T>> {
+    return this.request<T>({ method: "POST", url, body: formData });
   }
 
   put<T = any>(url: string, body?: any): Promise<HttpResponse<T>> {

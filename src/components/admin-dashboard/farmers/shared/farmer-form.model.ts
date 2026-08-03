@@ -56,6 +56,8 @@ export interface FarmDraft {
   crops: string[];
   landTenure: string;
   farmPhoto: string;
+  /** Server-extracted EXIF GPS of the uploaded farm photo (drives live in-boundary verification). */
+  photoCoords?: LatLng | null;
 }
 
 /** The person half of the form — everything that belongs to the farmer, not a specific plot. */

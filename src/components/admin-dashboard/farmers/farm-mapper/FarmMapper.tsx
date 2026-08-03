@@ -15,7 +15,11 @@ interface FarmMapperProps {
   initialCoordinates?: Coordinate[];
   onCoordinatesChange: (coords: Coordinate[]) => void;
   onAreaCalculated: (areaHa: number) => void;
-  farmPhotoUrl?: string; // URL of the uploaded photo for EXIF extraction
+  farmPhotoUrl?: string; // URL of the uploaded photo for EXIF extraction (legacy path)
+  /** Server-extracted EXIF GPS from the uploaded photo. When provided, this takes precedence over
+   *  the legacy exifr-from-URL path — the served photo needs auth, so client-side URL EXIF can't
+   *  fetch it, and the server value is authoritative anyway. */
+  externalPhotoCoords?: Coordinate | null;
   /** When set (e.g. after verifying an address), pan/zoom the map to this point. */
   focus?: Coordinate | null;
   /** When true, disables adding/removing points and hides map editing controls. */
@@ -61,7 +65,7 @@ function MapEvents({ onAddPoint, readOnly }: { onAddPoint: (pt: Coordinate) => v
   return null;
 }
 
-export const FarmMapper = React.memo(function FarmMapper({ initialCoordinates = [], onCoordinatesChange, onAreaCalculated, farmPhotoUrl, focus, readOnly, mapHeightClass = 'h-56 sm:h-64' }: FarmMapperProps) {
+export const FarmMapper = React.memo(function FarmMapper({ initialCoordinates = [], onCoordinatesChange, onAreaCalculated, farmPhotoUrl, externalPhotoCoords, focus, readOnly, mapHeightClass = 'h-56 sm:h-64' }: FarmMapperProps) {
   const [points, setPoints] = useState<Coordinate[]>(initialCoordinates);
   const [area, setArea] = useState<number>(0);
   const [photoCoords, setPhotoCoords] = useState<Coordinate | null>(null);
@@ -84,8 +88,13 @@ export const FarmMapper = React.memo(function FarmMapper({ initialCoordinates = 
     onAreaCalculatedRef.current(calculatedArea);
   }, [points]);
 
-  // Extract EXIF data from farm photo if provided
+  // Photo GPS: prefer the server-extracted coords (authoritative, and works for auth-served photos);
+  // fall back to legacy client-side exifr on a raw URL only when no server coords were supplied.
   useEffect(() => {
+    if (externalPhotoCoords && Number.isFinite(externalPhotoCoords.lat) && Number.isFinite(externalPhotoCoords.lng)) {
+      setPhotoCoords({ lat: externalPhotoCoords.lat, lng: externalPhotoCoords.lng });
+      return;
+    }
     async function extractExif() {
       if (!farmPhotoUrl) {
         setPhotoCoords(null);
@@ -105,7 +114,7 @@ export const FarmMapper = React.memo(function FarmMapper({ initialCoordinates = 
       }
     }
     extractExif();
-  }, [farmPhotoUrl]);
+  }, [farmPhotoUrl, externalPhotoCoords?.lat, externalPhotoCoords?.lng]);
 
   // Validate if photo was taken inside polygon
   useEffect(() => {

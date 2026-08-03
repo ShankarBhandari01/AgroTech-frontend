@@ -55,6 +55,7 @@ export function farmToDraft(f: any): FarmDraft {
     crops: Array.isArray(f?.crops) ? f.crops : (f?.crops ? [f.crops] : []),
     landTenure: f?.landTenure ?? '',
     farmPhoto: f?.farmPhoto ?? '',
+    photoCoords: f?.photoLat != null && f?.photoLng != null ? { lat: f.photoLat, lng: f.photoLng } : null,
   };
 }
 

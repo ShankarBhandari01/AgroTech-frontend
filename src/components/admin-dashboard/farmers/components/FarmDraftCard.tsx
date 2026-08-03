@@ -8,6 +8,7 @@ import { LgaSelect } from '@/components/ui/LgaSelect';
 import { FarmDraft, FarmErrors, LatLng, LAND_TENURES, NIGERIAN_STATES } from '../shared/farmer-form.model';
 import { useAddressVerification } from '../shared/useAddressVerification';
 import { CropSelector } from './CropSelector';
+import { PhotoUploadField } from '@/components/ui/PhotoUploadField';
 
 const DynamicFarmMapper = dynamic(() => import('../farm-mapper/FarmMapper').then((m) => m.FarmMapper), { ssr: false });
 const FarmMapper = memo(function FarmMapperWrapper(props: any) {
@@ -194,9 +195,15 @@ export const FarmDraftCard = memo(function FarmDraftCard({
   );
 
   const photoField = (
-    <Field label="Farm Photo URL">
-      <Input type="url" value={farm.farmPhoto} onChange={(e) => onChange(farm.uid, { farmPhoto: e.target.value })} placeholder="https://..." />
-    </Field>
+    <PhotoUploadField
+      label="Farm Photo"
+      kind="FARM_PHOTO"
+      value={farm.farmPhoto}
+      onChange={(key) => onChange(farm.uid, key ? { farmPhoto: key } : { farmPhoto: '', photoCoords: null })}
+      onUploaded={(media) => onChange(farm.uid, {
+        photoCoords: media.exifLat != null && media.exifLng != null ? { lat: media.exifLat, lng: media.exifLng } : null,
+      })}
+    />
   );
 
   const cropsField = <CropSelector selected={farm.crops} onToggle={(crop) => onToggleCrop(farm.uid, crop)} error={errors.crops} />;
@@ -209,6 +216,7 @@ export const FarmDraftCard = memo(function FarmDraftCard({
         onCoordinatesChange={handleCoordinatesChange}
         onAreaCalculated={handleAreaCalculated}
         farmPhotoUrl={farm.farmPhoto}
+        externalPhotoCoords={farm.photoCoords ?? null}
         mapHeightClass={wide ? 'h-64 lg:h-[30rem]' : 'h-56 sm:h-64'}
       />
     </Field>

@@ -7,6 +7,8 @@ import { Field, Input, Select } from '@/components/ui/FormField';
 import { PasswordInput } from '@/components/ui/PasswordInput';
 import { ResidentialAddressFields } from '@/components/ui/ResidentialAddressFields';
 import { FormStepper } from '@/components/admin-dashboard/farmers/components/FormStepper';
+import { PhotoUploadField } from '@/components/ui/PhotoUploadField';
+import { resolveMediaSrc } from '@/lib/services/dashboard-api.service';
 import { FarmListEditor } from '@/components/admin-dashboard/farmers/components/FarmListEditor';
 import { EDUCATION_LEVELS, INCOME_BANDS } from '@/components/admin-dashboard/farmers/shared/farmer-form.model';
 import { formatPhone } from '@/components/admin-dashboard/farmers/shared/farmer-form.logic';
@@ -221,6 +223,15 @@ function SectionContent({ section, f, regions, specialties, genPassword, wide }:
   if (section === 'Personal') {
     return (
       <section className={`${card} space-y-5`}>
+        <div className="flex items-center gap-4">
+          <PhotoUploadField
+            kind="PROFILE_PICTURE"
+            variant="avatar"
+            value={f.person.profilePicture}
+            onChange={(key) => f.setPerson({ ...f.person, profilePicture: key })}
+          />
+          <p className="text-xs text-muted">Add a profile photo (JPEG or PNG) — optional, and shown for every user type.</p>
+        </div>
         <div className={grid}>
           <Field label="First Name" required error={f.personErrors.firstName}>
             <Input value={f.person.firstName} onChange={(e) => f.setPerson({ ...f.person, firstName: e.target.value })} placeholder="e.g. Jane" error={!!f.personErrors.firstName} />
@@ -338,7 +349,6 @@ function SectionContent({ section, f, regions, specialties, genPassword, wide }:
                 {INCOME_BANDS.map((b) => <option key={b.value} value={b.value}>{b.label}</option>)}
               </Select>
             </Field>
-            <Field label="Profile Picture URL"><Input type="url" value={f.farmer.profilePicture} onChange={(e) => f.setFarmer({ ...f.farmer, profilePicture: e.target.value })} placeholder="https://..." /></Field>
           </div>
         </section>
         <div>
@@ -408,12 +418,41 @@ function SectionContent({ section, f, regions, specialties, genPassword, wide }:
     );
   }
 
-  // Review
+  // Review — a full, type-aware summary of everything about to be saved.
+  const DL = ({ label, value }: { label: string; value?: React.ReactNode }) =>
+    value ? (
+      <div className="flex flex-col gap-0.5">
+        <dt className="text-[11px] font-semibold uppercase tracking-wider text-faint">{label}</dt>
+        <dd className="text-sm text-content">{value}</dd>
+      </div>
+    ) : null;
+
+  const regionName = regions.find((r: any) => r.id === f.extension.regionId)?.name;
+  const specialtyNames = f.extension.specialtyIds
+    .map((id: string) => specialties.find((s: any) => s.id === id)?.name)
+    .filter(Boolean);
+  const avatarSrc = resolveMediaSrc(f.person.profilePicture);
+
   return (
     <div className="space-y-4">
-      <section className={`${card} space-y-2`}>
-        <h3 className="text-xs font-bold text-faint uppercase tracking-widest">User</h3>
-        <p className="text-lg font-bold text-content">{f.person.firstName} {f.person.lastName}</p>
+      {/* Identity */}
+      <section className={`${card} space-y-3`}>
+        <div className="flex items-center gap-3">
+          {avatarSrc ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={avatarSrc} alt="" className="h-12 w-12 rounded-full object-cover border border-line" />
+          ) : (
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary-soft text-sm font-bold text-primary-strong">
+              {(f.person.firstName?.[0] ?? '') + (f.person.lastName?.[0] ?? '') || '?'}
+            </div>
+          )}
+          <div className="min-w-0">
+            <p className="truncate text-lg font-bold text-content">{f.person.firstName} {f.person.lastName}</p>
+            <div className="flex flex-wrap gap-1.5 pt-1">
+              {f.roles.map((r) => <span key={r} className="rounded-full bg-primary-soft border border-primary/20 px-2.5 py-0.5 text-xs font-semibold text-primary-strong">{r}</span>)}
+            </div>
+          </div>
+        </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 text-sm text-muted">
           <span>📧 {f.person.email || '—'}</span>
           <span>📞 {f.person.phone || '—'}</span>
@@ -421,23 +460,81 @@ function SectionContent({ section, f, regions, specialties, genPassword, wide }:
             <span className="sm:col-span-2">📍 {[f.residential.address, f.residential.lga, f.residential.state].filter(Boolean).join(', ')}</span>
           )}
         </div>
-        <div className="flex flex-wrap gap-1.5 pt-1">
-          {f.roles.map((r) => <span key={r} className="rounded-full bg-primary-soft border border-primary/20 px-2.5 py-1 text-xs font-semibold text-primary-strong">{r}</span>)}
-        </div>
       </section>
+
+      {/* Farmer profile detail */}
       {f.roles.includes('FARMER') && (
-        <section className={card}>
-          <h3 className="text-xs font-bold text-faint uppercase tracking-widest flex items-center gap-1.5 mb-2"><Sprout className="w-3.5 h-3.5 text-primary" /> Farms ({f.farmer.farms.length})</h3>
-          <ul className="space-y-1.5">
-            {f.farmer.farms.map((farm, i) => (
-              <li key={farm.uid} className="text-sm text-content flex justify-between gap-3 rounded-lg bg-subtle border border-line px-3 py-2">
-                <span className="truncate">Farm {i + 1} — {[farm.lga, farm.state].filter(Boolean).join(', ') || 'Unmapped'} · {farm.crops.join(', ') || 'no crops'}</span>
-                <span className="shrink-0 text-xs font-semibold text-primary-strong">{String(farm.farmSize || '0').replace(/ha|hectares?/gi, '').trim() || '0'} ha</span>
-              </li>
-            ))}
-          </ul>
+        <section className={`${card} space-y-3`}>
+          <h3 className="text-xs font-bold text-faint uppercase tracking-widest flex items-center gap-1.5"><Sprout className="w-3.5 h-3.5 text-primary" /> Farmer Profile</h3>
+          <dl className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-3">
+            <DL label="NIN" value={f.farmer.nin} />
+            <DL label="Gender" value={f.farmer.gender} />
+            <DL label="Date of Birth" value={f.farmer.dateOfBirth} />
+            <DL label="Education" value={f.farmer.educationLevel} />
+            <DL label="Household" value={f.farmer.householdSize} />
+            <DL label="Dependents" value={f.farmer.dependents} />
+            <DL label="Income Band" value={f.farmer.incomeBand} />
+          </dl>
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-faint mb-1.5">Farms ({f.farmer.farms.length})</p>
+            <ul className="space-y-1.5">
+              {f.farmer.farms.map((farm, i) => {
+                const photoSrc = resolveMediaSrc(farm.farmPhoto);
+                return (
+                  <li key={farm.uid} className="flex items-center gap-3 rounded-lg bg-subtle border border-line px-3 py-2">
+                    {photoSrc && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={photoSrc} alt="" className="h-9 w-9 shrink-0 rounded object-cover border border-line" />
+                    )}
+                    <span className="min-w-0 flex-1 truncate text-sm text-content">
+                      Farm {i + 1} — {[farm.lga, farm.state].filter(Boolean).join(', ') || 'Unmapped'} · {farm.crops.join(', ') || 'no crops'}
+                    </span>
+                    {farm.farmPhoto && (
+                      <span className={`shrink-0 text-[11px] font-semibold ${farm.photoCoords ? 'text-success' : 'text-warning'}`}>
+                        {farm.photoCoords ? '📍 GPS' : 'no GPS'}
+                      </span>
+                    )}
+                    <span className="shrink-0 text-xs font-semibold text-primary-strong">{String(farm.farmSize || '0').replace(/ha|hectares?/gi, '').trim() || '0'} ha</span>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
         </section>
       )}
+
+      {/* Extension worker detail */}
+      {f.roles.includes('EXTENSION_WORKER') && (
+        <section className={`${card} space-y-3`}>
+          <h3 className="text-xs font-bold text-faint uppercase tracking-widest">Extension Worker</h3>
+          <dl className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-3">
+            <DL label="Region" value={regionName} />
+            <DL label="Active Cases" value={f.extension.activeCases} />
+          </dl>
+          {specialtyNames.length > 0 && (
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-faint mb-1.5">Specialties</p>
+              <div className="flex flex-wrap gap-1.5">
+                {specialtyNames.map((n: string) => <span key={n} className="rounded-full bg-subtle border border-line px-2.5 py-0.5 text-xs font-medium text-content">{n}</span>)}
+              </div>
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* Office user detail */}
+      {f.roles.includes('OFFICE_USER') && (
+        <section className={`${card} space-y-3`}>
+          <h3 className="text-xs font-bold text-faint uppercase tracking-widest">Office Profile</h3>
+          <dl className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-3">
+            <DL label="Employee Code" value={f.office.employeeCode} />
+            <DL label="Job Title" value={f.office.jobTitle} />
+            <DL label="Department" value={f.office.department} />
+            <DL label="Designation" value={f.office.designation} />
+          </dl>
+        </section>
+      )}
+
       <p className="text-center text-xs text-faint">Review the details, then {f.isEdit ? 'save changes' : 'create the user'}.</p>
     </div>
   );

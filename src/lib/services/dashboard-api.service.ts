@@ -56,6 +56,42 @@ function normalizeRankedFarmer(f: any): any {
   };
 }
 
+/** API origin for building <img> URLs to the file-serve endpoint (mirrors services/index.ts). */
+const MEDIA_API_BASE =
+  typeof window !== "undefined"
+    ? (process.env.NEXT_PUBLIC_API_URL_DEMO || "http://127.0.0.1:8080/api/v1")
+    : (process.env.NEXT_PUBLIC_API_URL_DEMO || process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8080/api/v1");
+
+/** Result of an upload — `key` is stored on the entity; exif* drive live location verification. */
+export interface UploadedMedia {
+  key: string;
+  contentType: string;
+  sizeBytes: number;
+  exifLat: number | null;
+  exifLng: number | null;
+  hasGps: boolean;
+  url: string; // relative "/files/{key}"
+}
+
+/**
+ * Resolve a stored photo value to a loadable <img> src. New values are opaque storage keys served
+ * from the API; legacy values are absolute URLs / data URIs (avatars) and pass through unchanged.
+ */
+export function resolveMediaSrc(value?: string | null): string | undefined {
+  if (!value) return undefined;
+  if (/^(https?:|data:|blob:)/i.test(value)) return value;
+  return `${MEDIA_API_BASE}/files/${value}`;
+}
+
+/** Directory stat-card counts. `byRole` is keyed by role name (FARMER, EXTENSION_WORKER, …). */
+export interface UserStats {
+  total: number;
+  active: number;
+  disabled: number;
+  byRole: Record<string, number>;
+  pendingReview: number;
+}
+
 export class DashboardApiService {
   constructor(private httpClient: HttpClient) {}
 
@@ -65,6 +101,33 @@ export class DashboardApiService {
         "/admin-dashboard/stats",
       );
       return response.data.data;
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
+  /** Upload a profile/farm photo (multipart). Returns the storage key + server-extracted EXIF GPS. */
+  async uploadMedia(file: File, kind: "PROFILE_PICTURE" | "FARM_PHOTO"): Promise<UploadedMedia> {
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await this.httpClient.postForm<ApiResponse<UploadedMedia, unknown>>(
+        `/files?kind=${kind}`,
+        fd,
+      );
+      return res.data.data;
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
+  /** Tenant-wide directory counts for the admin stat cards (GET /admin-dashboard/users/stats). */
+  async getUserStats(): Promise<UserStats> {
+    try {
+      const res = await this.httpClient.get<ApiResponse<UserStats, unknown>>(
+        "/admin-dashboard/users/stats",
+      );
+      return res.data.data;
     } catch (error: any) {
       throw ErrorHandler.handle(error);
     }

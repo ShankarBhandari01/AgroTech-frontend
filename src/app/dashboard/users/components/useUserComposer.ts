@@ -19,6 +19,7 @@ export interface PersonState {
   email: string;
   phone: string;
   password: string;
+  profilePicture: string;
 }
 export interface ResidentialState {
   address: string;
@@ -35,7 +36,6 @@ export interface FarmerState {
   incomeBand: string;
   supportReceived: string;
   marketAccess: string;
-  profilePicture: string;
   farms: FarmDraft[];
 }
 export interface ExtensionState {
@@ -59,11 +59,11 @@ const ROLE_STEP: Array<{ role: string; step: StepKey }> = [
   { role: 'OFFICE_USER', step: 'Office' },
 ];
 
-const emptyPerson = (): PersonState => ({ firstName: '', lastName: '', email: '', phone: '', password: '' });
+const emptyPerson = (): PersonState => ({ firstName: '', lastName: '', email: '', phone: '', password: '', profilePicture: '' });
 const emptyResidential = (): ResidentialState => ({ address: '', state: '', lga: '' });
 const emptyFarmer = (): FarmerState => ({
   gender: '', educationLevel: '', nin: '', dateOfBirth: '', householdSize: '', dependents: '',
-  incomeBand: '', supportReceived: '', marketAccess: '', profilePicture: '', farms: [createFarmDraft()],
+  incomeBand: '', supportReceived: '', marketAccess: '', farms: [createFarmDraft()],
 });
 const emptyExtension = (): ExtensionState => ({ regionId: '', activeCases: '', specialtyIds: [] });
 const emptyOffice = (): OfficeState => ({ employeeCode: '', jobTitle: '', department: '', designation: '' });
@@ -86,7 +86,7 @@ export function useUserComposer(editingUser?: any | null, initialRoles?: string[
 
   const [person, setPerson] = useState<PersonState>(() => {
     if (!editingUser) return emptyPerson();
-    return { firstName: editingUser.firstName || '', lastName: editingUser.lastName || '', email: editingUser.email || '', phone: editingUser.phone || '', password: '' };
+    return { firstName: editingUser.firstName || '', lastName: editingUser.lastName || '', email: editingUser.email || '', phone: editingUser.phone || '', password: '', profilePicture: editingUser.profilePicture || '' };
   });
 
   const farmerObj = editingUser?.farmer || editingUser?.profile || {};
@@ -115,7 +115,7 @@ export function useUserComposer(editingUser?: any | null, initialRoles?: string[
       dateOfBirth: farmerObj.dateOfBirth ? new Date(farmerObj.dateOfBirth).toISOString().split('T')[0] : '',
       householdSize: farmerObj.householdSize?.toString() || '', dependents: farmerObj.dependents?.toString() || '',
       incomeBand: farmerObj.incomeBand || '', supportReceived: farmerObj.supportReceived || '', marketAccess: farmerObj.marketAccess || '',
-      profilePicture: farmerObj.profilePicture || '', farms: existing.length ? existing : [createFarmDraft()],
+      farms: existing.length ? existing : [createFarmDraft()],
     };
   });
 
@@ -234,7 +234,7 @@ export function useUserComposer(editingUser?: any | null, initialRoles?: string[
         gender: clean(farmer.gender), educationLevel: clean(farmer.educationLevel), nin: clean(farmer.nin),
         dateOfBirth: farmer.dateOfBirth || undefined, householdSize: toInt(farmer.householdSize), dependents: toInt(farmer.dependents),
         incomeBand: clean(farmer.incomeBand), supportReceived: clean(farmer.supportReceived), marketAccess: clean(farmer.marketAccess),
-        profilePicture: clean(farmer.profilePicture), farms: meaningfulFarms.map(toFarmPayload),
+        farms: meaningfulFarms.map(toFarmPayload),
       });
     }
     if (roles.includes('EXTENSION_WORKER')) {
@@ -260,6 +260,7 @@ export function useUserComposer(editingUser?: any | null, initialRoles?: string[
     address: clean(residential.address),
     state: clean(residential.state),
     lga: clean(residential.lga),
+    profilePicture: clean(person.profilePicture),
     roles,
     status: roles.includes('FARMER') ? 'disabled' : 'active',
     userProfile: buildProfile(),
@@ -273,6 +274,7 @@ export function useUserComposer(editingUser?: any | null, initialRoles?: string[
     address: clean(residential.address),
     state: clean(residential.state),
     lga: clean(residential.lga),
+    profilePicture: clean(person.profilePicture),
     roles,
     userProfile: buildProfile(),
   }), [person, residential, roles, buildProfile]);

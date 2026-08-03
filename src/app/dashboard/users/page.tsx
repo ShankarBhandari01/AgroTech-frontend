@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { Users, Shield, Sprout } from "lucide-react";
 import { useConfirm } from "@/components/dialog-box/ConfirmDialogProvider";
 import {
-  useUsersQuery, useRolesQuery, useActiveSessionsQuery, useOnlineUsersQuery,
+  useUsersQuery, useRolesQuery, useActiveSessionsQuery, useOnlineUsersQuery, useUserStatsQuery,
   useUpdateUserMutation, useUpdateUserStatusMutation,
   useDeleteUserMutation, useAdminRevokeSessionMutation,
   usePermissionsQuery, useCreatePermissionMutation, useAssignPermissionMutation, useRevokePermissionMutation, useCreateRoleMutation,
@@ -120,6 +120,9 @@ export default function UsersPage() {
   const { data: permissions = [], isLoading: isLoadingPermissions } = usePermissionsQuery({ enabled: canReadRoles });
   const { data: modules = [], isLoading: isLoadingModules } = useModulesQuery({ enabled: canReadRoles });
   const { data: sessions = [] } = useActiveSessionsQuery({ enabled: canReadUsers });
+  // Tenant-wide stat-card counts — only for privileged viewers (endpoint is users:read gated); it
+  // refreshes on the same cadence as the list so cards and rows stay in sync.
+  const { data: userStats } = useUserStatsQuery({ enabled: directoryPrivileged });
   const { data: onlineUsers = [] } = useOnlineUsersQuery({ enabled: canReadUsers });
 
   // Mutations (create/update-via-composer own their own; this updateUser is for inline profile edits)
@@ -344,6 +347,7 @@ export default function UsersPage() {
             isOnline={isOnline}
             prefetchUserDetail={prefetchUserDetail}
             directoryPrivileged={directoryPrivileged}
+            stats={userStats}
           />
           ) : (
             <div className="bg-surface rounded-2xl border border-line shadow-sm p-10 text-center">
