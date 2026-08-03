@@ -1,12 +1,14 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { X, User2, MapPin, Sprout, Briefcase, Building2, Activity, ShieldOff, Trash2, Edit2, CheckCircle2, XCircle, Calendar, Key, PowerOff, ChevronRight, Loader2, Zap } from 'lucide-react';
+import { X, User2, MapPin, Sprout, Briefcase, Building2, Activity, ShieldOff, ShieldCheck, Trash2, Edit2, CheckCircle2, XCircle, Calendar, Key, PowerOff, ChevronRight, Loader2, Zap } from 'lucide-react';
 import clsx from 'clsx';
 import { PermissionGuard } from '@/components/auth/PermissionGuard';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useTenantsQuery, useUserActivityQuery, useRegionsQuery, useSpecialtiesQuery } from '@/lib/queries/dashboard/dashboard';
+import { useTenantsQuery, useUserActivityQuery, useRegionsQuery, useSpecialtiesQuery, useReviewFarmerMutation } from '@/lib/queries/dashboard/dashboard';
 import { useCurrentUser } from '@/lib/queries/login/auth';
+import { useRBAC } from '@/lib/core/useRBAC';
+import { useQueryClient } from '@tanstack/react-query';
 import { FarmerRiskAssessment } from '@/components/farmers/FarmerRiskAssessment';
 
 interface UserProfileModalProps {
@@ -25,7 +27,7 @@ interface UserProfileModalProps {
   privileged?: boolean;
 }
 
-type SectionKey = 'Overview' | 'Farmer' | 'Farms' | 'Risk' | 'Extension' | 'Office' | 'Activity';
+type SectionKey = 'Overview' | 'Farmer' | 'Farms' | 'Risk' | 'Verification' | 'Extension' | 'Office' | 'Activity';
 
 /**
  * Read-only master–detail profile panel. Editing goes through the full User composer (the header
@@ -58,10 +60,31 @@ export function UserProfileModal({
   const [isResettingPassword, setIsResettingPassword] = useState(false);
   const [newPassword, setNewPassword] = useState('');
 
+  // Farmer verification review (approve/reject) — reuses the existing review endpoint. Only shown to
+  // reviewers (farmers:review or manage); a farmer's own record can't be self-reviewed.
+  const { hasPermission } = useRBAC();
+  const canReview = hasPermission('farmers', 'review') || hasPermission('farmers', 'manage');
+  const reviewMutation = useReviewFarmerMutation();
+  const queryClient = useQueryClient();
+  const [rejectReason, setRejectReason] = useState('');
+  const [isRejecting, setIsRejecting] = useState(false);
+  const submitReview = async (status: 'APPROVED' | 'REJECTED') => {
+    if (!user?.id) return;
+    await reviewMutation.mutateAsync({ id: user.id, status, reason: status === 'REJECTED' ? rejectReason : undefined });
+    // Refresh the directory + this user's cached detail so the new status shows everywhere.
+    queryClient.invalidateQueries({ queryKey: ['admin', 'users'] });
+    queryClient.invalidateQueries({ queryKey: ['user-detail', user.id] });
+    onUpdateUser?.({ farmer: { ...(user.farmer || {}), verificationStatus: status } });
+    setIsRejecting(false);
+    setRejectReason('');
+  };
+
   useEffect(() => {
     setActive('Overview');
     setIsResettingPassword(false);
     setNewPassword('');
+    setIsRejecting(false);
+    setRejectReason('');
   }, [user?.id]);
 
   useEffect(() => {
@@ -93,6 +116,7 @@ export function UserProfileModal({
     if (farmer) list.push({ key: 'Farmer', label: 'Farmer', icon: Sprout, hint: 'Demographics' });
     if (farms.length) list.push({ key: 'Farms', label: 'Farms', icon: Sprout, hint: `${farms.length} plot${farms.length === 1 ? '' : 's'}` });
     if (farmer) list.push({ key: 'Risk', label: 'Risk Assessment', icon: Zap, hint: 'ML vulnerability' });
+    if (farmer) list.push({ key: 'Verification', label: 'Verification', icon: ShieldCheck, hint: 'Approve / reject' });
     if (extension) list.push({ key: 'Extension', label: 'Extension', icon: Briefcase, hint: 'Region & specialties' });
     if (office) list.push({ key: 'Office', label: 'Office', icon: Building2, hint: 'Job details' });
     if (canSeeActivity) list.push({ key: 'Activity', label: 'Activity', icon: Activity, hint: 'Sign-ins & security' });
@@ -269,6 +293,67 @@ export function UserProfileModal({
                   {activeSection === 'Risk' && farmer && (
                     <FarmerRiskAssessment farmerId={user?.id} currentRiskScore={farmer.vulnerabilityScore ?? user?.farmerSummary?.riskScore} />
                   )}
+
+                  {activeSection === 'Verification' && farmer && (() => {
+                    const vs: string = (farmer.verificationStatus || 'PENDING').toUpperCase();
+                    const tone = vs === 'APPROVED' ? 'bg-success-soft text-success border-success/25'
+                      : vs === 'REJECTED' ? 'bg-critical-soft text-critical border-critical/25'
+                      : 'bg-warning-soft text-warning border-warning/25';
+                    return (
+                      <Card title="Verification">
+                        <div className="flex items-center gap-3">
+                          <span className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm font-semibold ${tone}`}>
+                            <ShieldCheck className="w-4 h-4" /> {vs.charAt(0) + vs.slice(1).toLowerCase()}
+                          </span>
+                          <span className="text-xs text-muted">
+                            {vs === 'PENDING' ? 'Awaiting admin review.' : vs === 'APPROVED' ? 'Verified farmer.' : 'Registration was rejected.'}
+                          </span>
+                        </div>
+
+                        {canReview && vs !== 'APPROVED' && !isRejecting && (
+                          <div className="mt-4 flex flex-wrap gap-2">
+                            <button
+                              onClick={() => submitReview('APPROVED')}
+                              disabled={reviewMutation.isPending}
+                              className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-bold text-primary-fg hover:bg-primary-strong disabled:opacity-50 transition-colors"
+                            >
+                              {reviewMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />} Approve
+                            </button>
+                            {vs !== 'REJECTED' && (
+                              <button
+                                onClick={() => setIsRejecting(true)}
+                                className="inline-flex items-center gap-2 rounded-lg border border-critical/40 bg-critical-soft px-4 py-2 text-sm font-bold text-critical hover:bg-critical/10 transition-colors"
+                              >
+                                <XCircle className="w-4 h-4" /> Reject
+                              </button>
+                            )}
+                          </div>
+                        )}
+
+                        {canReview && isRejecting && (
+                          <div className="mt-4 space-y-2">
+                            <textarea
+                              value={rejectReason}
+                              onChange={(e) => setRejectReason(e.target.value)}
+                              placeholder="Reason for rejection (shown to the registrar)…"
+                              rows={3}
+                              className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm text-content placeholder:text-faint focus:ring-2 focus:ring-primary focus:border-primary focus:outline-none"
+                            />
+                            <div className="flex gap-2">
+                              <button
+                                onClick={() => submitReview('REJECTED')}
+                                disabled={reviewMutation.isPending || !rejectReason.trim()}
+                                className="inline-flex items-center gap-2 rounded-lg bg-critical px-4 py-2 text-sm font-bold text-white hover:opacity-90 disabled:opacity-50 transition-opacity"
+                              >
+                                {reviewMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <XCircle className="w-4 h-4" />} Confirm rejection
+                              </button>
+                              <button onClick={() => { setIsRejecting(false); setRejectReason(''); }} className="rounded-lg border border-line px-4 py-2 text-sm font-medium text-muted hover:bg-subtle transition-colors">Cancel</button>
+                            </div>
+                          </div>
+                        )}
+                      </Card>
+                    );
+                  })()}
 
                   {activeSection === 'Extension' && extension && (
                     <Card title="Extension Worker Profile">
