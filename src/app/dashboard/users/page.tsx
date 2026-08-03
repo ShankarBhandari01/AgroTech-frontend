@@ -58,6 +58,7 @@ export default function UsersPage() {
   // high-risk-only quick filter (minRisk >= 70). Only meaningful when the type filter is FARMER.
   const [sortByRisk, setSortByRisk] = useState(false);
   const [highRiskOnly, setHighRiskOnly] = useState(false);
+  const [pendingOnly, setPendingOnly] = useState(false); // farmer review queue (verificationStatus=PENDING)
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
   const [isUserModalOpen, setIsUserModalOpen] = useState(false);
@@ -87,7 +88,7 @@ export default function UsersPage() {
 
   React.useEffect(() => {
     setPage(1);
-  }, [debouncedSearchTerm, statusFilter, roleFilter, sortByRisk, highRiskOnly]);
+  }, [debouncedSearchTerm, statusFilter, roleFilter, sortByRisk, highRiskOnly, pendingOnly]);
 
   const { confirm } = useConfirm();
   const { enqueueSnackbar } = useSnackbar();
@@ -109,6 +110,7 @@ export default function UsersPage() {
     statusFilter, roleFilter, page, limit, debouncedSearchTerm,
     sortByRisk ? 'risk' : undefined,
     highRiskOnly ? 70 : undefined,
+    pendingOnly ? 'PENDING' : undefined,
     { enabled: canReadDirectory },
   );
   const users = usersData?.data || [];
@@ -328,6 +330,8 @@ export default function UsersPage() {
             setSortByRisk={setSortByRisk}
             highRiskOnly={highRiskOnly}
             setHighRiskOnly={setHighRiskOnly}
+            pendingOnly={pendingOnly}
+            setPendingOnly={setPendingOnly}
             page={page}
             setPage={setPage}
             limit={limit}

@@ -331,7 +331,7 @@ export class DashboardApiService {
     }
   }
 
-  async getUsers(status?: string, role?: string, page = 1, limit = 10, search?: string, sortBy?: string, minRisk?: number): Promise<{ data: any[], pagination: any }> {
+  async getUsers(status?: string, role?: string, page = 1, limit = 10, search?: string, sortBy?: string, minRisk?: number, verificationStatus?: string): Promise<{ data: any[], pagination: any }> {
     try {
       const params = new URLSearchParams();
       if (status && status !== 'all') params.append('status', status);
@@ -341,6 +341,7 @@ export class DashboardApiService {
       if (search) params.append('search', search);
       if (sortBy) params.append('sortBy', sortBy);
       if (minRisk != null) params.append('minRisk', minRisk.toString());
+      if (verificationStatus) params.append('verificationStatus', verificationStatus);
 
       const query = params.toString() ? `?${params.toString()}` : "";
       const res = await this.httpClient.get<ApiResponse<any, unknown>>(`/admin-dashboard/users${query}`);

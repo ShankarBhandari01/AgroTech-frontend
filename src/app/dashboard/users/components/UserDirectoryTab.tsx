@@ -1,5 +1,5 @@
 import React from 'react';
-import { Users, UserCheck, UserX, Activity, Search, Plus, Edit2, Trash2, ShieldOff, PowerOff, CheckCircle2, XCircle, Loader2, AlertTriangle, ArrowDownWideNarrow, Sprout } from 'lucide-react';
+import { Users, UserCheck, UserX, Activity, Search, Plus, Edit2, Trash2, ShieldOff, PowerOff, CheckCircle2, XCircle, Loader2, AlertTriangle, ArrowDownWideNarrow, Sprout, ShieldCheck } from 'lucide-react';
 import { PermissionGuard } from '@/components/auth/PermissionGuard';
 import { useRBAC } from '@/lib/core/useRBAC';
 
@@ -137,7 +137,7 @@ const UserRow = React.memo(function UserRow({
 export function UserDirectoryTab({
   users, isLoadingUsers, pagination, activeSessionsCount, activeUsersCount, disabledUsersCount,
   searchTerm, setSearchTerm, statusFilter, setStatusFilter, roleFilter, setRoleFilter,
-  sortByRisk, setSortByRisk, highRiskOnly, setHighRiskOnly, page, setPage, limit,
+  sortByRisk, setSortByRisk, highRiskOnly, setHighRiskOnly, pendingOnly, setPendingOnly, page, setPage, limit,
   handleOpenUserModal, handleOpenProfile, handleToggleStatus, handleRevokeSession, handleDeleteUser,
   hasActiveSession, isOnline, prefetchUserDetail, directoryPrivileged = true
 }: any) {
@@ -247,6 +247,14 @@ export function UserDirectoryTab({
                   className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${sortByRisk ? 'border-primary/40 bg-primary-soft text-primary-strong' : 'border-line bg-surface text-muted hover:text-content hover:border-line-strong'}`}
                 >
                   <ArrowDownWideNarrow className="h-4 w-4" /> Sort by risk
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPendingOnly?.(!pendingOnly)}
+                  aria-pressed={!!pendingOnly}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${pendingOnly ? 'border-warning/40 bg-warning-soft text-warning' : 'border-line bg-surface text-muted hover:text-content hover:border-line-strong'}`}
+                >
+                  <ShieldCheck className="h-4 w-4" /> Pending review
                 </button>
               </>
             )}
