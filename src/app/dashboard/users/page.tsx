@@ -123,6 +123,20 @@ export default function UsersPage() {
   // Tenant-wide stat-card counts — only for privileged viewers (endpoint is users:read gated); it
   // refreshes on the same cadence as the list so cards and rows stay in sync.
   const { data: userStats } = useUserStatsQuery({ enabled: directoryPrivileged });
+  // Extension workers (non-privileged) don't get the tenant-wide /users/stats endpoint, but still need
+  // a Pending Review count for THEIR OWN farmers. A limit=1 list read (server-scoped to their farmers)
+  // gives the accurate total without loading the rows.
+  const { data: workerPendingData } = useUsersQuery(
+    'all', undefined, 1, 1, '', undefined, undefined, 'PENDING',
+    { enabled: canReadDirectory && !directoryPrivileged },
+  );
+  const workerPendingCount = workerPendingData?.pagination?.total ?? 0;
+  // Filter-independent total of the worker's own farmers (the main list's total shifts with filters).
+  const { data: workerTotalData } = useUsersQuery(
+    'all', undefined, 1, 1, '', undefined, undefined, undefined,
+    { enabled: canReadDirectory && !directoryPrivileged },
+  );
+  const workerTotalCount = workerTotalData?.pagination?.total ?? 0;
   const { data: onlineUsers = [] } = useOnlineUsersQuery({ enabled: canReadUsers });
 
   // Mutations (create/update-via-composer own their own; this updateUser is for inline profile edits)
@@ -348,6 +362,8 @@ export default function UsersPage() {
             prefetchUserDetail={prefetchUserDetail}
             directoryPrivileged={directoryPrivileged}
             stats={userStats}
+            workerPendingCount={workerPendingCount}
+            workerTotalCount={workerTotalCount}
           />
           ) : (
             <div className="bg-surface rounded-2xl border border-line shadow-sm p-10 text-center">

@@ -16,6 +16,29 @@ const STAT_TONES: Record<string, string> = {
   warning: 'bg-warning-soft text-warning',
 };
 
+// Compact horizontal stat card for the focused extension-worker view — smaller footprint, icon-left,
+// still a filter shortcut via `onClick`/`active`. Keeps the worker's directory calm and scannable.
+function CompactStatCard({ title, value, icon: Icon, tone = 'info', onClick, active = false }: any) {
+  const clickable = typeof onClick === 'function';
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={!clickable}
+      aria-pressed={clickable ? active : undefined}
+      className={`flex items-center gap-3 rounded-xl border bg-surface px-4 py-3 text-left shadow-sm transition-all ${active ? 'border-primary ring-2 ring-primary/25' : 'border-line'} ${clickable ? 'cursor-pointer hover:border-line-strong hover:shadow-md active:scale-[0.99]' : 'cursor-default'}`}
+    >
+      <span className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${STAT_TONES[tone] ?? STAT_TONES.info}`}>
+        <Icon className="h-5 w-5" />
+      </span>
+      <span className="min-w-0">
+        <span className="block text-2xl font-bold leading-none text-content tabular-nums">{value}</span>
+        <span className="mt-1 block truncate text-xs font-medium text-muted">{title}</span>
+      </span>
+    </button>
+  );
+}
+
 // A stat card doubles as a filter shortcut: pass `onClick` to make it a button that applies the
 // matching directory filter, and `active` to show it as the currently-applied one.
 function TabStatCard({ title, value, icon: Icon, tone = 'info', onClick, active = false }: any) {
@@ -173,7 +196,8 @@ export function UserDirectoryTab({
   searchTerm, setSearchTerm, statusFilter, setStatusFilter, roleFilter, setRoleFilter,
   sortByRisk, setSortByRisk, highRiskOnly, setHighRiskOnly, pendingOnly, setPendingOnly, page, setPage, limit,
   handleOpenUserModal, handleOpenProfile, handleToggleStatus, handleRevokeSession, handleDeleteUser,
-  hasActiveSession, isOnline, prefetchUserDetail, directoryPrivileged = true, stats
+  hasActiveSession, isOnline, prefetchUserDetail, directoryPrivileged = true, stats,
+  workerPendingCount = 0, workerTotalCount = 0
 }: any) {
   // Filtering to a single people-type turns on that type's inline column (farmer risk/plots or
   // worker region/caseload). Any other filter keeps the plain identity columns.
@@ -240,7 +264,22 @@ export function UserDirectoryTab({
             <TabStatCard title="Active Sessions" value={activeSessionsCount} icon={Activity} tone="amber" />
           </div>
         );
-      })() : (
+      })() : !directoryPrivileged ? (
+        // Extension worker (farmer-locked): a focused two-card summary of THEIR farmers — no tenant-wide
+        // stats, no Active Sessions. "Pending review" jumps straight to their review queue.
+        <div className="grid grid-cols-2 gap-3 mb-8 sm:max-w-lg">
+          <CompactStatCard
+            title="Registered farmers" value={workerTotalCount} icon={Sprout} tone="primary"
+            active={!pendingOnly}
+            onClick={() => { setPendingOnly?.(false); setStatusFilter?.('all'); setPage?.(1); }}
+          />
+          <CompactStatCard
+            title="Pending review" value={workerPendingCount} icon={ShieldAlert} tone="warning"
+            active={!!pendingOnly}
+            onClick={() => { setStatusFilter?.('all'); setPendingOnly?.(true); setPage?.(1); }}
+          />
+        </div>
+      ) : (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
           <TabStatCard title="Total Users" value={pagination.total} icon={Users} tone="info" />
           <TabStatCard title="Active Users" value={activeUsersCount} icon={UserCheck} tone="success" />
