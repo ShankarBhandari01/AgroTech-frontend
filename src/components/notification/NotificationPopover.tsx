@@ -71,8 +71,24 @@ export default function NotificationPopover() {
       
       socketService.on('HIGH_RISK_FARMER_DETECTED', handleHighRiskAlert);
 
+      // New farmer awaiting admin verification — the backend targets this to reviewer roles, so only
+      // admins/owners' sockets receive it (extension workers never do).
+      const handlePendingReview = (data: any) => {
+        const name = data?.result?.farmerName || data?.farmerName || 'A new farmer';
+        setNotifications((prev) => [{
+          id: String(Date.now()),
+          type: 'warning',
+          title: 'Farmer pending review',
+          message: `${name} was registered and needs verification.`,
+          time: 'Just now',
+          read: false,
+        }, ...prev]);
+      };
+      socketService.on('FARMER_PENDING_REVIEW', handlePendingReview);
+
       return () => {
         socketService.off('HIGH_RISK_FARMER_DETECTED', handleHighRiskAlert);
+        socketService.off('FARMER_PENDING_REVIEW', handlePendingReview);
       };
     });
   }, []);
