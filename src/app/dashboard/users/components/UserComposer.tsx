@@ -62,8 +62,12 @@ function UserComposerInner({ onClose, editingUser, initialRoles }: { onClose: ()
   const f = useUserComposer(editingUser, initialRoles);
   const createUser = useCreateUserMutation();
   const updateUser = useUpdateUserMutation();
-  const { data: regions = [] } = useRegionsQuery();
-  const { data: specialties = [] } = useSpecialtiesQuery();
+  // Regions & specialties are ONLY needed for the Extension Worker profile section (admin-gated
+  // endpoints). A farmer-only creator (e.g. an extension worker registering a farmer) must not fetch
+  // them, or they'd 403. Only load once an EXTENSION_WORKER role is actually selected.
+  const needsWorkerMeta = f.roles.includes('EXTENSION_WORKER');
+  const { data: regions = [] } = useRegionsQuery({ enabled: needsWorkerMeta });
+  const { data: specialties = [] } = useSpecialtiesQuery({ enabled: needsWorkerMeta });
   const pending = createUser.isPending || updateUser.isPending;
   const isDesktop = useMediaQuery('(min-width: 1024px)');
   const twoPane = f.isEdit && isDesktop;
