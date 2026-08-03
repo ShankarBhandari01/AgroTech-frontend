@@ -41,7 +41,7 @@ function RiskBadge({ score }: { score: number }) {
 // `typeView` (from the type filter) drives an optional type-aware column: farmer risk/plots or worker
 // region/caseload — so the single directory shows what the ranked-farmers / worker-directory views did.
 const UserRow = React.memo(function UserRow({
-  user, hasActiveSession, isOnline, typeView,
+  user, hasActiveSession, isOnline, typeView, canEditRow,
   handleOpenProfile, handleOpenUserModal, handleToggleStatus, handleRevokeSession, handleDeleteUser,
   prefetchUserDetail,
 }: any) {
@@ -120,9 +120,9 @@ const UserRow = React.memo(function UserRow({
       </td>
       <td className="relative whitespace-nowrap py-4 pl-3 pr-6 text-right text-sm font-medium">
         <div className="flex items-center justify-end gap-1 opacity-70 group-hover:opacity-100 transition-opacity">
-          <PermissionGuard resource="users" action="update">
+          {canEditRow && (
             <button title="Edit user" onClick={(e) => { e.stopPropagation(); handleOpenUserModal(user); }} className="p-1.5 rounded-lg text-faint hover:text-primary hover:bg-subtle transition-colors"><Edit2 className="h-4 w-4" /></button>
-          </PermissionGuard>
+          )}
           <PermissionGuard resource="users" action="manage">
             <button title={user.status === "active" ? "Disable user" : "Enable user"} onClick={(e) => { e.stopPropagation(); handleToggleStatus(user.id, user.status); }} className={`p-1.5 rounded-lg hover:bg-subtle transition-colors ${user.status === "active" ? "text-faint hover:text-critical" : "text-faint hover:text-primary"}`}><ShieldOff className="h-4 w-4" /></button>
             {hasActiveSession(user.id) && <button title="Revoke session" onClick={(e) => { e.stopPropagation(); handleRevokeSession(user.id); }} className="p-1.5 rounded-lg text-faint hover:text-warning hover:bg-subtle transition-colors"><PowerOff className="h-4 w-4" /></button>}
@@ -156,6 +156,9 @@ export function UserDirectoryTab({
     : hasPermission('farmers', 'create')
     ? 'Register Farmer'
     : null;
+  // Edit is available to admins (users:update) and to farmers:update holders (extension workers) — who
+  // the backend scopes to their own registered farmers. Disable/Delete stay admin-only (users:manage).
+  const canEditRow = hasPermission('users', 'update') || hasPermission('farmers', 'update');
 
   return (
     <div className="animate-fade-in">
@@ -292,6 +295,7 @@ export function UserDirectoryTab({
                     key={user.id}
                     user={user}
                     typeView={typeView}
+                    canEditRow={canEditRow}
                     hasActiveSession={hasActiveSession}
                     isOnline={isOnline}
                     handleOpenProfile={handleOpenProfile}
