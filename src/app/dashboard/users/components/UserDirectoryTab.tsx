@@ -39,29 +39,6 @@ function CompactStatCard({ title, value, icon: Icon, tone = 'info', onClick, act
   );
 }
 
-// A stat card doubles as a filter shortcut: pass `onClick` to make it a button that applies the
-// matching directory filter, and `active` to show it as the currently-applied one.
-function TabStatCard({ title, value, icon: Icon, tone = 'info', onClick, active = false }: any) {
-  const clickable = typeof onClick === 'function';
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={!clickable}
-      aria-pressed={clickable ? active : undefined}
-      className={`text-left w-full bg-surface rounded-xl border shadow-sm p-5 flex items-center justify-between transition-all ${active ? 'border-primary ring-2 ring-primary/30' : 'border-line'} ${clickable ? 'cursor-pointer hover:border-line-strong hover:shadow-md active:scale-[0.98]' : 'cursor-default'}`}
-    >
-      <div>
-        <p className="text-sm font-medium text-muted mb-1">{title}</p>
-        <p className="text-3xl font-bold text-content tabular-nums">{value}</p>
-      </div>
-      <div className={`p-3 rounded-xl ${STAT_TONES[tone] ?? STAT_TONES.info}`}>
-        <Icon className="w-6 h-6" />
-      </div>
-    </button>
-  );
-}
-
 // Compact vulnerability-score badge, coloured by severity (0-100). Semantic tokens keep it dark-aware.
 function RiskBadge({ score }: { score: number }) {
   const s = Math.round(score || 0);
@@ -234,34 +211,34 @@ export function UserDirectoryTab({
         </div>
       )}
 
-      {/* Stats Cards. When the tenant-wide `stats` are available (privileged viewers), each card is a
-          filter shortcut: clicking Farmers filters to farmers, Disabled filters to disabled, Pending
-          Review jumps to the review queue, etc. Without stats we keep the plain page-derived cards. */}
+      {/* Stats cards — one compact design everywhere. For privileged viewers each card is a filter
+          shortcut (Farmers → farmers, Disabled → disabled, Pending Review → the review queue); the
+          extension-worker view is a focused two-card summary of their own farmers. */}
       {stats ? (() => {
         const noRole = !roleFilter || roleFilter === 'all';
         const setRole = (r: string) => { setPendingOnly?.(false); setStatusFilter?.('all'); setRoleFilter?.(r); setPage?.(1); };
         const setStatus = (s: string) => { setPendingOnly?.(false); setStatusFilter?.(s); setPage?.(1); };
         return (
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-            <TabStatCard title="Total Users" value={stats.total} icon={Users} tone="info"
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-8">
+            <CompactStatCard title="Total Users" value={stats.total} icon={Users} tone="info"
               active={noRole && statusFilter === 'all' && !pendingOnly}
               onClick={() => { setPendingOnly?.(false); setStatusFilter?.('all'); setRoleFilter?.('all'); setPage?.(1); }} />
-            <TabStatCard title="Active" value={stats.active} icon={UserCheck} tone="success"
+            <CompactStatCard title="Active" value={stats.active} icon={UserCheck} tone="success"
               active={statusFilter === 'active' && !pendingOnly} onClick={() => setStatus('active')} />
-            <TabStatCard title="Disabled" value={stats.disabled} icon={UserX} tone="danger"
+            <CompactStatCard title="Disabled" value={stats.disabled} icon={UserX} tone="danger"
               active={statusFilter === 'disabled' && !pendingOnly} onClick={() => setStatus('disabled')} />
-            <TabStatCard title="Farmers" value={stats.byRole?.FARMER ?? 0} icon={Sprout} tone="primary"
+            <CompactStatCard title="Farmers" value={stats.byRole?.FARMER ?? 0} icon={Sprout} tone="primary"
               active={roleFilter === 'FARMER' && !pendingOnly} onClick={() => setRole('FARMER')} />
-            <TabStatCard title="Extension Workers" value={stats.byRole?.EXTENSION_WORKER ?? 0} icon={Users} tone="teal"
+            <CompactStatCard title="Extension Workers" value={stats.byRole?.EXTENSION_WORKER ?? 0} icon={Users} tone="teal"
               active={roleFilter === 'EXTENSION_WORKER' && !pendingOnly} onClick={() => setRole('EXTENSION_WORKER')} />
-            <TabStatCard title="Office Users" value={stats.byRole?.OFFICE_USER ?? 0} icon={Briefcase} tone="indigo"
+            <CompactStatCard title="Office Users" value={stats.byRole?.OFFICE_USER ?? 0} icon={Briefcase} tone="indigo"
               active={roleFilter === 'OFFICE_USER' && !pendingOnly} onClick={() => setRole('OFFICE_USER')} />
             {stats.pendingReview > 0 && (
-              <TabStatCard title="Pending Review" value={stats.pendingReview} icon={ShieldAlert} tone="warning"
+              <CompactStatCard title="Pending Review" value={stats.pendingReview} icon={ShieldAlert} tone="warning"
                 active={!!pendingOnly}
                 onClick={() => { setRoleFilter?.('FARMER'); setStatusFilter?.('all'); setPendingOnly?.(true); setPage?.(1); }} />
             )}
-            <TabStatCard title="Active Sessions" value={activeSessionsCount} icon={Activity} tone="amber" />
+            <CompactStatCard title="Active Sessions" value={activeSessionsCount} icon={Activity} tone="amber" />
           </div>
         );
       })() : !directoryPrivileged ? (
@@ -280,11 +257,11 @@ export function UserDirectoryTab({
           />
         </div>
       ) : (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-          <TabStatCard title="Total Users" value={pagination.total} icon={Users} tone="info" />
-          <TabStatCard title="Active Users" value={activeUsersCount} icon={UserCheck} tone="success" />
-          <TabStatCard title="Disabled Users" value={disabledUsersCount} icon={UserX} tone="danger" />
-          <TabStatCard title="Active Sessions" value={activeSessionsCount} icon={Activity} tone="indigo" />
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-8">
+          <CompactStatCard title="Total Users" value={pagination.total} icon={Users} tone="info" />
+          <CompactStatCard title="Active Users" value={activeUsersCount} icon={UserCheck} tone="success" />
+          <CompactStatCard title="Disabled Users" value={disabledUsersCount} icon={UserX} tone="danger" />
+          <CompactStatCard title="Active Sessions" value={activeSessionsCount} icon={Activity} tone="indigo" />
         </div>
       )}
 
