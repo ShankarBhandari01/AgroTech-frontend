@@ -82,6 +82,9 @@ const UserRow = React.memo(function UserRow({
           </div>
           <div className="ml-4">
             <div className="font-medium text-content">{user.firstName} {user.lastName}</div>
+            {user.referenceNo && (
+              <div className="text-primary-strong text-xs font-mono tracking-tight mt-0.5">{user.referenceNo}</div>
+            )}
             <div className="text-muted text-xs mt-0.5">Joined {new Date(user.createdAt).toLocaleDateString()}</div>
           </div>
         </div>

@@ -164,7 +164,14 @@ export function UserProfileModal({
                     </span>
                   </div>
                   <h2 className="text-lg font-bold text-content leading-tight truncate">{user.firstName} {user.lastName}</h2>
-                  <p className="text-muted font-medium text-xs truncate">{user.email}</p>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <p className="text-muted font-medium text-xs truncate">{user.email}</p>
+                    {user.referenceNo && (
+                      <span className="inline-flex items-center rounded-md bg-primary-soft px-1.5 py-0.5 text-[11px] font-mono font-semibold text-primary-strong border border-primary/20">
+                        {user.referenceNo}
+                      </span>
+                    )}
+                  </div>
                 </div>
 
                 <PermissionGuard resource="users" action="manage">

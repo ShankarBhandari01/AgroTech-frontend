@@ -68,6 +68,8 @@ export interface User {
   phone: string;
   address: string;
   tenantId: string;
+  /** Memorable per-user reference number, e.g. "FX-FRM-000123" (server-assigned, immutable). */
+  referenceNo?: string;
 
   roles: Role[];
   tenant: Tenant;
@@ -80,6 +82,8 @@ export interface Tenant {
   id: string;
   name: string;
   slug: string;
+  /** Short branded tenant code that leads user reference numbers, e.g. "FX". */
+  code?: string;
   type: string;
   status: string;
   createdAt: string;
