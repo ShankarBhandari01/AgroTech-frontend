@@ -1,23 +1,21 @@
 'use client';
-import AboutSection from '@/components/landing/AboutSection';
-import ContactSection from '@/components/landing/ContactSection';
-import CTASection from '@/components/landing/CTASection';
-import FAQSection from '@/components/landing/FAQSection';
-import FeaturesSection from '@/components/landing/FeaturesSection';
-import Footer from '@/components/landing/Footer';
-import HeroSection from '@/components/landing/HeroSection';
-import TechStackSection from '@/components/landing/TechStackSection';
-import Navbar from '@/components/nav/landing-nav';
 
+import Navbar from '@/components/nav/landing-nav';
+import HeroSection from '@/components/landing/HeroSection';
+import FeaturesSection from '@/components/landing/FeaturesSection';
+import AboutSection from '@/components/landing/AboutSection';
+import FAQSection from '@/components/landing/FAQSection';
+import CTASection from '@/components/landing/CTASection';
+import ContactSection from '@/components/landing/ContactSection';
+import Footer from '@/components/landing/Footer';
 
 export default function LandingPage() {
   return (
-    <div className=" min-h-screen bg-stone-50">
+    <div className="min-h-screen bg-app">
       <Navbar />
       <HeroSection />
       <FeaturesSection />
       <AboutSection />
-      <TechStackSection />
       <FAQSection />
       <CTASection />
       <ContactSection />

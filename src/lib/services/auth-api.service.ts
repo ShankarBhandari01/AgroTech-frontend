@@ -6,14 +6,24 @@
 
 import { HttpClient } from "../core/http-client";
 import { ErrorHandler } from "../core/error-handler";
-import { AuthResponse, RegisterUserType } from "@/types";
+import { ApiResponse, AuthResponse, RegisterUserType } from "@/types";
+
+// The backend has no dedicated "buyer" role yet — falls back to FARMER until one exists.
+// Flagged for the backend to decide: add a BUYER role, or repurpose an existing one.
+const ROLE_ID_TO_BACKEND_ROLES: Record<string, string[]> = {
+  farmer: ["FARMER"],
+  admin: ["ADMIN"],
+  buyer: ["FARMER"],
+};
 
 export class AuthApiService {
   constructor(private httpClient: HttpClient) {}
 
   async login(email: string, password: string, remember?: boolean, returnFullResponse = false): Promise<any> {
     try {
-      const response = await this.httpClient.post<AuthResponse>("/auth/login", {
+      // response.data is the raw backend envelope {success, message, data: AuthResponse} — callers
+      // that need the tokens read response.data.data, not response.data directly.
+      const response = await this.httpClient.post<ApiResponse<AuthResponse>>("/auth/login", {
         email,
         password,
         remember,
@@ -24,11 +34,19 @@ export class AuthApiService {
     }
   }
 
-  async register(register: RegisterUserType): Promise<AuthResponse> {
+  async register(register: RegisterUserType): Promise<any> {
     try {
-      const response = await this.httpClient.post<AuthResponse>(
-        "/auth/register-tenant-user",
-        register,
+      const { roleId, userProfile, ...rest } = register;
+      const payload = {
+        ...rest,
+        roles: ROLE_ID_TO_BACKEND_ROLES[roleId] ?? ["FARMER"],
+        userProfile,
+      };
+      // Real route is /auth/register (RegisterUserRequest<T>) — /auth/register-tenant-user
+      // doesn't exist on the Kotlin backend. Response data is the created user, not tokens.
+      const response = await this.httpClient.post<ApiResponse<any>>(
+        "/auth/register",
+        payload,
       );
       return response.data;
     } catch (error) {
@@ -39,7 +57,11 @@ export class AuthApiService {
   async me(): Promise<any> {
     try {
       const response = await this.httpClient.get("/auth/me");
-      return response.data.user;
+      const data = response.data.data;
+      if (data && data.userId && !data.id) {
+        data.id = data.userId;
+      }
+      return data;
     } catch (error) {
       throw ErrorHandler.handle(error);
     }
@@ -49,7 +71,8 @@ export class AuthApiService {
     try {
       // Pass the refreshToken in the body if provided, otherwise empty object
       const body = refreshToken ? { refreshToken } : {};
-      const response = await this.httpClient.post<AuthResponse>("/auth/refresh", body);
+      // Same envelope shape as login: response.data is {success, message, data: AuthResponse}.
+      const response = await this.httpClient.post<ApiResponse<AuthResponse>>("/auth/refresh", body);
       return returnFullResponse ? response : response.data;
     } catch (error) {
       throw ErrorHandler.handle(error);
@@ -65,10 +88,15 @@ export class AuthApiService {
     }
   }
 
+  // Real multi-device self-service session routes on the backend (AuthApi):
+  //   GET    /auth/sessions       -> List<DeviceSessionInfo> {sessionId,userId,userAgent,ipAddress,lastActiveAt,isCurrent}
+  //   DELETE /auth/sessions/{id}  -> revoke one device session (by sessionId)
+  //   DELETE /auth/sessions       -> revoke all other device sessions
+  // These back the Settings "Active Sessions" panel, which renders exactly those fields.
   async getSessions(): Promise<any[]> {
     try {
-      const response = await this.httpClient.get("/auth/sessions");
-      return response.data?.data || [];
+      const response = await this.httpClient.get<any>(`/auth/sessions`);
+      return response.data?.data ?? [];
     } catch (error) {
       throw ErrorHandler.handle(error);
     }
@@ -85,7 +113,7 @@ export class AuthApiService {
 
   async revokeAllOtherSessions(): Promise<any> {
     try {
-      const response = await this.httpClient.delete("/auth/sessions");
+      const response = await this.httpClient.delete(`/auth/sessions`);
       return response.data;
     } catch (error) {
       throw ErrorHandler.handle(error);

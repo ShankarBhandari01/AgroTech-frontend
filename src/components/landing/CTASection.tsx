@@ -29,7 +29,7 @@ export default function CTASection() {
             href="/dashboard"
             className="
           w-full sm:w-auto
-          bg-white text-green-700
+          bg-surface text-green-700
           px-7 sm:px-10 py-3.5 sm:py-4
           rounded-xl font-semibold
           hover:bg-green-50
@@ -48,7 +48,7 @@ export default function CTASection() {
           border border-white/80 text-white
           px-7 sm:px-10 py-3.5 sm:py-4
           rounded-xl font-semibold
-          hover:bg-white hover:text-green-700
+          hover:bg-surface hover:text-green-700
           transition-all duration-300
         "
           >

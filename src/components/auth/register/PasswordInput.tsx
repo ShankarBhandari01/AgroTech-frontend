@@ -39,7 +39,7 @@ const PasswordInput: React.FC<PasswordInputProps> = ({
     <div className="space-y-2">
       <label
         htmlFor={name}
-        className="block text-sm font-semibold text-stone-900"
+        className="block text-sm font-semibold text-content"
       >
         {label}
         {required && <span className="text-red-500 ml-1">*</span>}
@@ -62,9 +62,9 @@ const PasswordInput: React.FC<PasswordInputProps> = ({
             ${
               hasError
                 ? 'border-red-400 bg-red-50 focus:border-red-500 focus:ring-2 focus:ring-red-200'
-                : 'border-stone-200 bg-white focus:border-green-500 focus:ring-2 focus:ring-green-100'
+                : 'border-line bg-surface focus:border-green-500 focus:ring-2 focus:ring-green-100'
             }
-            ${disabled ? 'opacity-50 cursor-not-allowed bg-stone-100' : ''}
+            ${disabled ? 'opacity-50 cursor-not-allowed bg-subtle' : ''}
           `}
         />
 
@@ -73,7 +73,7 @@ const PasswordInput: React.FC<PasswordInputProps> = ({
           onClick={() => setShowPassword(!showPassword)}
           disabled={disabled}
           aria-label={showPassword ? 'Hide password' : 'Show password'}
-          className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-500 hover:text-stone-700 transition disabled:opacity-50"
+          className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-content transition disabled:opacity-50"
         >
           {showPassword ? (
             <EyeOff className="w-5 h-5" />
@@ -97,7 +97,7 @@ const PasswordInput: React.FC<PasswordInputProps> = ({
       {!hasError && helperText && (
         <p
           id={`${name}-helper`}
-          className="text-xs text-stone-500"
+          className="text-xs text-muted"
         >
           {helperText}
         </p>

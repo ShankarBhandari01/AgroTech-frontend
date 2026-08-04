@@ -8,8 +8,8 @@ export function Section({
   id?: string;
 }) {
   const variants = {
-    white: "bg-white",
-    soft: "bg-stone-50",
+    white: "bg-surface",
+    soft: "bg-subtle",
     dark: "bg-stone-950 text-white",
     gradient: "bg-gradient-to-br from-emerald-600 to-emerald-900 text-white",
   };

@@ -9,12 +9,21 @@ import {
 import { SnackbarProvider, enqueueSnackbar } from 'notistack';
 
 import AuthGuard from '@/components/auth/AuthGuard';
+import { ThemeProvider } from '@/components/theme/ThemeProvider';
 import SessionProvider from '@/components/providers/SessionProvider';
 import { ConfirmDialogProvider } from '@/components/dialog-box/ConfirmDialogProvider';
 import { GlobalLoader } from '@/components/ui/GlobalLoader';
 import { ErrorHandler } from '@/lib';
 
-export function Providers({ children, accessToken }: { children: ReactNode; accessToken?: string }) {
+export function Providers({
+  children,
+  accessToken,
+  refreshToken,
+}: {
+  children: ReactNode;
+  accessToken?: string;
+  refreshToken?: string;
+}) {
   const [queryClient] = useState(
     () =>
       new QueryClient({
@@ -31,7 +40,11 @@ export function Providers({ children, accessToken }: { children: ReactNode; acce
           queries: {
             retry: false, // Retry logic is centralized in HttpClient (RetryInterceptor)
             staleTime: 5 * 60 * 1000,
+            // Keep fetched data in memory for 30m after it goes unused so switching
+            // tabs / reopening panels serves instantly from cache instead of refetching.
+            gcTime: 30 * 60 * 1000,
             refetchOnWindowFocus: false,
+            refetchOnReconnect: false,
           },
         },
       })
@@ -48,12 +61,14 @@ export function Providers({ children, accessToken }: { children: ReactNode; acce
       }}
     >
       <QueryClientProvider client={queryClient}>
-        <GlobalLoader />
-        <SessionProvider accessToken={accessToken}>
-          <ConfirmDialogProvider>
-            <AuthGuard>{children}</AuthGuard>
-          </ConfirmDialogProvider>
-        </SessionProvider>
+        <ThemeProvider>
+          <GlobalLoader />
+          <SessionProvider accessToken={accessToken} refreshToken={refreshToken}>
+            <ConfirmDialogProvider>
+              <AuthGuard>{children}</AuthGuard>
+            </ConfirmDialogProvider>
+          </SessionProvider>
+        </ThemeProvider>
       </QueryClientProvider>
     </SnackbarProvider>
   );

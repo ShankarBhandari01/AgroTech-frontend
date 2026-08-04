@@ -4,7 +4,7 @@ import { useDashboardData } from '@/hooks/useDashboardData';
 const AdminDashboard: React.FC = () => {
   const dashboard = useDashboardData('south-uk');
   return (
-    <div className="min-h-screen bg-stone-50">
+    <div className="min-h-screen bg-subtle">
       <div className="p-3 md:p-6 space-y-4 md:space-y-6">
         <DashboardCriticalBanner
           data={dashboard.stats.data}

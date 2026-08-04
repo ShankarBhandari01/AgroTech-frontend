@@ -1,27 +1,27 @@
 import { useQuery } from "@tanstack/react-query";
 import { getDashboardApiService } from "@/lib/services";
-import {
-  ActiveAlertsReports,
-  ActiveAlertsView,
-  CropHealthReports,
-  CurrentInterventions,
-  DashboardStatsReports,
-  WeatherReports,
-} from "@/types";
+import type { UserStats } from "@/lib/services/dashboard-api.service";
+import { ActiveAlertsView } from "@/types";
 import { QueryConfig } from "../types";
 import { queryKeys } from "../query-keys";
 
-export function useDashboardStats(
-  config?: QueryConfig<DashboardStatsReports, Error>,
-) {
-  return useQuery<DashboardStatsReports, Error>({
+// The five queries below are typed `any` because the Kotlin backend's actual response shapes
+// (DashboardStats, TodayWeatherSummary, CropHealthMetrics, ActiveAlertItem[], InterventionItem[]
+// — see agri-saas-kotlin-backend's modules/dashboard/usecase/*.kt) use different field names than
+// this file's old Nest-shaped types (DashboardStatsReports/WeatherReports/CropHealthReports/
+// ActiveAlertsReports/CurrentInterventions), which were removed. The API paths/envelope are now
+// correct (see dashboard-api.service.ts), but the consuming page components under
+// src/app/dashboard/* still reference the old field names in places and will need updating to
+// match the real Kotlin field names — that's real follow-up work, flagged rather than guessed at.
+
+export function useDashboardStats(config?: QueryConfig<any, Error>) {
+  return useQuery<any, Error>({
     queryKey: queryKeys.dashboard.stats(),
     queryFn: async () => {
       const api = getDashboardApiService();
-      const response = await api.getDashboardStatsReports();
-      return response;
+      return await api.getDashboardStatsReports();
     },
-    placeholderData: (previousData) => previousData,
+    placeholderData: (previousData: any) => previousData,
     staleTime: 5 * 60 * 1000, // 5 minutes
     ...config,
   });
@@ -29,62 +29,57 @@ export function useDashboardStats(
 
 export function useWeatherData(
   regionId?: string,
-  config?: QueryConfig<WeatherReports, Error>,
+  config?: QueryConfig<any, Error>,
 ) {
-  return useQuery<WeatherReports, Error>({
+  return useQuery<any, Error>({
     queryKey: queryKeys.dashboard.weather(),
     queryFn: async () => {
       const api = getDashboardApiService();
-      const response = await api.getWeatherData(regionId);
-      return response;
+      return await api.getWeatherData(regionId);
     },
-    placeholderData: (previousData) => previousData,
+    placeholderData: (previousData: any) => previousData,
     enabled: !!regionId,
     staleTime: 10 * 60 * 1000, // 10 minutes
     ...config,
   });
 }
-export function useCropHeath(config?: QueryConfig<CropHealthReports, Error>) {
-  return useQuery<CropHealthReports, Error>({
+export function useCropHeath(config?: QueryConfig<any, Error>) {
+  return useQuery<any, Error>({
     queryKey: queryKeys.dashboard.crop_heath(),
     queryFn: async () => {
       const api = getDashboardApiService();
-      const response = await api.getCropHealth();
-      return response;
+      return await api.getCropHealth();
     },
-    placeholderData: (previousData) => previousData,
+    placeholderData: (previousData: any) => previousData,
     staleTime: 5 * 60 * 1000, // 5 minutes
     ...config,
   });
 }
 export function useActiveAlerts(
-  config?: QueryConfig<ActiveAlertsReports, Error, ActiveAlertsView>,
+  config?: QueryConfig<any, Error, ActiveAlertsView>,
 ) {
-  return useQuery<ActiveAlertsReports, Error, ActiveAlertsView>({
+  return useQuery<any, Error, ActiveAlertsView>({
     queryKey: queryKeys.alerts.list(),
-    queryFn: async (): Promise<ActiveAlertsReports> => {
+    queryFn: async () => {
       const api = getDashboardApiService();
-      const response = await api.getActiveAlerts();
-      return response;
+      return await api.getActiveAlerts();
     },
-    select: (alerts): ActiveAlertsView => ({
-      all: alerts.activeAlerts,
-      active: alerts.activeAlerts.filter(
-        (a) => a.status === "active" || a.status === "acknowledged",
-      ),
-      critical: alerts.activeAlerts.filter(
-        (a) => a.level === "critical" && a.status === "active",
-      ),
-    }),
-    placeholderData: (previousData) => previousData,
+    // Backend returns a flat ActiveAlertItem[] (id, alertType, severity, message, location) under
+    // `data` directly — not the old {activeAlerts: Alert[]} wrapper with level/status/etc. fields.
+    // This just guards against a crash (`.activeAlerts` on an array is undefined, and the old code
+    // called `.filter()` on that); the active/critical splits below can't be computed correctly
+    // until this is wired to the real field names (no `status`/`level` exist on ActiveAlertItem).
+    select: (alerts): ActiveAlertsView => {
+      const list = Array.isArray(alerts) ? alerts : (alerts?.activeAlerts ?? []);
+      return { all: list, active: list, critical: [] };
+    },
+    placeholderData: (previousData: any) => previousData,
     staleTime: 5 * 60 * 1000, // 5 minutes
     ...config,
   });
 }
-export function useCurrentIntervention(
-  config?: QueryConfig<CurrentInterventions, Error>,
-) {
-  return useQuery<CurrentInterventions, Error>({
+export function useCurrentIntervention(config?: QueryConfig<any, Error>) {
+  return useQuery<any, Error>({
     queryKey: queryKeys.dashboard.current_intervention(),
     queryFn: async () => {
       const api = getDashboardApiService();
@@ -102,7 +97,7 @@ export function useRegionsQuery(config?: QueryConfig<any[], Error>) {
       const api = getDashboardApiService();
       return await api.getRegions();
     },
-    placeholderData: (previousData) => previousData,
+    placeholderData: (previousData: any) => previousData,
     staleTime: 5 * 60 * 1000,
     ...config,
   });
@@ -115,7 +110,7 @@ export function useSpecialtiesQuery(config?: QueryConfig<any[], Error>) {
       const api = getDashboardApiService();
       return await api.getSpecialties();
     },
-    placeholderData: (previousData) => previousData,
+    placeholderData: (previousData: any) => previousData,
     staleTime: 5 * 60 * 1000,
     ...config,
   });
@@ -206,7 +201,7 @@ export function useCropsQuery(config?: QueryConfig<any[], Error>) {
       const api = getDashboardApiService();
       return await api.getCrops();
     },
-    placeholderData: (previousData) => previousData,
+    placeholderData: (previousData: any) => previousData,
     staleTime: 5 * 60 * 1000,
     ...config,
   });
@@ -226,7 +221,7 @@ export function useTenantsManageQuery(
       const api = getDashboardApiService();
       return await api.getTenantsManage(status, type, page, limit, search);
     },
-    placeholderData: (previousData) => previousData,
+    placeholderData: (previousData: any) => previousData,
     staleTime: 30 * 1000,
     ...config,
   });
@@ -297,6 +292,17 @@ export function useActiveSessionsQuery(config?: QueryConfig<any[], Error>) {
   });
 }
 
+export function useUserStatsQuery(config?: QueryConfig<UserStats, Error>) {
+  return useQuery<UserStats, Error>({
+    queryKey: ["admin", "user-stats"],
+    queryFn: async () => {
+      const api = getDashboardApiService();
+      return await api.getUserStats();
+    },
+    ...config,
+  });
+}
+
 export function useOnlineUsersQuery(config?: QueryConfig<string[], Error>) {
   return useQuery<string[], Error>({
     queryKey: ["admin", "online"],
@@ -326,12 +332,12 @@ export function useAdminRevokeSessionMutation() {
 
 // --- User Management Hooks ---
 
-export function useUsersQuery(status?: string, page = 1, limit = 10, search?: string, config?: QueryConfig<{ data: any[], pagination: any }, Error>) {
+export function useUsersQuery(status?: string, role?: string, page = 1, limit = 10, search?: string, sortBy?: string, minRisk?: number, verificationStatus?: string, config?: QueryConfig<{ data: any[], pagination: any }, Error>) {
   return useQuery<{ data: any[], pagination: any }, Error>({
-    queryKey: ["admin", "users", status, page, limit, search],
+    queryKey: ["admin", "users", status, role, page, limit, search, sortBy, minRisk, verificationStatus],
     queryFn: async () => {
       const api = getDashboardApiService();
-      return await api.getUsers(status, page, limit, search);
+      return await api.getUsers(status, role, page, limit, search, sortBy, minRisk, verificationStatus);
     },
     ...config,
   });
@@ -348,12 +354,12 @@ export function useTenantsQuery(config?: QueryConfig<{ id: string, name: string 
   });
 }
 
-export function useRankedFarmersQuery(lga?: string, status?: string, page = 1, limit = 10, isHighRisk?: boolean, config?: QueryConfig<{ data: any[], pagination: any }, Error>) {
+export function useRankedFarmersQuery(lga?: string, status?: string, page = 1, limit = 10, isHighRisk?: boolean, createdBy?: string, config?: QueryConfig<{ data: any[], pagination: any }, Error>) {
   return useQuery<{ data: any[], pagination: any }, Error>({
-    queryKey: ["admin", "farmers", "ranked", lga, status, page, limit, isHighRisk],
+    queryKey: ["admin", "farmers", "ranked", lga, status, page, limit, isHighRisk, createdBy],
     queryFn: async () => {
       const api = getDashboardApiService();
-      return await api.getRankedFarmers(lga, status, page, limit, isHighRisk);
+      return await api.getRankedFarmers(lga, status, page, limit, isHighRisk, createdBy);
     },
     ...config,
   });
@@ -367,7 +373,11 @@ export function useReviewFarmerMutation() {
       return await api.reviewFarmer(id, status, reason);
     },
     onSuccess: () => {
+      // A review decision flips both verification AND account status, and the pending-review count,
+      // so refresh the directory list and the stat cards alongside the ranked-farmers view.
       queryClient.invalidateQueries({ queryKey: ["admin", "farmers", "ranked"] });
+      queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
+      queryClient.invalidateQueries({ queryKey: ["admin", "user-stats"] });
     },
   });
 }
@@ -572,7 +582,7 @@ export function useAssignPermissionMutation() {
         const api = getDashboardApiService();
         return await api.getAuditLogs(params);
       },
-      placeholderData: (previousData) => previousData,
+      placeholderData: (previousData: any) => previousData,
       ...config,
     });
   }
@@ -643,6 +653,36 @@ export function useAssignPermissionMutation() {
       },
       onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: ["admin", "reports"] });
+      },
+    });
+  }
+
+  // --- ML Predictions & Cold-Start Hooks ---
+
+  export function usePredictFarmerMutation() {
+    return useMutation<any, Error, { farmerId: string; modelName?: string; modelAlias?: string }>({
+      mutationFn: async ({ farmerId, modelName, modelAlias }) => {
+        const api = getDashboardApiService();
+        return await api.predictFarmer(farmerId, modelName, modelAlias);
+      },
+    });
+  }
+
+  export function usePredictColdstartMutation() {
+    return useMutation<any, Error, { latitude: number; longitude: number; state?: string; cropType?: string; farmSize?: number }>({
+      mutationFn: async (data) => {
+        const api = getDashboardApiService();
+        return await api.predictColdstartCoordinates(data);
+      },
+    });
+  }
+
+  // Crop-health scenario for the shared ML pipeline — returns { jobId }, progress over the socket.
+  export function useRunCropHealthPredictionMutation() {
+    return useMutation<any, Error, { latitude: number; longitude: number; crop: string; state?: string }>({
+      mutationFn: async (params) => {
+        const api = getDashboardApiService();
+        return await api.runCropHealthPrediction(params);
       },
     });
   }

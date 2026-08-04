@@ -1,69 +1,179 @@
-import { io, Socket } from "socket.io-client";
+/**
+ * The backend is a plain WebFlux WebSocketHandler (no Socket.IO server — see
+ * AppNotificationWebSocketHandler.kt), so this talks to it with the browser's native WebSocket
+ * API instead of socket.io-client, which requires a real Socket.IO/Engine.IO server on the other
+ * end and was silently failing its handshake (GET /socket.io/... 404) against this backend.
+ *
+ * The backend pushes one JSON shape per message: { status, jobId, tenantId, taskType, result,
+ * error }, tenant-filtered server-side from the connecting JWT — there are no rooms/named events
+ * like the old Socket.IO gateway had. This dispatches each message to listeners registered under
+ * "predictionStatus" (every message), "predictionCompleted" (status === COMPLETED, kept for
+ * backward-compat with existing call sites), and the literal status string itself (e.g. a
+ * "HIGH_RISK_FARMER_DETECTED" listener fires when a payload carries that status).
+ *
+ * Native WebSocket can't set an Authorization header on the upgrade request, so the token travels
+ * in the one header the browser WS API *does* let you set: `Sec-WebSocket-Protocol`. We connect
+ * with two subprotocol values — a literal marker "access_token" and the JWT itself — which the
+ * backend's CookieOrHeaderBearerTokenResolver reads off that header. This keeps the token out of
+ * the URL (query params leak into access logs / browser history / referrers).
+ */
+type Listener = (data: any) => void;
+
+const WS_TOKEN_MARKER = "access_token";
+
+const RECONNECT_BASE_DELAY_MS = 1000;
+const RECONNECT_MAX_DELAY_MS = 30000;
+// A connection that dies before this elapses (e.g. the server rejects the handshake and closes
+// immediately) counts as a FAILED attempt, not a stable session — otherwise onopen (which fires
+// on any successful TCP-level upgrade, even one the server closes a moment later for auth
+// reasons) resets the backoff to zero every cycle, and a server that keeps rejecting every
+// attempt gets hammered at a constant ~1s cadence forever instead of backing off.
+const MIN_STABLE_CONNECTION_MS = 2000;
+// Give up after this many consecutive failed reconnects so a down backend isn't hammered forever
+// (the "hitting after and after" problem). A stable connection resets the counter; an explicit
+// connect() call (e.g. user re-login / manual retry) also resets and resumes.
+const MAX_RECONNECT_ATTEMPTS = 6;
+
 class SocketService {
-  private socket: Socket | null = null;
-  private listeners: Map<string, Set<(data: any) => void>> = new Map();
+  private socket: WebSocket | null = null;
+  private listeners: Map<string, Set<Listener>> = new Map();
+  private reconnectAttempts = 0;
+  private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  private currentUrl: string | null = null;
+  private currentToken: string | null = null;
+  private manuallyClosed = false;
+  private connectedAt = 0;
 
-  constructor() {}
-
-  public  connect(token?: string, namespace: string = "/") {
-    if (!this.socket) {
-     const SOCKET_URL =
-       process.env.NEXT_PUBLIC_SOCKET_URL_DEMO || "http://localhost:8080";
-
-     // Ensure namespace starts with / or is just empty string
-     const nsp = namespace.startsWith("/") ? namespace : `/${namespace}`;
-     // If namespace is just "/", append nothing to URL because socket.io io() defaults to root
-     const url = nsp === "/" ? SOCKET_URL : `${SOCKET_URL}${nsp}`;
-    
-     this.socket = io(url, {
-       auth: token ? { token } : undefined,
-       transports: ["websocket", "polling"],
-     });
-
-      this.socket.on("connect", () => {
-        console.log(`WebSocket connected globally to ${namespace}`);
-      });
-
-      this.socket.on("disconnect", () => {
-        console.log(`WebSocket disconnected globally from ${namespace}`);
-      });
-
-      // Forward events to registered listeners
-      this.socket.onAny((event, ...args) => {
-        if (this.listeners.has(event)) {
-          this.listeners.get(event)!.forEach((callback) => callback(args[0]));
-        }
-      });
+  public connect(token?: string, namespace: string = "/notifications") {
+    if (!token) {
+      return null;
     }
+    if (this.socket && (this.socket.readyState === WebSocket.OPEN || this.socket.readyState === WebSocket.CONNECTING)) {
+      return this.socket;
+    }
+    this.reconnectAttempts = 0;
+
+    const rawUrl =
+      process.env.NEXT_PUBLIC_SOCKET_URL_DEMO || "http://127.0.0.1:8080/api/v1";
+    const SOCKET_URL = rawUrl.replace("//localhost", "//127.0.0.1");
+    const nsp = namespace.startsWith("/") ? namespace : `/${namespace}`;
+    const wsBase = SOCKET_URL.replace(/^http/, "ws");
+    
+    // Token goes strictly in the Sec-WebSocket-Protocol header (via subprotocol array ["access_token", token]), NOT in the URL.
+    const url = `${wsBase}${nsp}`;
+
+    this.currentUrl = url;
+    this.currentToken = token ?? null;
+    this.manuallyClosed = false;
+    this.openSocket(url, nsp);
     return this.socket;
   }
 
+  private openSocket(url: string, nsp: string) {
+    const socket = this.currentToken
+      ? new WebSocket(url, [WS_TOKEN_MARKER, this.currentToken])
+      : new WebSocket(url);
+
+    socket.onopen = () => {
+      this.connectedAt = Date.now();
+      console.log(`WebSocket connected to ${nsp}`);
+    };
+
+    socket.onmessage = (event) => {
+      this.dispatch(event.data);
+    };
+
+    socket.onclose = () => {
+      console.log(`WebSocket disconnected from ${nsp}`);
+      const wasStable = this.connectedAt > 0 && Date.now() - this.connectedAt >= MIN_STABLE_CONNECTION_MS;
+      if (wasStable) {
+        this.reconnectAttempts = 0;
+      }
+      this.connectedAt = 0;
+      if (!this.manuallyClosed) {
+        this.scheduleReconnect(nsp);
+      }
+    };
+
+    socket.onerror = () => {
+      console.warn(`WebSocket error on ${nsp}`);
+    };
+
+    this.socket = socket;
+  }
+
+  private scheduleReconnect(nsp: string) {
+    if (this.reconnectTimer || !this.currentUrl) return;
+    // Stop after a bounded number of consecutive failures instead of reconnecting forever. Resumes
+    // on the next explicit connect() (manual retry / re-login), which resets the counter.
+    if (this.reconnectAttempts >= MAX_RECONNECT_ATTEMPTS) {
+      console.warn(`WebSocket giving up after ${MAX_RECONNECT_ATTEMPTS} failed reconnects to ${nsp}`);
+      return;
+    }
+    const delay = Math.min(RECONNECT_BASE_DELAY_MS * 2 ** this.reconnectAttempts, RECONNECT_MAX_DELAY_MS);
+    this.reconnectAttempts += 1;
+    this.reconnectTimer = setTimeout(() => {
+      this.reconnectTimer = null;
+      if (!this.manuallyClosed && this.currentUrl) {
+        this.openSocket(this.currentUrl, nsp);
+      }
+    }, delay);
+  }
+
+  private dispatch(raw: unknown) {
+    if (typeof raw !== "string") return;
+    let payload: any;
+    try {
+      payload = JSON.parse(raw);
+    } catch {
+      return;
+    }
+
+    this.notify("predictionStatus", payload);
+    // Backend emits lowercase status values ("completed"/"failed"/"running"/"queued" — see
+    // PredictionStatus.dbValue in the Kotlin backend), so match case-insensitively. The previous
+    // strict `=== "COMPLETED"` check never fired, so "predictionCompleted" listeners went silent.
+    const status = typeof payload?.status === "string" ? payload.status : "";
+    if (status.toLowerCase() === "completed" || status.toLowerCase() === "success") {
+      this.notify("predictionCompleted", payload);
+    }
+    if (status) {
+      this.notify(status, payload);
+    }
+  }
+
+  private notify(event: string, data: any) {
+    this.listeners.get(event)?.forEach((callback) => callback(data));
+  }
+
   public disconnect() {
+    this.manuallyClosed = true;
+    if (this.reconnectTimer) {
+      clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = null;
+    }
     if (this.socket) {
-      this.socket.disconnect();
+      this.socket.close();
       this.socket = null;
     }
+    this.currentUrl = null;
+    this.currentToken = null;
   }
 
+  /** The backend handler doesn't consume inbound messages, so this is a no-op kept for API compatibility. */
   public emit(event: string, data: any) {
-    if (this.socket) {
-      this.socket.emit(event, data);
-    } else {
-      console.warn("Socket not connected. Cannot emit event:", event);
-    }
+    console.debug(`socketService.emit("${event}") ignored — server accepts no inbound messages`, data);
   }
 
-  public on(event: string, callback: (data: any) => void) {
+  public on(event: string, callback: Listener) {
     if (!this.listeners.has(event)) {
       this.listeners.set(event, new Set());
     }
     this.listeners.get(event)!.add(callback);
   }
 
-  public off(event: string, callback: (data: any) => void) {
-    if (this.listeners.has(event)) {
-      this.listeners.get(event)!.delete(callback);
-    }
+  public off(event: string, callback: Listener) {
+    this.listeners.get(event)?.delete(callback);
   }
 }
 

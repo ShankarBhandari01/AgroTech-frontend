@@ -34,19 +34,19 @@ function parseUserAgent(ua: string): string {
 
 function Toggle({ label, description, checked, onChange }: { label: string; description: string; checked: boolean; onChange: (checked: boolean) => void }) {
   return (
-    <div className="flex items-center justify-between py-4 border-b border-stone-100 last:border-0">
+    <div className="flex items-center justify-between py-4 border-b border-line last:border-0">
       <div className="pr-8">
-        <div className="text-sm font-medium text-stone-900">{label}</div>
-        <div className="text-sm text-stone-500 mt-0.5">{description}</div>
+        <div className="text-sm font-medium text-content">{label}</div>
+        <div className="text-sm text-muted mt-0.5">{description}</div>
       </div>
       <button
         onClick={() => onChange(!checked)}
-        className={`relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer items-center justify-center rounded-full focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:ring-offset-2 transition-colors duration-200 ease-in-out ${checked ? 'bg-emerald-600' : 'bg-stone-200'}`}
+        className={`relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer items-center justify-center rounded-full focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 transition-colors duration-200 ease-in-out ${checked ? 'bg-primary' : 'bg-line'}`}
       >
         <span className="sr-only">Toggle {label}</span>
         <span
           aria-hidden="true"
-          className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${checked ? 'translate-x-2' : '-translate-x-2'}`}
+          className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-surface shadow ring-0 transition duration-200 ease-in-out ${checked ? 'translate-x-2' : '-translate-x-2'}`}
         />
       </button>
     </div>
@@ -80,19 +80,19 @@ function SettingsSection({
       className="w-full"
     >
       <div className="mb-6">
-        <h2 className="text-lg font-medium text-stone-900">{title}</h2>
-        <p className="mt-1 text-sm text-stone-500">{description}</p>
+        <h2 className="text-lg font-medium text-content">{title}</h2>
+        <p className="mt-1 text-sm text-muted">{description}</p>
       </div>
-      <div className="bg-white shadow-sm ring-1 ring-stone-200 rounded-xl overflow-hidden">
+      <div className="bg-surface shadow-sm ring-1 ring-line-strong rounded-xl overflow-hidden">
         <div className="px-4 py-5 sm:p-6 space-y-6">
           {children}
         </div>
-        <div className="bg-stone-50 border-t border-stone-200 px-4 py-3 sm:px-6 flex justify-end">
+        <div className="bg-subtle border-t border-line px-4 py-3 sm:px-6 flex justify-end">
           <button 
             type="button" 
             onClick={onSave}
             disabled={isSaving}
-            className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:ring-offset-2 transition-colors disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-primary focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 transition-colors disabled:opacity-50"
           >
             {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
             {isSaving ? 'Saving...' : 'Save Changes'}
@@ -184,17 +184,17 @@ export default function SettingsPage() {
 
   if (isSettingsLoading) {
     return (
-      <div className="min-h-screen bg-stone-50 flex items-center justify-center">
+      <div className="min-h-screen bg-subtle flex items-center justify-center">
         <div className="flex flex-col items-center gap-3">
-          <Loader2 className="h-8 w-8 animate-spin text-emerald-600" />
-          <p className="text-sm font-medium text-stone-500">Loading settings...</p>
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          <p className="text-sm font-medium text-muted">Loading settings...</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-stone-50 pb-12">
+    <div className="min-h-screen bg-subtle pb-12">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mt-8">
         <div className="lg:grid lg:grid-cols-12 lg:gap-8">
           
@@ -210,21 +210,21 @@ export default function SettingsPage() {
                     onClick={() => setActiveTab(tab.id)}
                     className={`group whitespace-nowrap flex items-center px-3 py-2.5 text-sm font-medium rounded-lg transition-colors relative z-10 ${
                       isActive
-                        ? 'text-emerald-800'
-                        : 'text-stone-700 hover:text-stone-900'
+                        ? 'text-primary-strong'
+                        : 'text-content hover:text-content'
                     }`}
                   >
                     {isActive && (
                       <motion.div
                         layoutId="activeTabIndicator"
-                        className="absolute inset-0 bg-emerald-50 rounded-lg -z-10"
+                        className="absolute inset-0 bg-primary-soft rounded-lg -z-10"
                         initial={false}
                         transition={{ type: "spring", stiffness: 300, damping: 30 }}
                       />
                     )}
                     <Icon
                       className={`flex-shrink-0 -ml-1 mr-3 h-5 w-5 ${
-                        isActive ? 'text-emerald-600' : 'text-stone-400 group-hover:text-stone-500'
+                        isActive ? 'text-primary' : 'text-faint group-hover:text-muted'
                       }`}
                     />
                     <span className="truncate">{tab.name}</span>
@@ -250,31 +250,31 @@ export default function SettingsPage() {
                 >
                   <div className="grid grid-cols-1 gap-y-6 sm:grid-cols-6 sm:gap-x-6">
                     <div className="sm:col-span-3">
-                      <label className="block text-sm font-medium text-stone-700">Organization Name</label>
+                      <label className="block text-sm font-medium text-content">Organization Name</label>
                       <input 
                         type="text" 
                         value={localSettings.organizationName || ''}
                         onChange={(e) => handleChange('organizationName', e.target.value)}
                         placeholder="Acme AgriTech Corp" 
-                        className="mt-2 block w-full rounded-lg border border-stone-300 px-3 py-2 text-stone-900 placeholder-stone-400 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 sm:text-sm" 
+                        className="mt-2 block w-full rounded-lg border border-line-strong px-3 py-2 text-content placeholder-stone-400 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary sm:text-sm" 
                       />
                     </div>
                     <div className="sm:col-span-3">
-                      <label className="block text-sm font-medium text-stone-700">Support Email</label>
+                      <label className="block text-sm font-medium text-content">Support Email</label>
                       <input 
                         type="email" 
                         value={localSettings.supportEmail || ''}
                         onChange={(e) => handleChange('supportEmail', e.target.value)}
                         placeholder="support@acme-agri.com" 
-                        className="mt-2 block w-full rounded-lg border border-stone-300 px-3 py-2 text-stone-900 placeholder-stone-400 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 sm:text-sm" 
+                        className="mt-2 block w-full rounded-lg border border-line-strong px-3 py-2 text-content placeholder-stone-400 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary sm:text-sm" 
                       />
                     </div>
                     <div className="sm:col-span-6">
-                      <label className="block text-sm font-medium text-stone-700">Timezone</label>
+                      <label className="block text-sm font-medium text-content">Timezone</label>
                       <select 
                         value={localSettings.timezone || ''}
                         onChange={(e) => handleChange('timezone', e.target.value)}
-                        className="mt-2 block w-full rounded-lg border border-stone-300 px-3 py-2 text-stone-900 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 sm:text-sm"
+                        className="mt-2 block w-full rounded-lg border border-line-strong px-3 py-2 text-content focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary sm:text-sm"
                       >
                         <option value="Africa/Nairobi (UTC+03:00)">Africa/Nairobi (UTC+03:00)</option>
                         <option value="Africa/Lagos (UTC+01:00)">Africa/Lagos (UTC+01:00)</option>
@@ -299,10 +299,10 @@ export default function SettingsPage() {
                   <div className="space-y-6">
                     <div>
                       <div className="flex justify-between items-center mb-4">
-                        <label className="block text-sm font-medium text-stone-700">
+                        <label className="block text-sm font-medium text-content">
                           Minimum Risk Score (0-100)
                         </label>
-                        <span className="inline-flex items-center rounded-md bg-emerald-50 px-2.5 py-0.5 text-sm font-medium text-emerald-700 ring-1 ring-inset ring-emerald-600/20">
+                        <span className="inline-flex items-center rounded-md bg-primary-soft px-2.5 py-0.5 text-sm font-medium text-primary-strong ring-1 ring-inset ring-primary/20">
                           {localSettings.minRiskScore ?? 60}
                         </span>
                       </div>
@@ -310,19 +310,19 @@ export default function SettingsPage() {
                         type="range" min="20" max="90"
                         value={localSettings.minRiskScore ?? 60}
                         onChange={e => handleChange('minRiskScore', Number(e.target.value))}
-                        className="w-full accent-emerald-600 h-2 bg-stone-200 rounded-lg appearance-none cursor-pointer"
+                        className="w-full accent-emerald-600 h-2 bg-line rounded-lg appearance-none cursor-pointer"
                       />
-                      <div className="flex justify-between text-xs text-stone-400 mt-2">
+                      <div className="flex justify-between text-xs text-faint mt-2">
                         <span>High Sensitivity (20)</span>
                         <span>Critical Only (90)</span>
                       </div>
                     </div>
 
-                    <hr className="border-stone-100" />
+                    <hr className="border-line" />
 
                     <div className="grid grid-cols-1 gap-y-6 sm:grid-cols-2 sm:gap-x-8">
                       <div>
-                        <label className="block text-sm font-medium text-stone-700">NDVI Drought Threshold</label>
+                        <label className="block text-sm font-medium text-content">NDVI Drought Threshold</label>
                         <div className="mt-2 flex rounded-md shadow-sm">
                           <input 
                             type="number" 
@@ -330,48 +330,48 @@ export default function SettingsPage() {
                             value={localSettings.ndviDroughtThreshold ?? ''}
                             onChange={(e) => handleChange('ndviDroughtThreshold', Number(e.target.value))}
                             placeholder="0.35"
-                            className="block w-full rounded-none rounded-l-lg border border-stone-300 px-3 py-2 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 sm:text-sm" 
+                            className="block w-full rounded-none rounded-l-lg border border-line-strong px-3 py-2 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary sm:text-sm" 
                           />
-                          <span className="inline-flex items-center rounded-r-lg border border-l-0 border-stone-300 bg-stone-50 px-3 text-stone-500 sm:text-sm">NDVI</span>
+                          <span className="inline-flex items-center rounded-r-lg border border-l-0 border-line-strong bg-subtle px-3 text-muted sm:text-sm">NDVI</span>
                         </div>
                       </div>
                       <div>
-                        <label className="block text-sm font-medium text-stone-700">Rainfall Deficit Threshold</label>
+                        <label className="block text-sm font-medium text-content">Rainfall Deficit Threshold</label>
                         <div className="mt-2 flex rounded-md shadow-sm">
                           <input 
                             type="number" 
                             value={localSettings.rainfallDeficitThreshold ?? ''}
                             onChange={(e) => handleChange('rainfallDeficitThreshold', Number(e.target.value))}
                             placeholder="15"
-                            className="block w-full rounded-none rounded-l-lg border border-stone-300 px-3 py-2 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 sm:text-sm" 
+                            className="block w-full rounded-none rounded-l-lg border border-line-strong px-3 py-2 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary sm:text-sm" 
                           />
-                          <span className="inline-flex items-center rounded-r-lg border border-l-0 border-stone-300 bg-stone-50 px-3 text-stone-500 sm:text-sm">mm</span>
+                          <span className="inline-flex items-center rounded-r-lg border border-l-0 border-line-strong bg-subtle px-3 text-muted sm:text-sm">mm</span>
                         </div>
                       </div>
                       <div>
-                        <label className="block text-sm font-medium text-stone-700">Pest Pressure Alert Level</label>
+                        <label className="block text-sm font-medium text-content">Pest Pressure Alert Level</label>
                         <div className="mt-2 flex rounded-md shadow-sm">
                           <input 
                             type="number" 
                             value={localSettings.pestPressureAlertLevel ?? ''}
                             onChange={(e) => handleChange('pestPressureAlertLevel', Number(e.target.value))}
                             placeholder="70"
-                            className="block w-full rounded-none rounded-l-lg border border-stone-300 px-3 py-2 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 sm:text-sm" 
+                            className="block w-full rounded-none rounded-l-lg border border-line-strong px-3 py-2 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary sm:text-sm" 
                           />
-                          <span className="inline-flex items-center rounded-r-lg border border-l-0 border-stone-300 bg-stone-50 px-3 text-stone-500 sm:text-sm">%</span>
+                          <span className="inline-flex items-center rounded-r-lg border border-l-0 border-line-strong bg-subtle px-3 text-muted sm:text-sm">%</span>
                         </div>
                       </div>
                       <div>
-                        <label className="block text-sm font-medium text-stone-700">Auto-Escalate After</label>
+                        <label className="block text-sm font-medium text-content">Auto-Escalate After</label>
                         <div className="mt-2 flex rounded-md shadow-sm">
                           <input 
                             type="number" 
                             value={localSettings.autoEscalateAfterHrs ?? ''}
                             onChange={(e) => handleChange('autoEscalateAfterHrs', Number(e.target.value))}
                             placeholder="24"
-                            className="block w-full rounded-none rounded-l-lg border border-stone-300 px-3 py-2 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 sm:text-sm" 
+                            className="block w-full rounded-none rounded-l-lg border border-line-strong px-3 py-2 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary sm:text-sm" 
                           />
-                          <span className="inline-flex items-center rounded-r-lg border border-l-0 border-stone-300 bg-stone-50 px-3 text-stone-500 sm:text-sm">hrs</span>
+                          <span className="inline-flex items-center rounded-r-lg border border-l-0 border-line-strong bg-subtle px-3 text-muted sm:text-sm">hrs</span>
                         </div>
                       </div>
                     </div>
@@ -403,11 +403,11 @@ export default function SettingsPage() {
                       checked={localSettings.emailDigestEnabled ?? false} 
                       onChange={(v) => handleChange('emailDigestEnabled', v)} 
                     />
-                    <Toggle 
-                      label="Critical Alert Push Notification" 
-                      description="Instant push to mobile for Level: Critical alerts." 
-                      checked={localSettings.criticalAlertPushEnabled ?? false} 
-                      onChange={(v) => handleChange('criticalAlertPushEnabled', v)} 
+                    <Toggle
+                      label="Critical Alert Push Notification"
+                      description="Instant push to mobile for Level: Critical alerts."
+                      checked={localSettings.criticalPushEnabled ?? false}
+                      onChange={(v) => handleChange('criticalPushEnabled', v)}
                     />
                     <Toggle 
                       label="Weekly Analytics Report" 
@@ -416,15 +416,15 @@ export default function SettingsPage() {
                       onChange={(v) => handleChange('weeklyReportEnabled', v)} 
                     />
                   </div>
-                  <div className="pt-4 border-t border-stone-100">
-                    <label className="block text-sm font-medium text-stone-700">CC Alert Emails</label>
-                    <p className="mt-1 text-sm text-stone-500 mb-3">These addresses will be CC'd on all critical incident emails.</p>
+                  <div className="pt-4 border-t border-line">
+                    <label className="block text-sm font-medium text-content">CC Alert Emails</label>
+                    <p className="mt-1 text-sm text-muted mb-3">These addresses will be CC'd on all critical incident emails.</p>
                     <textarea
                       value={localSettings.ccAlertEmails || ''}
                       onChange={(e) => handleChange('ccAlertEmails', e.target.value)}
                       placeholder="director@acme-agri.com, response-team@acme-agri.com"
                       rows={2}
-                      className="block w-full rounded-lg border border-stone-300 px-3 py-2 text-stone-900 placeholder-stone-400 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 sm:text-sm resize-none"
+                      className="block w-full rounded-lg border border-line-strong px-3 py-2 text-content placeholder-stone-400 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary sm:text-sm resize-none"
                     />
                   </div>
                 </SettingsSection>
@@ -448,22 +448,33 @@ export default function SettingsPage() {
                       checked={localSettings.require2Fa ?? false} 
                       onChange={(v) => handleChange('require2Fa', v)} 
                     />
-                    <Toggle 
-                      label="Session Timeout" 
-                      description="Automatically log out inactive users after 30 minutes." 
-                      checked={localSettings.sessionTimeoutMins ?? false} 
-                      onChange={(v) => handleChange('sessionTimeoutMins', v)} 
-                    />
-                    <Toggle 
-                      label="Audit Logging" 
+                    <div className="flex items-center justify-between py-4 border-b border-line">
+                      <div className="pr-8">
+                        <div className="text-sm font-medium text-content">Session Timeout</div>
+                        <div className="text-sm text-muted mt-0.5">Automatically log out inactive users after this many minutes.</div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="number"
+                          min={5}
+                          max={1440}
+                          value={localSettings.sessionTimeoutMins ?? 30}
+                          onChange={(e) => handleChange('sessionTimeoutMins', Number(e.target.value))}
+                          className="w-24 rounded-lg border border-line-strong px-3 py-2 text-content focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary sm:text-sm"
+                        />
+                        <span className="text-sm text-muted">mins</span>
+                      </div>
+                    </div>
+                    <Toggle
+                      label="Audit Logging"
                       description="Maintain immutable logs of all configuration changes." 
                       checked={localSettings.auditLoggingEnabled ?? false} 
                       onChange={(v) => handleChange('auditLoggingEnabled', v)} 
                     />
                   </div>
-                  <div className="pt-6 mt-4 border-t border-stone-100">
+                  <div className="pt-6 mt-4 border-t border-line">
                     <div className="flex items-center justify-between mb-4">
-                      <h3 className="text-sm font-medium text-stone-900">Active Sessions</h3>
+                      <h3 className="text-sm font-medium text-content">Active Sessions</h3>
                       {activeSessions && activeSessions.length > 1 && (
                         <button 
                           onClick={handleRevokeAll}
@@ -475,30 +486,30 @@ export default function SettingsPage() {
                         </button>
                       )}
                     </div>
-                    <div className="rounded-lg border border-stone-200 overflow-hidden">
+                    <div className="rounded-lg border border-line overflow-hidden">
                       {isLoadingSessions ? (
-                        <div className="p-4 text-center text-sm text-stone-500">Loading sessions...</div>
+                        <div className="p-4 text-center text-sm text-muted">Loading sessions...</div>
                       ) : activeSessions?.length === 0 ? (
-                        <div className="p-4 text-center text-sm text-stone-500">No active sessions found.</div>
+                        <div className="p-4 text-center text-sm text-muted">No active sessions found.</div>
                       ) : (
                         activeSessions?.map((session, idx) => {
                           return (
-                            <div key={session.sessionId || idx} className={`px-4 py-3 border-b border-stone-200 last:border-0 flex items-center justify-between ${session.isCurrent ? 'bg-stone-50' : 'bg-white'}`}>
+                            <div key={session.sessionId || idx} className={`px-4 py-3 border-b border-line last:border-0 flex items-center justify-between ${session.isCurrent ? 'bg-subtle' : 'bg-surface'}`}>
                               <div className="flex items-center gap-3">
                                 {session.userAgent?.toLowerCase().includes('mobi') ? (
-                                  <Smartphone className="h-5 w-5 text-stone-400" />
+                                  <Smartphone className="h-5 w-5 text-faint" />
                                 ) : (
-                                  <Monitor className="h-5 w-5 text-stone-400" />
+                                  <Monitor className="h-5 w-5 text-faint" />
                                 )}
                                 <div className="min-w-0 flex-1">
-                                  <p className="text-sm font-medium text-stone-900 truncate">{parseUserAgent(session.userAgent)}</p>
-                                  <p className="text-xs text-stone-500 truncate">
+                                  <p className="text-sm font-medium text-content truncate">{parseUserAgent(session.userAgent)}</p>
+                                  <p className="text-xs text-muted truncate">
                                     IP: {session.ipAddress} • {session.isCurrent ? 'Active now' : `Last active: ${new Date(session.lastActiveAt).toLocaleString()}`}
                                   </p>
                                 </div>
                               </div>
                               {session.isCurrent ? (
-                                <span className="inline-flex items-center rounded-md bg-emerald-50 px-2 py-1 text-xs font-medium text-emerald-700 ring-1 ring-inset ring-emerald-600/20">
+                                <span className="inline-flex items-center rounded-md bg-primary-soft px-2 py-1 text-xs font-medium text-primary-strong ring-1 ring-inset ring-primary/20">
                                   Current
                                 </span>
                               ) : (
@@ -532,11 +543,11 @@ export default function SettingsPage() {
                 >
                   <div className="space-y-6">
                     <div>
-                      <label className="block text-sm font-medium text-stone-700">Primary Satellite Provider</label>
+                      <label className="block text-sm font-medium text-content">Primary Satellite Provider</label>
                       <select 
                         value={localSettings.primarySatelliteProvider || ''}
                         onChange={(e) => handleChange('primarySatelliteProvider', e.target.value)}
-                        className="mt-2 block w-full rounded-lg border border-stone-300 px-3 py-2 text-stone-900 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 sm:text-sm"
+                        className="mt-2 block w-full rounded-lg border border-line-strong px-3 py-2 text-content focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary sm:text-sm"
                       >
                         <option value="Sentinel-2 (ESA) - Primary">Sentinel-2 (ESA) - Primary</option>
                         <option value="Landsat-9 (USGS)">Landsat-9 (USGS)</option>
@@ -544,7 +555,7 @@ export default function SettingsPage() {
                       </select>
                     </div>
                     
-                    <hr className="border-stone-100" />
+                    <hr className="border-line" />
 
                     <div className="space-y-2">
                       <Toggle 

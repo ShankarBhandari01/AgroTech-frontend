@@ -1,8 +1,9 @@
 import { Suspense } from 'react';
 import { ShimmerCard, ShimmerChart, ShimmerTable } from '@/components/ui/ShimmerLoader';
 import { getServerDashboardApi } from '@/lib/server/api';
-import { PermissionGuard } from '@/components/auth/PermissionGuard';
+import { RoleGuard } from '@/components/auth/RoleGuard';
 
+import DashboardHomeRedirect from './components/DashboardHomeRedirect';
 import DashboardCriticalAlerts from './components/DashboardCriticalAlerts';
 import DashboardStatsSection from './components/DashboardStatsSection';
 import DashboardChartsSection from './components/DashboardChartsSection';
@@ -10,9 +11,14 @@ import DashboardAlertsInterventionsSection from './components/DashboardAlertsInt
 import DashboardCropHealthSection from './components/DashboardCropHealthSection';
 import DashboardWeatherSection from './components/DashboardWeatherSection';
 
+// The admin dashboard is authorized by ROLE on the backend — every /admin-dashboard/* endpoint is
+// under `@PreAuthorize("hasAnyRole('ADMIN','SUPER_ADMIN')")`. The page therefore gates its sections
+// on the same roles. It previously used <PermissionGuard resource="alert|report|crop" …>, but those
+// fine-grained permission strings are never seeded/granted to the ADMIN role, so every section
+// evaluated false and the page rendered blank for anyone who wasn't SUPER_ADMIN. See RoleGuard.
+const DASHBOARD_ROLES = ['ADMIN', 'SUPER_ADMIN'];
+
 export default async function DashboardPage() {
-  // We can fetch data that is needed for Client Components ahead of time here
-  // or pass promises. We'll fetch stats here to pass to DashboardChartsSection.
   let dashboardStats = null;
   try {
     const api = await getServerDashboardApi();
@@ -22,50 +28,54 @@ export default async function DashboardPage() {
   }
 
   return (
-    <div className="min-h-screen bg-stone-50">
-      <div className="p-3 md:p-6 space-y-4 md:space-y-6">
-        
+    <div className="min-h-screen bg-app text-content font-sans antialiased">
+      <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 md:space-y-8">
+
+        {/* Non-admins (extension workers etc.) can't see any of the admin-gated sections below — send
+            them to their actual workspace instead of showing a blank page. */}
+        <DashboardHomeRedirect />
+
         {/* Critical Alerts Banner */}
-        <PermissionGuard resource="alert" action="read">
+        <RoleGuard roles={DASHBOARD_ROLES}>
           <Suspense fallback={null}>
             <DashboardCriticalAlerts />
           </Suspense>
-        </PermissionGuard>
+        </RoleGuard>
 
-        {/* Stats Grid */}
-        <PermissionGuard resource="report" action="read">
+        {/* Primary Stats Grid */}
+        <RoleGuard roles={DASHBOARD_ROLES}>
           <Suspense fallback={
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 md:gap-4">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
               <ShimmerCard /><ShimmerCard /><ShimmerCard /><ShimmerCard />
             </div>
           }>
             <DashboardStatsSection />
           </Suspense>
-        </PermissionGuard>
+        </RoleGuard>
 
-        {/* Charts (Client Component) */}
-        <PermissionGuard resource="report" action="read">
+        {/* Charts Analytics Section */}
+        <RoleGuard roles={DASHBOARD_ROLES}>
           {dashboardStats && (
              <DashboardChartsSection dashboardStats={dashboardStats} />
           )}
-        </PermissionGuard>
+        </RoleGuard>
 
-        {/* Alerts and Interventions */}
-        <PermissionGuard resource="alert" action="read">
+        {/* Alerts and Active Interventions */}
+        <RoleGuard roles={DASHBOARD_ROLES}>
           <Suspense fallback={<ShimmerTable />}>
             <DashboardAlertsInterventionsSection />
           </Suspense>
-        </PermissionGuard>
+        </RoleGuard>
 
-        {/* Crop Health */}
-        <PermissionGuard resource="crop" action="read">
+        {/* Regional Crop Health Monitoring */}
+        <RoleGuard roles={DASHBOARD_ROLES}>
           <Suspense fallback={<ShimmerTable />}>
             <DashboardCropHealthSection />
           </Suspense>
-        </PermissionGuard>
+        </RoleGuard>
 
-        {/* Weather Grid */}
-        <PermissionGuard resource="map" action="read">
+        {/* Real-time Weather Grid */}
+        <RoleGuard roles={DASHBOARD_ROLES}>
           <Suspense fallback={
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4">
               <ShimmerCard /><ShimmerCard /><ShimmerCard />
@@ -73,7 +83,7 @@ export default async function DashboardPage() {
           }>
             <DashboardWeatherSection />
           </Suspense>
-        </PermissionGuard>
+        </RoleGuard>
 
       </div>
     </div>

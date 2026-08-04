@@ -2,11 +2,11 @@ import { ArrowRight, Shield, BarChart3, MapPin, Users, Zap, AlertTriangle, Leaf,
 
 export default function TechStackSection() {
   return (
-    <section className="py-16 sm:py-20 bg-white dark:bg-stone-950">
+    <section className="py-16 sm:py-20 bg-surface dark:bg-stone-950">
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
 
         {/* TITLE */}
-        <h2 className="text-3xl sm:text-4xl font-bold text-stone-900 dark:text-stone-100 mb-10 sm:mb-14 text-center">
+        <h2 className="text-3xl sm:text-4xl font-bold text-content dark:text-stone-100 mb-10 sm:mb-14 text-center">
           Built With Modern Technology
         </h2>
 
@@ -39,9 +39,9 @@ export default function TechStackSection() {
               key={i}
               className="
             group relative rounded-2xl p-5 sm:p-6
-            bg-stone-50 dark:bg-stone-900/40
-            border border-stone-200/60 dark:border-stone-800/60
-            hover:border-stone-300 dark:hover:border-stone-700
+            bg-subtle dark:bg-stone-900/40
+            border border-line/60 dark:border-stone-800/60
+            hover:border-line-strong dark:hover:border-stone-700
             hover:-translate-y-1 hover:shadow-lg
             transition-all duration-300
           "
@@ -52,7 +52,7 @@ export default function TechStackSection() {
                 {item.title}
               </div>
 
-              <p className="text-xs sm:text-sm text-stone-600 dark:text-stone-400 leading-relaxed">
+              <p className="text-xs sm:text-sm text-muted dark:text-faint leading-relaxed">
                 {item.desc}
               </p>
 

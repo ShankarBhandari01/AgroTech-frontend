@@ -1,5 +1,5 @@
 export const RESOURCES = ['users', 'roles', 'permissions', 'farmers', 'crops', 'alerts', 'reports', 'map', 'settings'] as const;
-export const ACTIONS = ['create', 'read', 'update', 'delete', 'manage'] as const;
+export const ACTIONS = ['create', 'read', 'update', 'delete', 'manage', 'review'] as const;
 
 export type Resource = typeof RESOURCES[number];
 export type Action = typeof ACTIONS[number];

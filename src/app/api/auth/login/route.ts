@@ -33,16 +33,16 @@ export async function POST(request: Request) {
       true,
     )) as HttpResponse<any>;
 
-    const accessToken = response.data?.tokens?.accessToken;
+    const accessToken = response?.data?.data?.token;
     if (!accessToken) {
       return NextResponse.json(
-        { success: false, error: "Invalid response from server" },
-        { status: 502 },
+        { success: false, error: "Invalid email or password. Please check your credentials and try again." },
+        { status: 401 },
       );
     }
 
     const refreshToken = extractRefreshToken(
-      response.headers["set-cookie"] || response.headers["Set-Cookie"],
+      response?.headers?.["set-cookie"] || response?.headers?.["Set-Cookie"],
     );
 
     await createSession(accessToken, refreshToken);
@@ -50,11 +50,25 @@ export async function POST(request: Request) {
     return NextResponse.json({
       success: true,
       accessToken,
+      refreshToken,
     });
   } catch (error: any) {
+    const status = error?.status || error?.response?.status || 401;
+    let errorMessage =
+      error?.response?.data?.message ||
+      error?.response?.message ||
+      error?.message;
+
+    // Sanitize technical fetch/network/500 errors into clean, user-friendly messages
+    if (!errorMessage || typeof errorMessage !== "string" || errorMessage.toLowerCase().includes("fetch") || errorMessage.toLowerCase().includes("econnrefused")) {
+      errorMessage = "Unable to connect to the authentication service. Please check your network or try again shortly.";
+    } else if (status === 401 && (errorMessage.includes("HTTP 401") || errorMessage.toLowerCase().includes("unauthorized") || errorMessage.toLowerCase().includes("bad credentials"))) {
+      errorMessage = "Invalid email or password. Please check your credentials and try again.";
+    }
+
     return NextResponse.json(
-      { success: false, error: error?.message || "Login failed" },
-      { status: error?.status || 401 },
+      { success: false, error: errorMessage },
+      { status: status >= 400 && status < 600 ? status : 401 },
     );
   }
 }

@@ -3,18 +3,19 @@ import { QueryConfig, MutationConfig } from "../types";
 import { queryKeys } from "../query-keys";
 import { Farmer, PaginationQueryParams } from "@/types";
 import { getFarmerService } from "../../services/index";
+import { CreateFarmerPayload, FarmerFilterParams } from "../../services/farmers-api.service";
 import { enqueueSnackbar } from "notistack";
 import { ErrorHandler } from "@/lib";
 
 export function useFarmersQuery(
-  { page = 1, limit = 5 }: PaginationQueryParams,
+  params: FarmerFilterParams = { page: 1, limit: 5 },
   config?: QueryConfig,
 ) {
   return useQuery({
-    queryKey: [queryKeys.farmers.all, { page, limit }],
+    queryKey: [queryKeys.farmers.all, params],
     queryFn: async () => {
       const api = getFarmerService();
-      const response = await api.getFarmerPaginations({ page, limit });
+      const response = await api.getFarmerPaginations(params);
       const crops = [
         "Maize",
         "Groundnut",
@@ -39,15 +40,14 @@ export function useFarmersQuery(
 }
 
 export function useAddFarmerMutation(
-  config?: MutationConfig<Farmer, Error, Farmer>,
+  config?: MutationConfig<any, Error, CreateFarmerPayload>,
 ) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (farmer: Farmer) => {
+    mutationFn: async (farmer: CreateFarmerPayload) => {
       const api = getFarmerService();
-      const response = await api.addFarmer(farmer);
-      return response.data;
+      return await api.addFarmer(farmer);
     },
     onSuccess: async (data) => {
       enqueueSnackbar("Farmer created successfully", {

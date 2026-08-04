@@ -1,59 +1,54 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, CircleMarker, useMap } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Popup, CircleMarker } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { Layers, MapPin, Eye, Compass } from 'lucide-react';
-import { Alert, AlertLevel, Region, WeatherReport, CropHealthReport } from '@/types';
+import { AlertLevel } from '@/types';
+import { Shield, AlertTriangle, Info, MapPin, CheckCircle2, ChevronRight, Layers, Loader2 } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 
-// Map tile layers
+// Leaflet default icon asset fix for Next.js
+delete (L.Icon.Default.prototype as any)._getIconUrl;
+L.Icon.Default.mergeOptions({
+  iconUrl: 'https://unpkg.com/leaflet@1.7.1/dist/images/marker-icon.png',
+  iconRetinaUrl: 'https://unpkg.com/leaflet@1.7.1/dist/images/marker-icon-2x.png',
+  shadowUrl: 'https://unpkg.com/leaflet@1.7.1/dist/images/marker-shadow.png',
+});
+
+// Tile Layer Configuration Options
 const MAP_LAYERS = {
-  satellite: {
-    name: 'Satellite',
-    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-    attribution: '&copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community',
-  },
   voyager: {
-    name: 'Terrain / Light',
+    name: 'Carto Voyager',
     url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
-  },
-  osm: {
-    name: 'Streets',
-    url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+    attribution: '&copy; <a href="https://carto.com/">CARTO</a>',
   },
   dark: {
-    name: 'Dark Mode',
+    name: 'Dark Matter',
     url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+    attribution: '&copy; <a href="https://carto.com/">CARTO</a>',
+  },
+  satellite: {
+    name: 'Esri Satellite',
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    attribution: 'Tiles &copy; Esri',
   },
 };
 
-const levelColors: Record<AlertLevel | 'none', string> = {
+const levelColors: Record<AlertLevel | 'warning' | 'info' | 'none', string> = {
   critical: '#ef4444',
   high: '#f97316',
   medium: '#eab308',
-  low: '#22c55e',
-  none: '#6b7280',
+  low: '#3b82f6',
+  warning: '#f97316',
+  info: '#3b82f6',
+  none: '#10b981',
 };
-
-// Component to handle map pan/zoom dynamically
-function MapController({ center, zoom }: { center: [number, number]; zoom: number }) {
-  const map = useMap();
-  useEffect(() => {
-    map.setView(center, zoom, { animate: true });
-  }, [center, zoom, map]);
-  return null;
-}
 
 interface RealRiskMapProps {
   regionAlerts: Array<{
-    region: Region;
-    topAlert?: Alert;
-    weather?: WeatherReport;
-    health?: CropHealthReport;
+    region: any;
+    topAlert?: any;
     alertCount: number;
     lat: number;
     lng: number;
@@ -68,7 +63,21 @@ export default function RealRiskMap({
   onSelectRegion,
 }: RealRiskMapProps) {
   const [activeLayer, setActiveLayer] = useState<keyof typeof MAP_LAYERS>('voyager');
+  const [isMounted, setIsMounted] = useState(false);
   const defaultCenter: [number, number] = [9.082, 8.6753]; // Center of Nigeria
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
+
+  if (!isMounted) {
+    return (
+      <div className="w-full h-full flex flex-col items-center justify-center bg-slate-900 text-white rounded-xl border border-slate-800">
+        <Loader2 className="w-8 h-8 text-emerald-400 animate-spin mb-3" />
+        <span className="text-xs font-mono text-faint">Loading GIS Satellite & Map Tiles...</span>
+      </div>
+    );
+  }
 
   // Helper to create dynamic HTML Leaflet divIcon
   const createCustomIcon = (
@@ -79,6 +88,8 @@ export default function RealRiskMap({
   ) => {
     const color = level ? levelColors[level] : levelColors.none;
     const isCritical = level === 'critical';
+    const safeName = typeof name === 'string' && name ? name : 'Zone';
+    const shortLabel = safeName.split(' ')[0] || 'Zone';
 
     const html = `
       <div style="position: relative; display: flex; align-items: center; justify-content: center; cursor: pointer;">
@@ -119,7 +130,7 @@ export default function RealRiskMap({
           color: #1c1917;
           box-shadow: 0 2px 5px rgba(0,0,0,0.15);
         ">
-          ${name.split(' ')[0]}
+          ${shortLabel}
         </div>
       </div>
     `;
@@ -133,19 +144,19 @@ export default function RealRiskMap({
   };
 
   return (
-    <div className="relative w-full h-full rounded-xl overflow-hidden shadow-inner border border-stone-200">
+    <div className="relative w-full h-full rounded-xl overflow-hidden shadow-inner border border-line">
       {/* Map Control Bar (Top Right) */}
-      <div className="absolute top-4 right-4 z-[400] flex items-center gap-2 bg-white/90 backdrop-blur p-1.5 rounded-xl border border-stone-200 shadow-md">
+      <div className="absolute top-4 right-4 z-[400] flex items-center gap-2 bg-surface/90 backdrop-blur p-1.5 rounded-xl border border-line shadow-md">
         <div className="flex items-center gap-1">
-          <Layers className="w-4 h-4 text-stone-500 ml-1.5 mr-1" />
+          <Layers className="w-4 h-4 text-muted ml-1.5 mr-1" />
           {(Object.keys(MAP_LAYERS) as Array<keyof typeof MAP_LAYERS>).map((key) => (
             <button
               key={key}
               onClick={() => setActiveLayer(key)}
               className={`px-2.5 py-1 text-xs font-semibold rounded-lg transition-all ${
                 activeLayer === key
-                  ? 'bg-emerald-600 text-white shadow-sm'
-                  : 'text-stone-600 hover:bg-stone-100'
+                  ? 'bg-primary text-white shadow-sm'
+                  : 'text-muted hover:bg-subtle'
               }`}
             >
               {MAP_LAYERS[key].name}
@@ -154,8 +165,9 @@ export default function RealRiskMap({
         </div>
       </div>
 
-      {/* Map Container */}
+      {/* Map Container with explicit key to prevent Leaflet container re-use error */}
       <MapContainer
+        key={`map-container-${activeLayer}-${regionAlerts.length}`}
         center={defaultCenter}
         zoom={6}
         scrollWheelZoom={true}
@@ -171,21 +183,22 @@ export default function RealRiskMap({
         {/* Region Markers */}
         {regionAlerts.map(({ region, topAlert, alertCount, lat, lng }) => {
           if (!lat || !lng) return null;
-          const isSelected = selectedRegionId === region.id;
-          const icon = createCustomIcon(region.name, alertCount, topAlert?.level, isSelected);
+          const rId = region?.id || region?.region_id || 'unknown';
+          const rName = region?.name || region?.region_name || 'Zone';
+          const isSelected = selectedRegionId === rId;
+          const icon = createCustomIcon(rName, alertCount, topAlert?.level, isSelected);
 
           return (
-            <React.Fragment key={region.id}>
+            <React.Fragment key={rId}>
               {/* Optional Outer Heat Circle */}
-              {topAlert?.level && (
+              {topAlert?.level === 'critical' && (
                 <CircleMarker
                   center={[lat, lng]}
-                  radius={topAlert.level === 'critical' ? 24 : topAlert.level === 'high' ? 18 : 14}
+                  radius={25}
                   pathOptions={{
-                    color: levelColors[topAlert.level],
-                    fillColor: levelColors[topAlert.level],
-                    fillOpacity: 0.15,
-                    weight: 1,
+                    fillColor: levelColors.critical,
+                    fillOpacity: 0.2,
+                    stroke: false,
                   }}
                 />
               )}
@@ -194,38 +207,49 @@ export default function RealRiskMap({
                 position={[lat, lng]}
                 icon={icon}
                 eventHandlers={{
-                  click: () => onSelectRegion(isSelected ? null : region.id),
+                  click: () => onSelectRegion(isSelected ? null : rId),
                 }}
               >
-                <Popup className="custom-leaflet-popup">
-                  <div className="p-2 space-y-2 min-w-[200px]">
-                    <div className="flex items-center justify-between border-b pb-1.5">
-                      <span className="font-bold text-stone-900 text-sm">{region.name}</span>
-                      <span className="text-xs text-stone-500 font-mono">{region.district}</span>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-2 text-xs">
-                      <div className="bg-stone-50 p-2 rounded border">
-                        <span className="text-stone-400 block text-[10px]">Alert Level</span>
+                <Popup className="custom-popup">
+                  <div className="p-1 min-w-[200px]">
+                    <div className="flex items-center justify-between border-b border-line pb-2 mb-2">
+                      <h4 className="font-bold text-content text-sm">{rName}</h4>
+                      {topAlert ? (
                         <span
-                          className="font-bold capitalize"
-                          style={{ color: topAlert?.level ? levelColors[topAlert.level] : '#78716c' }}
+                          className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase text-white ${
+                            topAlert.level === 'critical'
+                              ? 'bg-red-500'
+                              : topAlert.level === 'warning'
+                              ? 'bg-orange-500'
+                              : 'bg-blue-500'
+                          }`}
                         >
-                          {topAlert?.level || 'Normal'}
+                          {topAlert.level}
                         </span>
-                      </div>
-                      <div className="bg-stone-50 p-2 rounded border">
-                        <span className="text-stone-400 block text-[10px]">Active Alerts</span>
-                        <span className="font-bold text-stone-800">{alertCount}</span>
-                      </div>
+                      ) : (
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full uppercase bg-primary-soft text-primary-strong">
+                          Normal
+                        </span>
+                      )}
                     </div>
 
-                    <button
-                      onClick={() => onSelectRegion(region.id)}
-                      className="w-full mt-2 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs rounded-lg transition-colors text-center block"
-                    >
-                      View Region Details
-                    </button>
+                    {topAlert ? (
+                      <div className="space-y-1 text-xs">
+                        <p className="font-semibold text-content">{topAlert.title}</p>
+                        <p className="text-muted line-clamp-2 text-[11px]">
+                          {topAlert.description}
+                        </p>
+                      </div>
+                    ) : (
+                      <p className="text-xs text-muted">
+                        No active critical alerts for this region. Sensor metrics within normal thresholds.
+                      </p>
+                    )}
+
+                    <div className="mt-3 pt-2 border-t border-line flex items-center justify-between text-xs font-semibold text-primary">
+                      <span>View Detailed Analytics</span>
+                      <ChevronRight className="w-4 h-4" />
+                    </div>
                   </div>
                 </Popup>
               </Marker>
@@ -233,16 +257,6 @@ export default function RealRiskMap({
           );
         })}
       </MapContainer>
-
-      {/* Global CSS for animation */}
-      <style jsx global>{`
-        @keyframes ping {
-          75%, 100% {
-            transform: scale(2);
-            opacity: 0;
-          }
-        }
-      `}</style>
     </div>
   );
 }

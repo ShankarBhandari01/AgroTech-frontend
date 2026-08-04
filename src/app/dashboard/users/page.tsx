@@ -1,34 +1,64 @@
 "use client";
 
-import React, { useState } from "react";
-import { Users, Shield } from "lucide-react";
+import React, { useState, useCallback } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useSearchParams } from "next/navigation";
+import { Users, Shield, Sprout } from "lucide-react";
 import { useConfirm } from "@/components/dialog-box/ConfirmDialogProvider";
 import {
-  useUsersQuery, useRolesQuery, useActiveSessionsQuery, useOnlineUsersQuery,
-  useCreateUserMutation, useUpdateUserMutation, useUpdateUserStatusMutation,
+  useUsersQuery, useRolesQuery, useActiveSessionsQuery, useOnlineUsersQuery, useUserStatsQuery,
+  useUpdateUserMutation, useUpdateUserStatusMutation,
   useDeleteUserMutation, useAdminRevokeSessionMutation,
   usePermissionsQuery, useCreatePermissionMutation, useAssignPermissionMutation, useRevokePermissionMutation, useCreateRoleMutation,
   useModulesQuery, useCreateModuleMutation
 } from "@/lib/queries/dashboard/dashboard";
 import { Permission } from "@/lib/constants/permissions";
 import { PermissionGuard } from "@/components/auth/PermissionGuard";
+import { useRBAC } from "@/lib/core/useRBAC";
+import { useSnackbar } from "notistack";
 
 import { UserDirectoryTab } from "./components/UserDirectoryTab";
 import { RolesPermissionsTab } from "./components/RolesPermissionsTab";
-import { UserModal } from "./components/UserModal";
+import { UserComposer } from "./components/UserComposer";
 import { UserProfileModal } from "./components/UserProfileModal";
 import { AuditLogsTab } from "./components/AuditLogsTab";
 import { SystemMetadataTab } from "./components/SystemMetadataTab";
 import { CreateRoleModal, CreateModuleModal } from "./components/RoleModals";
+import { getDashboardApiService } from "@/lib/services";
 import { Activity, Database } from "lucide-react";
 
+const VALID_TABS = ['directory', 'roles', 'audit', 'metadata'] as const;
+type TabKey = typeof VALID_TABS[number];
+
 export default function UsersPage() {
-  const [activeTab, setActiveTab] = useState<'directory' | 'roles' | 'audit' | 'metadata'>('directory');
-  
+  const searchParams = useSearchParams();
+  // Deep-link support: /dashboard/users?tab=farmers (used by the farmers-route redirect).
+  const initialTab = (VALID_TABS as readonly string[]).includes(searchParams.get('tab') || '')
+    ? (searchParams.get('tab') as TabKey)
+    : 'directory';
+  const [activeTab, setActiveTab] = useState<TabKey>(initialTab);
+  const { hasPermission } = useRBAC();
+  const queryClient = useQueryClient();
+
+  // A farmers:read-only viewer (e.g. an extension worker) is farmer-scoped server-side; lock the UI
+  // type filter to FARMER so it matches (and so the type dropdown, which we hide for them, can't drift).
+  React.useEffect(() => {
+    const canDir = hasPermission('users', 'read') || hasPermission('farmers', 'read');
+    const privileged = hasPermission('users', 'read') || hasPermission('users', 'manage');
+    if (canDir && !privileged) setRoleFilter('FARMER');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasPermission]);
+
   // Directory State
   const [searchTerm, setSearchTerm] = useState("");
   const [debouncedSearchTerm, setDebouncedSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [roleFilter, setRoleFilter] = useState<string>("all");
+  // Farmer risk-triage controls (absorb the old "Farmers & Risk" tab): rank by vulnerability + a
+  // high-risk-only quick filter (minRisk >= 70). Only meaningful when the type filter is FARMER.
+  const [sortByRisk, setSortByRisk] = useState(false);
+  const [highRiskOnly, setHighRiskOnly] = useState(false);
+  const [pendingOnly, setPendingOnly] = useState(false); // farmer review queue (verificationStatus=PENDING)
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
   const [isUserModalOpen, setIsUserModalOpen] = useState(false);
@@ -58,23 +88,58 @@ export default function UsersPage() {
 
   React.useEffect(() => {
     setPage(1);
-  }, [debouncedSearchTerm, statusFilter]);
+  }, [debouncedSearchTerm, statusFilter, roleFilter, sortByRisk, highRiskOnly, pendingOnly]);
 
   const { confirm } = useConfirm();
+  const { enqueueSnackbar } = useSnackbar();
+
+  // Only fire an admin query if the user can actually access it. Otherwise a farmers-only user (e.g.
+  // an extension worker) landing on this hub would hammer every admin endpoint, get a wall of 403s,
+  // and — before the interceptor fix — get logged straight out. Gating keeps their session clean and
+  // silent; they just see the Farmers & Risk tab they have rights to.
+  const canReadUsers = hasPermission('users', 'read');
+  const canReadRoles = hasPermission('roles', 'read');
+  const canReadSettings = hasPermission('settings', 'read');
+  // The unified directory now serves farmers:read callers too (backend scopes them to FARMER + their
+  // own farmers). `directoryPrivileged` = can see every user type; non-privileged is locked to farmers.
+  const canReadDirectory = canReadUsers || hasPermission('farmers', 'read');
+  const directoryPrivileged = canReadUsers || hasPermission('users', 'manage');
 
   // Queries
-  const { data: usersData, isLoading: isLoadingUsers } = useUsersQuery(statusFilter, page, limit, debouncedSearchTerm);
+  const { data: usersData, isLoading: isLoadingUsers } = useUsersQuery(
+    statusFilter, roleFilter, page, limit, debouncedSearchTerm,
+    sortByRisk ? 'risk' : undefined,
+    highRiskOnly ? 70 : undefined,
+    pendingOnly ? 'PENDING' : undefined,
+    { enabled: canReadDirectory },
+  );
   const users = usersData?.data || [];
   const pagination = usersData?.pagination || { total: 0, totalPages: 1, page: 1, limit: 10 };
-  
-  const { data: roles = [], isLoading: isLoadingRoles } = useRolesQuery();
-  const { data: permissions = [], isLoading: isLoadingPermissions } = usePermissionsQuery();
-  const { data: modules = [], isLoading: isLoadingModules } = useModulesQuery();
-  const { data: sessions = [] } = useActiveSessionsQuery();
-  const { data: onlineUsers = [] } = useOnlineUsersQuery();
 
-  // Mutations
-  const createUserMutation = useCreateUserMutation();
+  const { data: roles = [], isLoading: isLoadingRoles } = useRolesQuery({ enabled: canReadRoles });
+  const { data: permissions = [], isLoading: isLoadingPermissions } = usePermissionsQuery({ enabled: canReadRoles });
+  const { data: modules = [], isLoading: isLoadingModules } = useModulesQuery({ enabled: canReadRoles });
+  const { data: sessions = [] } = useActiveSessionsQuery({ enabled: canReadUsers });
+  // Tenant-wide stat-card counts — only for privileged viewers (endpoint is users:read gated); it
+  // refreshes on the same cadence as the list so cards and rows stay in sync.
+  const { data: userStats } = useUserStatsQuery({ enabled: directoryPrivileged });
+  // Extension workers (non-privileged) don't get the tenant-wide /users/stats endpoint, but still need
+  // a Pending Review count for THEIR OWN farmers. A limit=1 list read (server-scoped to their farmers)
+  // gives the accurate total without loading the rows.
+  const { data: workerPendingData } = useUsersQuery(
+    'all', undefined, 1, 1, '', undefined, undefined, 'PENDING',
+    { enabled: canReadDirectory && !directoryPrivileged },
+  );
+  const workerPendingCount = workerPendingData?.pagination?.total ?? 0;
+  // Filter-independent total of the worker's own farmers (the main list's total shifts with filters).
+  const { data: workerTotalData } = useUsersQuery(
+    'all', undefined, 1, 1, '', undefined, undefined, undefined,
+    { enabled: canReadDirectory && !directoryPrivileged },
+  );
+  const workerTotalCount = workerTotalData?.pagination?.total ?? 0;
+  const { data: onlineUsers = [] } = useOnlineUsersQuery({ enabled: canReadUsers });
+
+  // Mutations (create/update-via-composer own their own; this updateUser is for inline profile edits)
   const updateUserMutation = useUpdateUserMutation();
   const updateStatusMutation = useUpdateUserStatusMutation();
   const deleteUserMutation = useDeleteUserMutation();
@@ -112,128 +177,93 @@ export default function UsersPage() {
 
   const selectedRole = roles?.find((r: any) => r.id === selectedRoleId);
 
-  // Form State
-  const [formData, setFormData] = useState({
-    firstName: "",
-    lastName: "",
-    email: "",
-    phone: "",
-    address: "",
-    password: "",
-    roles: [] as string[],
-    profileData: {} as Record<string, any>,
-  });
-
   const activeSessionsCount = sessions.length;
   const activeUsersCount = users.filter((u: any) => u.status === "active").length;
   const disabledUsersCount = users.filter((u: any) => u.status === "disabled").length;
 
-  const hasActiveSession = (userId: string) => sessions.some((s) => s.id === userId);
-  const isOnline = (userId: string) => onlineUsers.includes(userId);
+  const hasActiveSession = useCallback(
+    (userId: string) => sessions.some((s: any) => (s.userId ?? s.id) === userId),
+    [sessions]
+  );
+  const isOnline = useCallback((userId: string) => onlineUsers.includes(userId), [onlineUsers]);
+
+  // Full user detail (residential + every role profile + farms), served through the query cache so a
+  // hover prefetch makes the profile/edit panel open instantly. staleTime keeps a just-warmed entry fresh.
+  const fetchUserDetailCached = useCallback(
+    (id: string) =>
+      queryClient.ensureQueryData({
+        queryKey: ["user-detail", id],
+        queryFn: () => getDashboardApiService().getUserDetail(id),
+        staleTime: 60 * 1000,
+      }),
+    [queryClient]
+  );
+
+  // Warm the cache on row hover so the panel opens with zero fetch gap. Fire-and-forget; errors surface
+  // when the panel actually opens.
+  const prefetchUserDetail = useCallback(
+    (id?: string) => {
+      if (!id) return;
+      queryClient.prefetchQuery({
+        queryKey: ["user-detail", id],
+        queryFn: () => getDashboardApiService().getUserDetail(id),
+        staleTime: 60 * 1000,
+      });
+    },
+    [queryClient]
+  );
 
   // User Handlers
-  const handleOpenProfile = (user: any) => {
+  const handleOpenProfile = useCallback(async (user: any) => {
+    // Open immediately with the list row, then enrich with the full detail (residential + every role
+    // profile + farms) so the panel can show everything, not just the thin list fields.
     setSelectedUser(user);
     setIsUserProfileModalOpen(true);
-  };
+    if (user?.id) {
+      try {
+        const detail = await fetchUserDetailCached(user.id);
+        if (detail) setSelectedUser((prev: any) => ({ ...prev, ...detail }));
+      } catch (err) {
+        console.error("Failed to load full user detail for profile", err);
+      }
+    }
+  }, [fetchUserDetailCached]);
 
-  const handleOpenUserModal = (user?: any) => {
-    if (user) {
-      setEditingUser(user);
-      const farmerObj = user.farmer || user.profile || {};
-      const extObj = user.extensionWorker || user.profile || {};
-      const officeObj = user.officeProfile || user.office_profile || user.officeUserProfile || user.office_user_profile || user.profile || {};
-
-      const currentRegionId = extObj.regionId || extObj.region_id || (typeof extObj.region === 'object' ? extObj.region?.id : '') || farmerObj.regionId || farmerObj.region?.id || '';
-      const currentRegionName = typeof extObj.region === 'object' ? (extObj.region?.name || '') : (extObj.region || extObj.regionName || extObj.assignedRegion || farmerObj.region?.name || '');
-      const currentSpecialties = extObj.specialties ? extObj.specialties.map((s: any) => s.specialtyId || s.specialty?.id || s.id || (typeof s === 'string' ? s : '')) : [];
-
-      const userRoles = (user.roles || []).map((r: any) => (typeof r === 'string' ? r : r.role?.name || r.name)).filter(Boolean);
-
-      setFormData({
-        firstName: user.firstName || "",
-        lastName: user.lastName || "",
-        email: user.email || "",
-        phone: user.phone || "",
-        address: user.address || "",
-        password: "",
-        roles: userRoles,
-        profileData: {
-          farmSize: farmerObj.farmSize || "",
-          crops: farmerObj.crops || [],
-          lga: farmerObj.lga || "",
-          state: farmerObj.state || "",
-          educationLevel: farmerObj.educationLevel || "",
-          gender: farmerObj.gender || "",
-          landTenure: farmerObj.landTenure || "",
-          incomeBand: farmerObj.incomeBand || "",
-          nin: farmerObj.nin || "",
-          dateOfBirth: farmerObj.dateOfBirth ? new Date(farmerObj.dateOfBirth).toISOString().split('T')[0] : "",
-          householdSize: farmerObj.householdSize || "",
-          dependents: farmerObj.dependents || "",
-          latitude: farmerObj.latitude || "",
-          longitude: farmerObj.longitude || "",
-          profilePicture: farmerObj.profilePicture || "",
-          farmPhoto: farmerObj.farmPhoto || "",
-          regionId: currentRegionId,
-          region: currentRegionName,
-          specialtyIds: currentSpecialties,
-          specialization: extObj.specialization || "",
-          department: officeObj.department || officeObj.dept || "",
-          designation: officeObj.designation || officeObj.jobTitle || officeObj.job_title || "",
-        },
-      });
+  const handleOpenUserModal = useCallback(async (user?: any) => {
+    if (user?.id) {
+      // Fetch the FULL edit-ready detail (identity + every role profile + farms) so the wizard
+      // round-trips instead of starting blank. Fall back to the list row if the detail call fails.
+      try {
+        const detail = await fetchUserDetailCached(user.id);
+        setEditingUser(detail || user);
+      } catch (err) {
+        console.error("Failed to load user detail; opening with list data", err);
+        setEditingUser(user);
+      }
     } else {
       setEditingUser(null);
-      setFormData({
-        firstName: "", lastName: "", email: "", phone: "", address: "", password: "", roles: [], profileData: {},
-      });
     }
     setIsUserModalOpen(true);
-  };
+  }, [fetchUserDetailCached]);
 
-  const handleUserSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    try {
-      if (editingUser) {
-        await updateUserMutation.mutateAsync({
-          id: editingUser.id,
-          data: {
-            firstName: formData.firstName, lastName: formData.lastName, email: formData.email,
-            phone: formData.phone, address: formData.address, roles: formData.roles,
-            userProfile: Object.keys(formData.profileData).length > 0 ? formData.profileData : undefined,
-          },
-        });
-      } else {
-        await createUserMutation.mutateAsync({
-          ...formData,
-          userProfile: Object.keys(formData.profileData).length > 0 ? formData.profileData : undefined,
-        });
-      }
-      setIsUserModalOpen(false);
-    } catch (error) {
-      console.error(error);
-    }
-  };
-
-  const handleDeleteUser = async (id: string) => {
+  const handleDeleteUser = useCallback(async (id: string) => {
     if (await confirm({ title: "Delete User", description: "Are you sure you want to delete this user? This action cannot be undone.", confirmText: "Delete" })) {
       deleteUserMutation.mutate(id);
     }
-  };
+  }, [confirm, deleteUserMutation]);
 
-  const handleToggleStatus = async (id: string, currentStatus: string) => {
+  const handleToggleStatus = useCallback(async (id: string, currentStatus: string) => {
     const newStatus = currentStatus === "active" ? "disabled" : "active";
     if (await confirm({ title: `${newStatus === "active" ? "Activate" : "Disable"} User`, description: `Are you sure you want to ${newStatus === "active" ? "activate" : "disable"} this user?`, confirmText: "Yes" })) {
       updateStatusMutation.mutate({ id, status: newStatus });
     }
-  };
+  }, [confirm, updateStatusMutation]);
 
-  const handleRevokeSession = async (id: string) => {
+  const handleRevokeSession = useCallback(async (id: string) => {
     if (await confirm({ title: "Revoke Session", description: "Are you sure you want to revoke this user's active session? They will be logged out immediately.", confirmText: "Revoke" })) {
       revokeSessionMutation.mutate(id);
     }
-  };
+  }, [confirm, revokeSessionMutation]);
 
   // Roles & Permissions Handlers
   const handleCreateRole = async (e: React.FormEvent) => {
@@ -249,78 +279,58 @@ export default function UsersPage() {
   };
 
   const handleTogglePermission = async (roleId: string, permissionId: string, hasPermission: boolean) => {
-    console.log("handleTogglePermission called", { roleId, permissionId, hasPermission });
     try {
       if (hasPermission) {
         await revokePermission.mutateAsync({ roleId, permissionId });
       } else {
         await assignPermission.mutateAsync({ roleId, permissionId });
       }
-      console.log("Mutation successful");
-    } catch (e) {
-      console.error("Mutation failed", e);
+    } catch (e: any) {
+      // Surface the actual backend message (e.g. a 409 conflict), not a silent console log.
+      enqueueSnackbar(e?.message || "Failed to update permission", { variant: "error" });
     }
   };
 
-  return (
-    <div className="min-h-screen bg-stone-50 pb-12">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mt-8">
-        
-        {/* Tabs */}
-        <div className="border-b border-stone-200 mb-8">
-          <nav className="-mb-px flex space-x-8">
-            <button
-              onClick={() => setActiveTab('directory')}
-              className={`whitespace-nowrap pb-4 px-1 border-b-2 font-medium text-sm flex items-center gap-2 transition-colors ${
-                activeTab === 'directory' 
-                  ? 'border-emerald-500 text-emerald-600' 
-                  : 'border-transparent text-stone-500 hover:border-stone-300 hover:text-stone-700'
-              }`}
-            >
-              <Users className="w-4 h-4" />
-              User Directory
-            </button>
-            <PermissionGuard resource="roles" action="read">
-              <button
-                onClick={() => setActiveTab('roles')}
-                className={`whitespace-nowrap pb-4 px-1 border-b-2 font-medium text-sm flex items-center gap-2 transition-colors ${
-                  activeTab === 'roles' 
-                    ? 'border-emerald-500 text-emerald-600' 
-                    : 'border-transparent text-stone-500 hover:border-stone-300 hover:text-stone-700'
-                }`}
-              >
-                <Shield className="w-4 h-4" />
-                Roles & Permissions
-              </button>
-            </PermissionGuard>
-            <button
-              onClick={() => setActiveTab('audit')}
-              className={`whitespace-nowrap pb-4 px-1 border-b-2 font-medium text-sm flex items-center gap-2 transition-colors ${
-                activeTab === 'audit' 
-                  ? 'border-emerald-500 text-emerald-600' 
-                  : 'border-transparent text-stone-500 hover:border-stone-300 hover:text-stone-700'
-              }`}
-            >
-              <Activity className="w-4 h-4" />
-              Audit Logs
-            </button>
+  // Farmers & Risk was consolidated into the Directory (type filter = Farmers + risk triage), so it's
+  // no longer a tab. Directory is visible to anyone who can read users OR farmers.
+  const TABS: { key: TabKey; label: string; icon: any; visible: boolean }[] = [
+    { key: 'directory', label: 'Directory', icon: Users, visible: canReadDirectory },
+    { key: 'roles', label: 'Roles & Permissions', icon: Shield, visible: canReadRoles },
+    { key: 'audit', label: 'Audit Logs', icon: Activity, visible: hasPermission('audit', 'read') },
+    { key: 'metadata', label: 'Regions & Specialties', icon: Database, visible: canReadSettings },
+  ];
 
-            <button
-              onClick={() => setActiveTab('metadata')}
-              className={`whitespace-nowrap pb-4 px-1 border-b-2 font-medium text-sm flex items-center gap-2 transition-colors ${
-                activeTab === 'metadata' 
-                  ? 'border-emerald-500 text-emerald-600' 
-                  : 'border-transparent text-stone-500 hover:border-stone-300 hover:text-stone-700'
-              }`}
-            >
-              <Database className="w-4 h-4" />
-              Regions & Specialties
-            </button>
+  return (
+    <div className="min-h-screen bg-app pb-12">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mt-8">
+
+        {/* Tabs */}
+        <div className="border-b border-line mb-8">
+          <nav className="-mb-px flex gap-6 sm:gap-8 overflow-x-auto">
+            {TABS.filter((t) => t.visible).map(({ key, label, icon: Icon }) => {
+              const active = activeTab === key;
+              return (
+                <button
+                  key={key}
+                  onClick={() => setActiveTab(key)}
+                  aria-current={active ? 'page' : undefined}
+                  className={`group relative whitespace-nowrap pb-4 px-1 border-b-2 font-medium text-sm flex items-center gap-2 transition-colors ${
+                    active
+                      ? 'border-primary text-primary'
+                      : 'border-transparent text-muted hover:border-line-strong hover:text-content'
+                  }`}
+                >
+                  <Icon className={`w-4 h-4 transition-colors ${active ? 'text-primary' : 'text-faint group-hover:text-content'}`} />
+                  {label}
+                </button>
+              );
+            })}
           </nav>
         </div>
 
         {activeTab === 'directory' && (
-          <UserDirectoryTab 
+          canReadDirectory ? (
+          <UserDirectoryTab
             users={users}
             isLoadingUsers={isLoadingUsers}
             pagination={pagination}
@@ -331,6 +341,14 @@ export default function UsersPage() {
             setSearchTerm={setSearchTerm}
             statusFilter={statusFilter}
             setStatusFilter={setStatusFilter}
+            roleFilter={roleFilter}
+            setRoleFilter={setRoleFilter}
+            sortByRisk={sortByRisk}
+            setSortByRisk={setSortByRisk}
+            highRiskOnly={highRiskOnly}
+            setHighRiskOnly={setHighRiskOnly}
+            pendingOnly={pendingOnly}
+            setPendingOnly={setPendingOnly}
             page={page}
             setPage={setPage}
             limit={limit}
@@ -341,7 +359,17 @@ export default function UsersPage() {
             handleDeleteUser={handleDeleteUser}
             hasActiveSession={hasActiveSession}
             isOnline={isOnline}
+            prefetchUserDetail={prefetchUserDetail}
+            directoryPrivileged={directoryPrivileged}
+            stats={userStats}
+            workerPendingCount={workerPendingCount}
+            workerTotalCount={workerTotalCount}
           />
+          ) : (
+            <div className="bg-surface rounded-2xl border border-line shadow-sm p-10 text-center">
+              <p className="text-sm font-medium text-muted">You don’t have access to the directory.</p>
+            </div>
+          )
         )}
 
         {activeTab === 'roles' && (
@@ -376,29 +404,21 @@ export default function UsersPage() {
 
       </div>
 
-      <UserModal 
-        isOpen={isUserModalOpen}
-        onClose={() => setIsUserModalOpen(false)}
-        editingUser={editingUser}
-        formData={formData}
-        setFormData={setFormData}
-        onSubmit={handleUserSubmit}
-        roles={roles}
-        isPending={createUserMutation.isPending || updateUserMutation.isPending}
-      />
-
       <UserProfileModal
         isOpen={isUserProfileModalOpen}
         onClose={() => { setIsUserProfileModalOpen(false); setSelectedUser(null); }}
         user={selectedUser}
         roles={roles}
+        privileged={directoryPrivileged}
         onUpdateUser={async (data: any) => {
           if (selectedUser) {
             await updateUserMutation.mutateAsync({ id: selectedUser.id, data });
             setSelectedUser((prev: any) => ({ ...prev, ...data }));
           }
         }}
-        onEdit={() => handleOpenUserModal(selectedUser)}
+        // Open the editor synchronously with the profile's already-loaded detail (no re-fetch gap),
+        // then close the profile behind the full-screen composer so the hand-off is seamless.
+        onEdit={() => { setEditingUser(selectedUser); setIsUserModalOpen(true); setIsUserProfileModalOpen(false); }}
         onToggleStatus={() => handleToggleStatus(selectedUser?.id, selectedUser?.status)}
         onRevokeSession={() => handleRevokeSession(selectedUser?.id)}
         onDelete={() => {
@@ -407,6 +427,14 @@ export default function UsersPage() {
         }}
         hasActiveSession={selectedUser ? hasActiveSession(selectedUser.id) : false}
         isOnline={selectedUser ? isOnline(selectedUser.id) : false}
+      />
+
+      {/* Rendered AFTER the profile panel so the full-screen composer stacks on top during the
+          profile → edit hand-off. Owns its own state + create/update mutations. */}
+      <UserComposer
+        open={isUserModalOpen}
+        onClose={() => setIsUserModalOpen(false)}
+        editingUser={editingUser}
       />
 
       <CreateRoleModal 

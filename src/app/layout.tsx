@@ -18,9 +18,20 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const session = await getSession();
   
   return (
-    <html lang="en" data-scroll-behavior="smooth">
-      <body className="flex flex-col h-screen overflow-hidden bg-stone-50">
-        <Providers accessToken={session?.accessToken as string | undefined}>
+    <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning>
+      <head>
+        {/* Apply the persisted / system theme before first paint to avoid a flash of the wrong theme. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var t=localStorage.getItem('theme');if(!t){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}if(t==='dark'){document.documentElement.classList.add('dark');}}catch(e){}})();`,
+          }}
+        />
+      </head>
+      <body className="flex flex-col h-screen overflow-hidden bg-app">
+        <Providers
+          accessToken={session?.accessToken as string | undefined}
+          refreshToken={session?.refreshToken as string | undefined}
+        >
           <main className="flex-1 overflow-y-auto">
             {children}
             <NotificationContainer />

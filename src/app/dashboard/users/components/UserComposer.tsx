@@ -1,0 +1,541 @@
+'use client';
+
+import { Loader2, UserPlus, RefreshCw, ArrowLeft, ArrowRight, Check, Sprout, Shield, ShieldCheck, User2, MapPin, Briefcase, Building2, Eye, Crown, ClipboardList } from 'lucide-react';
+import clsx from 'clsx';
+import SlideOverPanel from '@/components/ui/SlideOverPanel';
+import { Field, Input, Select } from '@/components/ui/FormField';
+import { PasswordInput } from '@/components/ui/PasswordInput';
+import { ResidentialAddressFields } from '@/components/ui/ResidentialAddressFields';
+import { FormStepper } from '@/components/admin-dashboard/farmers/components/FormStepper';
+import { PhotoUploadField } from '@/components/ui/PhotoUploadField';
+import { resolveMediaSrc } from '@/lib/services/dashboard-api.service';
+import { FarmListEditor } from '@/components/admin-dashboard/farmers/components/FarmListEditor';
+import { EDUCATION_LEVELS, INCOME_BANDS } from '@/components/admin-dashboard/farmers/shared/farmer-form.model';
+import { formatPhone } from '@/components/admin-dashboard/farmers/shared/farmer-form.logic';
+import { useCreatableRoles } from '@/lib/core/useRBAC';
+import { generateRandomPassword } from '@/lib/utils/password';
+import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
+import { useRegionsQuery, useSpecialtiesQuery, useCreateUserMutation, useUpdateUserMutation } from '@/lib/queries/dashboard/dashboard';
+import { StepKey, useUserComposer } from './useUserComposer';
+
+const ROLE_OPTIONS = [
+  { name: 'FARMER', label: 'Farmer', desc: 'Farm plots & risk profile', icon: Sprout },
+  { name: 'EXTENSION_WORKER', label: 'Extension Worker', desc: 'Region & specialties', icon: Briefcase },
+  { name: 'OFFICE_USER', label: 'Office User', desc: 'Job & department', icon: Building2 },
+  { name: 'ADMIN', label: 'Admin', desc: 'Tenant administration', icon: Shield },
+  { name: 'SUPER_ADMIN', label: 'Super Admin', desc: 'Full platform control', icon: ShieldCheck },
+  { name: 'OWNER', label: 'Owner', desc: 'Organization owner', icon: Crown },
+  { name: 'GUEST', label: 'Guest', desc: 'Read-only access', icon: Eye },
+];
+
+// Section metadata for the desktop rail (icon + a per-section subtitle).
+const SECTION_META: Record<StepKey, { icon: any; hint: string }> = {
+  Personal: { icon: User2, hint: 'Name & contact' },
+  Residential: { icon: MapPin, hint: 'Home address' },
+  Roles: { icon: Shield, hint: 'Access & profiles' },
+  Farmer: { icon: Sprout, hint: 'Demographics & plots' },
+  Extension: { icon: Briefcase, hint: 'Region & specialties' },
+  Office: { icon: Briefcase, hint: 'Job details' },
+  Review: { icon: ClipboardList, hint: 'Confirm & save' },
+};
+
+interface UserComposerProps {
+  open: boolean;
+  onClose: () => void;
+  editingUser?: any | null;
+  /** Preset roles for a fresh create (e.g. the "Add Extension Worker" shortcut). Ignored on edit. */
+  initialRoles?: string[];
+}
+
+/**
+ * Unified role-aware user editor. Adaptive by design:
+ *  - CREATE (any screen) and EDIT on small screens → the stepped wizard (guided, linear, thumb-friendly).
+ *  - EDIT on desktop (≥ lg) → a master-detail two-pane: a left section rail (jump anywhere) + a wide
+ *    content pane that uses the horizontal space, so an admin changing one thing isn't marched through
+ *    a linear flow. Both shells render the SAME section bodies from one `useUserComposer` state.
+ */
+export function UserComposer({ open, onClose, editingUser, initialRoles }: UserComposerProps) {
+  // Re-mount per open/user so the hook re-initialises (fresh for create, hydrated for edit).
+  if (!open) return null;
+  return <UserComposerInner key={editingUser?.id || 'new'} onClose={onClose} editingUser={editingUser} initialRoles={initialRoles} />;
+}
+
+function UserComposerInner({ onClose, editingUser, initialRoles }: { onClose: () => void; editingUser?: any | null; initialRoles?: string[] }) {
+  const f = useUserComposer(editingUser, initialRoles);
+  const createUser = useCreateUserMutation();
+  const updateUser = useUpdateUserMutation();
+  // Regions & specialties are ONLY needed for the Extension Worker profile section (admin-gated
+  // endpoints). A farmer-only creator (e.g. an extension worker registering a farmer) must not fetch
+  // them, or they'd 403. Only load once an EXTENSION_WORKER role is actually selected.
+  const needsWorkerMeta = f.roles.includes('EXTENSION_WORKER');
+  const { data: regions = [] } = useRegionsQuery({ enabled: needsWorkerMeta });
+  const { data: specialties = [] } = useSpecialtiesQuery({ enabled: needsWorkerMeta });
+  const pending = createUser.isPending || updateUser.isPending;
+  const isDesktop = useMediaQuery('(min-width: 1024px)');
+  const twoPane = f.isEdit && isDesktop;
+
+  const handleSubmit = async () => {
+    if (!f.validateAll()) return;
+    try {
+      if (f.isEdit) {
+        await updateUser.mutateAsync({ id: editingUser.id, data: f.buildUpdatePayload() as any });
+      } else {
+        await createUser.mutateAsync(f.buildCreatePayload() as any);
+      }
+      onClose();
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const genPassword = () => f.setPerson({ ...f.person, password: generateRandomPassword() });
+  const content = { f, regions, specialties, genPassword };
+
+  const saveButton = (
+    <button
+      type="button"
+      onClick={handleSubmit}
+      disabled={pending}
+      className="inline-flex items-center gap-2 px-8 py-2.5 text-sm font-bold text-white bg-primary rounded-xl hover:bg-primary-strong focus:ring-4 focus:ring-primary/20 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm shadow-emerald-600/20"
+    >
+      {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+      {pending ? 'Saving...' : (f.isEdit ? 'Save Changes' : 'Create User')}
+    </button>
+  );
+
+  // ── Desktop edit: master-detail two-pane ────────────────────────────────────────────────────
+  if (twoPane) {
+    return (
+      <SlideOverPanel
+        isOpen
+        onClose={onClose}
+        width="full"
+        icon={<UserPlus className="w-5 h-5 text-primary" />}
+        title="Edit User"
+        subtitle={`${f.person.firstName} ${f.person.lastName}`.trim() || 'Update this user'}
+        footer={
+          <div className="flex w-full items-center justify-end gap-3">
+            <button type="button" onClick={onClose} className="px-5 py-2.5 text-sm font-bold text-muted bg-surface border border-line rounded-xl hover:bg-subtle hover:text-content transition-colors">Cancel</button>
+            {saveButton}
+          </div>
+        }
+      >
+        <div className="flex gap-6 h-full">
+          {/* Left rail — every section reachable instantly */}
+          <nav className="w-60 shrink-0 space-y-1">
+            {f.steps.map((section, i) => {
+              const Icon = SECTION_META[section].icon;
+              const active = i === f.step;
+              const badge = section === 'Roles' ? f.roles.length : undefined;
+              return (
+                <button
+                  key={section}
+                  type="button"
+                  onClick={() => f.goToStep(i)}
+                  className={clsx(
+                    'w-full text-left flex items-center gap-3 rounded-xl px-3 py-2.5 transition-colors',
+                    active ? 'bg-primary-soft border border-primary/25' : 'border border-transparent hover:bg-subtle',
+                  )}
+                >
+                  <span className={clsx('flex h-8 w-8 shrink-0 items-center justify-center rounded-lg', active ? 'bg-primary text-white' : 'bg-subtle text-muted')}>
+                    <Icon className="w-4 h-4" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className={clsx('flex items-center gap-2 text-sm font-bold', active ? 'text-primary-strong' : 'text-content')}>
+                      {section}
+                      {badge != null && <span className="rounded-full bg-primary-soft text-primary-strong text-[10px] font-bold px-1.5 py-0.5">{badge}</span>}
+                    </span>
+                    <span className="block text-xs text-faint truncate">{SECTION_META[section].hint}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </nav>
+
+          {/* Wide content pane, scrolls independently */}
+          <div className="flex-1 min-w-0 overflow-y-auto pr-1">
+            <div className="max-w-4xl">
+              <SectionContent section={f.currentStep} {...content} wide />
+            </div>
+          </div>
+        </div>
+      </SlideOverPanel>
+    );
+  }
+
+  // ── Wizard: create (any screen) or edit on small screens ────────────────────────────────────
+  return (
+    <SlideOverPanel
+      isOpen
+      onClose={onClose}
+      width="full"
+      icon={<UserPlus className="w-5 h-5 text-primary" />}
+      title={f.isEdit ? 'Edit User' : 'Create New User'}
+      subtitle="Identity, residential address, roles & profiles — all in one place"
+      footer={
+        <div className="flex w-full max-w-2xl mx-auto items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={f.step === 0 ? onClose : f.back}
+            className="inline-flex items-center gap-1.5 px-5 py-2.5 text-sm font-bold text-muted bg-surface border border-line rounded-xl hover:bg-subtle hover:text-content transition-colors"
+          >
+            {f.step === 0 ? 'Cancel' : (<><ArrowLeft className="w-4 h-4" /> Back</>)}
+          </button>
+          {f.isLastStep ? saveButton : (
+            <button
+              type="button"
+              onClick={f.next}
+              className="inline-flex items-center gap-2 px-8 py-2.5 text-sm font-bold text-white bg-primary rounded-xl hover:bg-primary-strong focus:ring-4 focus:ring-primary/20 transition-all shadow-sm shadow-emerald-600/20"
+            >
+              Continue <ArrowRight className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+      }
+    >
+      <div className="max-w-2xl mx-auto space-y-6">
+        <FormStepper steps={f.steps} current={f.step} onStepClick={f.goToStep} allowAll={f.isEdit} />
+        <SectionContent section={f.currentStep} {...content} />
+      </div>
+    </SlideOverPanel>
+  );
+}
+
+// ── Shared section bodies (rendered by both shells) ──────────────────────────────────────────────
+
+interface SectionContentProps {
+  section: StepKey;
+  f: ReturnType<typeof useUserComposer>;
+  regions: any[];
+  specialties: any[];
+  genPassword: () => void;
+  /** Wide layout (desktop two-pane) → denser field grids that use the horizontal space. */
+  wide?: boolean;
+}
+
+function SectionContent({ section, f, regions, specialties, genPassword, wide }: SectionContentProps) {
+  // In the wide pane, pack fields 3-across to cut vertical height (and thus scrolling).
+  const grid = wide ? 'grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5' : 'grid grid-cols-1 sm:grid-cols-2 gap-5';
+  const card = 'bg-surface p-5 sm:p-6 rounded-2xl border border-line shadow-sm';
+  // Roles the actor may actually create (permission-derived; mirrors the backend escalation guard).
+  const creatableRoles = useCreatableRoles();
+
+  if (section === 'Personal') {
+    return (
+      <section className={`${card} space-y-5`}>
+        <div className="flex items-center gap-4">
+          <PhotoUploadField
+            kind="PROFILE_PICTURE"
+            variant="avatar"
+            value={f.person.profilePicture}
+            onChange={(key) => f.setPerson({ ...f.person, profilePicture: key })}
+          />
+          <p className="text-xs text-muted">Add a profile photo (JPEG or PNG) — optional, and shown for every user type.</p>
+        </div>
+        <div className={grid}>
+          <Field label="First Name" required error={f.personErrors.firstName}>
+            <Input value={f.person.firstName} onChange={(e) => f.setPerson({ ...f.person, firstName: e.target.value })} placeholder="e.g. Jane" error={!!f.personErrors.firstName} />
+          </Field>
+          <Field label="Last Name" required error={f.personErrors.lastName}>
+            <Input value={f.person.lastName} onChange={(e) => f.setPerson({ ...f.person, lastName: e.target.value })} placeholder="e.g. Doe" error={!!f.personErrors.lastName} />
+          </Field>
+          <Field label="Email Address" required error={f.personErrors.email}>
+            <Input type="email" value={f.person.email} onChange={(e) => f.setPerson({ ...f.person, email: e.target.value })} placeholder="jane@example.com" error={!!f.personErrors.email} />
+          </Field>
+          <Field label="Phone Number" required error={f.personErrors.phone}>
+            <Input value={f.person.phone} onChange={(e) => f.setPerson({ ...f.person, phone: formatPhone(e.target.value) })} placeholder="0803 123 4567" inputMode="numeric" error={!!f.personErrors.phone} />
+          </Field>
+        </div>
+        {!f.isEdit && (
+          <div className="bg-subtle/80 p-4 rounded-xl border border-line space-y-3 max-w-xl">
+            <div className="flex items-center justify-between">
+              <label className="block text-xs font-semibold text-content uppercase tracking-wider">Initial Password</label>
+              <button type="button" onClick={genPassword} className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:text-primary-strong bg-surface hover:bg-primary-soft px-3 py-1.5 rounded-lg border border-line transition-colors shadow-sm">
+                <RefreshCw className="w-3.5 h-3.5" /> Generate
+              </button>
+            </div>
+            <PasswordInput required value={f.person.password} onChange={(v) => f.setPerson({ ...f.person, password: v })} error={!!f.personErrors.password} inputClassName="bg-surface" />
+            {f.personErrors.password && <p className="text-xs text-rose-500 font-medium">{f.personErrors.password}</p>}
+          </div>
+        )}
+      </section>
+    );
+  }
+
+  if (section === 'Residential') {
+    return (
+      <section className={card}>
+        <ResidentialAddressFields value={f.residential} onChange={(patch) => f.setResidential({ ...f.residential, ...patch })} errors={f.residentialError} />
+      </section>
+    );
+  }
+
+  if (section === 'Roles') {
+    // Show only the roles this actor can create; the rest are hidden (the backend enforces the same,
+    // but the UI never offers what would 403). When only one is creatable the step is skipped upstream.
+    const roleOptions = ROLE_OPTIONS.filter((r) => creatableRoles.includes(r.name));
+    return (
+      <section className={`${card} space-y-4`}>
+        <div>
+          <h3 className="text-sm font-bold text-content flex items-center gap-2">
+            <Shield className="w-4 h-4 text-primary" /> User type
+          </h3>
+          <p className="text-xs text-muted mt-0.5">Pick one or more — the form adapts to what you choose.</p>
+        </div>
+        <div className={wide ? 'grid grid-cols-2 xl:grid-cols-3 gap-3' : 'grid grid-cols-1 sm:grid-cols-2 gap-3'}>
+          {roleOptions.map((r) => {
+            const active = f.roles.includes(r.name);
+            const Icon = r.icon;
+            return (
+              <button
+                key={r.name}
+                type="button"
+                onClick={() => f.toggleRole(r.name)}
+                aria-pressed={active}
+                className={`group relative flex items-center gap-3 text-left rounded-xl border px-3.5 py-3 transition-all ${active ? 'border-primary bg-primary-soft ring-1 ring-primary/30' : 'border-line bg-surface hover:border-line-strong hover:bg-subtle/50'}`}
+              >
+                <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors ${active ? 'bg-primary text-primary-fg' : 'bg-subtle text-muted group-hover:text-content'}`}>
+                  <Icon className="w-[18px] h-[18px]" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className={`block text-sm font-bold truncate ${active ? 'text-primary-strong' : 'text-content'}`}>{r.label}</span>
+                  <span className="block text-xs text-muted truncate">{r.desc}</span>
+                </span>
+                {active && (
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-primary-fg">
+                    <Check className="w-3 h-3" />
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+        {f.rolesError && <p className="text-xs text-rose-500 font-medium">{f.rolesError}</p>}
+      </section>
+    );
+  }
+
+  if (section === 'Farmer') {
+    return (
+      <div className="space-y-5">
+        <section className={`${card} space-y-5`}>
+          <h3 className="text-sm font-bold text-primary-strong uppercase tracking-widest flex items-center gap-2">
+            <Sprout className="w-4 h-4" /> Farmer Details
+          </h3>
+          <div className={grid}>
+            <Field label="Gender"><Input value={f.farmer.gender} onChange={(e) => f.setFarmer({ ...f.farmer, gender: e.target.value })} placeholder="e.g. Female" /></Field>
+            <Field label="NIN" required error={f.farmerError?.nin} hint="11-digit National Identification Number">
+              <Input
+                value={f.farmer.nin}
+                onChange={(e) => f.setFarmer({ ...f.farmer, nin: e.target.value.replace(/\D/g, '').slice(0, 11) })}
+                error={!!f.farmerError?.nin}
+                inputMode="numeric"
+                maxLength={11}
+                placeholder="e.g. 12345678901"
+              />
+            </Field>
+            <Field label="Date of Birth"><Input type="date" value={f.farmer.dateOfBirth} onChange={(e) => f.setFarmer({ ...f.farmer, dateOfBirth: e.target.value })} /></Field>
+            <Field label="Education Level">
+              <Select value={f.farmer.educationLevel} onChange={(e) => f.setFarmer({ ...f.farmer, educationLevel: e.target.value })}>
+                <option value="">Select...</option>
+                {EDUCATION_LEVELS.map((l) => <option key={l} value={l}>{l}</option>)}
+              </Select>
+            </Field>
+            <Field label="Household Size"><Input type="number" min={0} value={f.farmer.householdSize} onChange={(e) => f.setFarmer({ ...f.farmer, householdSize: e.target.value })} placeholder="e.g. 5" /></Field>
+            <Field label="Dependents"><Input type="number" min={0} value={f.farmer.dependents} onChange={(e) => f.setFarmer({ ...f.farmer, dependents: e.target.value })} placeholder="e.g. 3" /></Field>
+            <Field label="Income Band">
+              <Select value={f.farmer.incomeBand} onChange={(e) => f.setFarmer({ ...f.farmer, incomeBand: e.target.value })}>
+                <option value="">Select...</option>
+                {INCOME_BANDS.map((b) => <option key={b.value} value={b.value}>{b.label}</option>)}
+              </Select>
+            </Field>
+          </div>
+        </section>
+        <div>
+          <h4 className="text-xs font-bold text-primary-strong uppercase tracking-wider mb-2">Farm Plots</h4>
+          <FarmListEditor
+            value={f.farmer.farms}
+            onChange={(farms) => f.setFarmer({ ...f.farmer, farms })}
+            wide={wide}
+            homeAddress={{ address: f.residential.address, state: f.residential.state, lga: f.residential.lga }}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  if (section === 'Extension') {
+    return (
+      <section className={`${card} space-y-5`}>
+        <h3 className="text-sm font-bold text-primary-strong uppercase tracking-widest">Extension Worker</h3>
+        <div className={grid}>
+          <Field label="Assigned Region" required error={f.extensionError}>
+            <Select value={f.extension.regionId} onChange={(e) => f.setExtension({ ...f.extension, regionId: e.target.value })} error={!!f.extensionError}>
+              <option value="">Select region...</option>
+              {regions.map((r: any) => <option key={r.id} value={r.id}>{r.name}{r.district ? ` (${r.district})` : ''}</option>)}
+            </Select>
+          </Field>
+          <Field label="Active Cases"><Input type="number" min={0} value={f.extension.activeCases} onChange={(e) => f.setExtension({ ...f.extension, activeCases: e.target.value })} placeholder="e.g. 0" /></Field>
+        </div>
+        <div>
+          <label className="block text-xs font-semibold text-content uppercase tracking-wider mb-2">Specialties</label>
+          <div className={wide ? 'grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2' : 'grid grid-cols-1 sm:grid-cols-2 gap-2'}>
+            {specialties.map((sp: any) => {
+              const active = f.extension.specialtyIds.includes(sp.id);
+              return (
+                <button
+                  key={sp.id}
+                  type="button"
+                  onClick={() => f.setExtension({ ...f.extension, specialtyIds: active ? f.extension.specialtyIds.filter((x) => x !== sp.id) : [...f.extension.specialtyIds, sp.id] })}
+                  className={`text-left rounded-xl border px-3 py-2 transition-all ${active ? 'border-primary bg-primary-soft' : 'border-line bg-surface hover:border-line-strong'}`}
+                >
+                  <div className="flex items-center justify-between">
+                    <span className={`text-sm font-semibold ${active ? 'text-primary-strong' : 'text-content'}`}>{sp.name}</span>
+                    {active && <Check className="w-3.5 h-3.5 text-primary" />}
+                  </div>
+                  {sp.description && <p className="text-xs text-muted mt-0.5">{sp.description}</p>}
+                </button>
+              );
+            })}
+            {specialties.length === 0 && <span className="text-xs text-faint">No specialties available.</span>}
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  if (section === 'Office') {
+    return (
+      <section className={`${card} space-y-5`}>
+        <h3 className="text-sm font-bold text-primary-strong uppercase tracking-widest">Office Profile</h3>
+        <div className={grid}>
+          <Field label="Employee Code"><Input value={f.office.employeeCode} onChange={(e) => f.setOffice({ ...f.office, employeeCode: e.target.value })} placeholder="e.g. EMP-001" /></Field>
+          <Field label="Job Title"><Input value={f.office.jobTitle} onChange={(e) => f.setOffice({ ...f.office, jobTitle: e.target.value })} placeholder="e.g. Data Analyst" /></Field>
+          <Field label="Department"><Input value={f.office.department} onChange={(e) => f.setOffice({ ...f.office, department: e.target.value })} placeholder="e.g. Operations" /></Field>
+          <Field label="Designation"><Input value={f.office.designation} onChange={(e) => f.setOffice({ ...f.office, designation: e.target.value })} placeholder="e.g. Senior" /></Field>
+        </div>
+      </section>
+    );
+  }
+
+  // Review — a full, type-aware summary of everything about to be saved.
+  const DL = ({ label, value }: { label: string; value?: React.ReactNode }) =>
+    value ? (
+      <div className="flex flex-col gap-0.5">
+        <dt className="text-[11px] font-semibold uppercase tracking-wider text-faint">{label}</dt>
+        <dd className="text-sm text-content">{value}</dd>
+      </div>
+    ) : null;
+
+  const regionName = regions.find((r: any) => r.id === f.extension.regionId)?.name;
+  const specialtyNames = f.extension.specialtyIds
+    .map((id: string) => specialties.find((s: any) => s.id === id)?.name)
+    .filter(Boolean);
+  const avatarSrc = resolveMediaSrc(f.person.profilePicture);
+
+  return (
+    <div className="space-y-4">
+      {/* Identity */}
+      <section className={`${card} space-y-3`}>
+        <div className="flex items-center gap-3">
+          {avatarSrc ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={avatarSrc} alt="" className="h-12 w-12 rounded-full object-cover border border-line" />
+          ) : (
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary-soft text-sm font-bold text-primary-strong">
+              {(f.person.firstName?.[0] ?? '') + (f.person.lastName?.[0] ?? '') || '?'}
+            </div>
+          )}
+          <div className="min-w-0">
+            <p className="truncate text-lg font-bold text-content">{f.person.firstName} {f.person.lastName}</p>
+            <div className="flex flex-wrap gap-1.5 pt-1">
+              {f.roles.map((r) => <span key={r} className="rounded-full bg-primary-soft border border-primary/20 px-2.5 py-0.5 text-xs font-semibold text-primary-strong">{r}</span>)}
+            </div>
+          </div>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 text-sm text-muted">
+          <span>📧 {f.person.email || '—'}</span>
+          <span>📞 {f.person.phone || '—'}</span>
+          {(f.residential.address || f.residential.lga || f.residential.state) && (
+            <span className="sm:col-span-2">📍 {[f.residential.address, f.residential.lga, f.residential.state].filter(Boolean).join(', ')}</span>
+          )}
+        </div>
+      </section>
+
+      {/* Farmer profile detail */}
+      {f.roles.includes('FARMER') && (
+        <section className={`${card} space-y-3`}>
+          <h3 className="text-xs font-bold text-faint uppercase tracking-widest flex items-center gap-1.5"><Sprout className="w-3.5 h-3.5 text-primary" /> Farmer Profile</h3>
+          <dl className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-3">
+            <DL label="NIN" value={f.farmer.nin} />
+            <DL label="Gender" value={f.farmer.gender} />
+            <DL label="Date of Birth" value={f.farmer.dateOfBirth} />
+            <DL label="Education" value={f.farmer.educationLevel} />
+            <DL label="Household" value={f.farmer.householdSize} />
+            <DL label="Dependents" value={f.farmer.dependents} />
+            <DL label="Income Band" value={f.farmer.incomeBand} />
+          </dl>
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-faint mb-1.5">Farms ({f.farmer.farms.length})</p>
+            <ul className="space-y-1.5">
+              {f.farmer.farms.map((farm, i) => {
+                const photoSrc = resolveMediaSrc(farm.farmPhoto);
+                return (
+                  <li key={farm.uid} className="flex items-center gap-3 rounded-lg bg-subtle border border-line px-3 py-2">
+                    {photoSrc && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={photoSrc} alt="" className="h-9 w-9 shrink-0 rounded object-cover border border-line" />
+                    )}
+                    <span className="min-w-0 flex-1 truncate text-sm text-content">
+                      Farm {i + 1} — {[farm.lga, farm.state].filter(Boolean).join(', ') || 'Unmapped'} · {farm.crops.join(', ') || 'no crops'}
+                    </span>
+                    {farm.farmPhoto && (
+                      <span className={`shrink-0 text-[11px] font-semibold ${farm.photoCoords ? 'text-success' : 'text-warning'}`}>
+                        {farm.photoCoords ? '📍 GPS' : 'no GPS'}
+                      </span>
+                    )}
+                    <span className="shrink-0 text-xs font-semibold text-primary-strong">{String(farm.farmSize || '0').replace(/ha|hectares?/gi, '').trim() || '0'} ha</span>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </section>
+      )}
+
+      {/* Extension worker detail */}
+      {f.roles.includes('EXTENSION_WORKER') && (
+        <section className={`${card} space-y-3`}>
+          <h3 className="text-xs font-bold text-faint uppercase tracking-widest">Extension Worker</h3>
+          <dl className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-3">
+            <DL label="Region" value={regionName} />
+            <DL label="Active Cases" value={f.extension.activeCases} />
+          </dl>
+          {specialtyNames.length > 0 && (
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-faint mb-1.5">Specialties</p>
+              <div className="flex flex-wrap gap-1.5">
+                {specialtyNames.map((n: string) => <span key={n} className="rounded-full bg-subtle border border-line px-2.5 py-0.5 text-xs font-medium text-content">{n}</span>)}
+              </div>
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* Office user detail */}
+      {f.roles.includes('OFFICE_USER') && (
+        <section className={`${card} space-y-3`}>
+          <h3 className="text-xs font-bold text-faint uppercase tracking-widest">Office Profile</h3>
+          <dl className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-3">
+            <DL label="Employee Code" value={f.office.employeeCode} />
+            <DL label="Job Title" value={f.office.jobTitle} />
+            <DL label="Department" value={f.office.department} />
+            <DL label="Designation" value={f.office.designation} />
+          </dl>
+        </section>
+      )}
+
+      <p className="text-center text-xs text-faint">Review the details, then {f.isEdit ? 'save changes' : 'create the user'}.</p>
+    </div>
+  );
+}

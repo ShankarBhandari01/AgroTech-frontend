@@ -159,8 +159,8 @@ export default function TenantsManagementPage() {
         <div className="w-16 h-16 bg-red-50 text-red-600 rounded-3xl flex items-center justify-center mx-auto border border-red-100">
           <ShieldAlert className="w-8 h-8" />
         </div>
-        <h2 className="text-xl font-bold text-stone-900">Access Restricted</h2>
-        <p className="text-sm text-stone-500 max-w-md mx-auto">
+        <h2 className="text-xl font-bold text-content">Access Restricted</h2>
+        <p className="text-sm text-muted max-w-md mx-auto">
           Tenant & Organization Management is reserved exclusively for Platform Super Admins and Platform Owners.
         </p>
       </div>
@@ -178,7 +178,7 @@ export default function TenantsManagementPage() {
 
         <button
           onClick={handleOpenCreate}
-          className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white rounded-xl font-semibold text-sm transition-all shadow-sm hover:shadow-md flex items-center gap-2"
+          className="px-4 py-2.5 bg-primary hover:bg-primary active:bg-emerald-800 text-white rounded-xl font-semibold text-sm transition-all shadow-sm hover:shadow-md flex items-center gap-2"
         >
           <Plus className="w-4 h-4" />
           Create New Tenant
@@ -187,57 +187,57 @@ export default function TenantsManagementPage() {
 
       {/* Stats Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white p-5 rounded-2xl border border-stone-200 shadow-sm flex items-center gap-4">
-          <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100">
+        <div className="bg-surface p-5 rounded-2xl border border-line shadow-sm flex items-center gap-4">
+          <div className="w-12 h-12 rounded-xl bg-primary-soft text-primary flex items-center justify-center border border-primary/20">
             <Building2 className="w-6 h-6" />
           </div>
           <div>
-            <p className="text-xs font-semibold text-stone-500 uppercase tracking-wider">Total Tenants</p>
-            <p className="text-2xl font-bold text-stone-900">{totalTenants}</p>
+            <p className="text-xs font-semibold text-muted uppercase tracking-wider">Total Tenants</p>
+            <p className="text-2xl font-bold text-content">{totalTenants}</p>
           </div>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-stone-200 shadow-sm flex items-center gap-4">
+        <div className="bg-surface p-5 rounded-2xl border border-line shadow-sm flex items-center gap-4">
           <div className="w-12 h-12 rounded-xl bg-green-50 text-green-600 flex items-center justify-center border border-green-100">
             <CheckCircle2 className="w-6 h-6" />
           </div>
           <div>
-            <p className="text-xs font-semibold text-stone-500 uppercase tracking-wider">Active Tenants</p>
-            <p className="text-2xl font-bold text-stone-900">{activeCount}</p>
+            <p className="text-xs font-semibold text-muted uppercase tracking-wider">Active Tenants</p>
+            <p className="text-2xl font-bold text-content">{activeCount}</p>
           </div>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-stone-200 shadow-sm flex items-center gap-4">
+        <div className="bg-surface p-5 rounded-2xl border border-line shadow-sm flex items-center gap-4">
           <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center border border-amber-100">
             <AlertTriangle className="w-6 h-6" />
           </div>
           <div>
-            <p className="text-xs font-semibold text-stone-500 uppercase tracking-wider">Suspended</p>
-            <p className="text-2xl font-bold text-stone-900">{suspendedCount}</p>
+            <p className="text-xs font-semibold text-muted uppercase tracking-wider">Suspended</p>
+            <p className="text-2xl font-bold text-content">{suspendedCount}</p>
           </div>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-stone-200 shadow-sm flex items-center gap-4">
+        <div className="bg-surface p-5 rounded-2xl border border-line shadow-sm flex items-center gap-4">
           <div className="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center border border-indigo-100">
             <Users className="w-6 h-6" />
           </div>
           <div>
-            <p className="text-xs font-semibold text-stone-500 uppercase tracking-wider">Registered Users</p>
-            <p className="text-2xl font-bold text-stone-900">{totalUsersAcrossTenants}</p>
+            <p className="text-xs font-semibold text-muted uppercase tracking-wider">Registered Users</p>
+            <p className="text-2xl font-bold text-content">{totalUsersAcrossTenants}</p>
           </div>
         </div>
       </div>
 
       {/* Filter & Search Bar */}
-      <div className="bg-white p-4 rounded-2xl border border-stone-200 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div className="bg-surface p-4 rounded-2xl border border-line shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
         <div className="relative w-full sm:w-80">
-          <Search className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-faint absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             placeholder="Search tenant name or slug..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 bg-stone-50 border border-stone-200 rounded-xl text-sm font-medium focus:bg-white focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:outline-none"
+            className="w-full pl-9 pr-4 py-2 bg-subtle border border-line rounded-xl text-sm font-medium focus:bg-surface focus:ring-2 focus:ring-primary/20 focus:border-primary focus:outline-none"
           />
         </div>
 
@@ -246,7 +246,7 @@ export default function TenantsManagementPage() {
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-3.5 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-semibold text-stone-700 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 focus:outline-none cursor-pointer"
+            className="px-3.5 py-2 bg-subtle border border-line rounded-xl text-xs font-semibold text-content focus:bg-surface focus:ring-2 focus:ring-primary/20 focus:outline-none cursor-pointer"
           >
             <option value="all">All Statuses</option>
             <option value="ACTIVE">Active</option>
@@ -257,7 +257,7 @@ export default function TenantsManagementPage() {
           <select
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value)}
-            className="px-3.5 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-semibold text-stone-700 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 focus:outline-none cursor-pointer"
+            className="px-3.5 py-2 bg-subtle border border-line rounded-xl text-xs font-semibold text-content focus:bg-surface focus:ring-2 focus:ring-primary/20 focus:outline-none cursor-pointer"
           >
             <option value="all">All Types</option>
             <option value="COMPANY">Company</option>
@@ -270,23 +270,23 @@ export default function TenantsManagementPage() {
       </div>
 
       {/* Tenants Table */}
-      <div className="bg-white rounded-2xl border border-stone-200 shadow-sm overflow-hidden">
+      <div className="bg-surface rounded-2xl border border-line shadow-sm overflow-hidden">
         {isLoading ? (
-          <div className="p-12 text-center text-stone-500 flex flex-col items-center gap-3">
-            <Loader2 className="w-8 h-8 animate-spin text-emerald-600" />
+          <div className="p-12 text-center text-muted flex flex-col items-center gap-3">
+            <Loader2 className="w-8 h-8 animate-spin text-primary" />
             <p className="text-sm font-medium">Loading organization tenants...</p>
           </div>
         ) : tenants.length === 0 ? (
-          <div className="p-12 text-center text-stone-500 space-y-3">
-            <Building2 className="w-10 h-10 text-stone-300 mx-auto" />
-            <p className="text-base font-semibold text-stone-800">No tenants found</p>
-            <p className="text-xs text-stone-400">Try clearing search filters or create a new organization tenant.</p>
+          <div className="p-12 text-center text-muted space-y-3">
+            <Building2 className="w-10 h-10 text-faint mx-auto" />
+            <p className="text-base font-semibold text-content">No tenants found</p>
+            <p className="text-xs text-faint">Try clearing search filters or create a new organization tenant.</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-sm">
               <thead>
-                <tr className="bg-stone-50/80 border-b border-stone-200 text-stone-500 text-xs font-semibold uppercase tracking-wider">
+                <tr className="bg-subtle/80 border-b border-line text-muted text-xs font-semibold uppercase tracking-wider">
                   <th className="py-3.5 px-5">Organization</th>
                   <th className="py-3.5 px-4">Slug Identifier</th>
                   <th className="py-3.5 px-4">Type</th>
@@ -296,11 +296,11 @@ export default function TenantsManagementPage() {
                   <th className="py-3.5 px-5 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-stone-200/60 font-medium">
+              <tbody className="divide-y divide-line/60 font-medium">
                 {tenants.map((tenant) => {
                   const isSuspended = tenant.status === 'SUSPENDED';
                   const typeColors: Record<string, string> = {
-                    COMPANY: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+                    COMPANY: 'bg-primary-soft text-primary-strong border-primary/25',
                     GOVERNMENT: 'bg-blue-50 text-blue-800 border-blue-200',
                     NGO: 'bg-purple-50 text-purple-800 border-purple-200',
                     COOPERATIVE: 'bg-amber-50 text-amber-800 border-amber-200',
@@ -308,27 +308,27 @@ export default function TenantsManagementPage() {
                   };
 
                   return (
-                    <tr key={tenant.id} className="hover:bg-stone-50/50 transition-colors">
+                    <tr key={tenant.id} className="hover:bg-subtle/50 transition-colors">
                       <td className="py-4 px-5">
                         <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-xl bg-stone-100 border border-stone-200 flex items-center justify-center font-bold text-stone-700 text-sm">
+                          <div className="w-10 h-10 rounded-xl bg-subtle border border-line flex items-center justify-center font-bold text-content text-sm">
                             {tenant.name.substring(0, 2).toUpperCase()}
                           </div>
                           <div>
-                            <span className="font-semibold text-stone-900 block">{tenant.name}</span>
-                            <span className="text-xs text-stone-400 font-mono">ID: {tenant.id.substring(0, 8)}...</span>
+                            <span className="font-semibold text-content block">{tenant.name}</span>
+                            <span className="text-xs text-faint font-mono">ID: {tenant.id.substring(0, 8)}...</span>
                           </div>
                         </div>
                       </td>
 
-                      <td className="py-4 px-4 font-mono text-xs text-stone-700">
-                        <span className="px-2 py-1 bg-stone-100 rounded-md border border-stone-200">
+                      <td className="py-4 px-4 font-mono text-xs text-content">
+                        <span className="px-2 py-1 bg-subtle rounded-md border border-line">
                           {tenant.slug}
                         </span>
                       </td>
 
                       <td className="py-4 px-4">
-                        <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold border ${typeColors[tenant.type] || 'bg-stone-100 text-stone-700 border-stone-200'}`}>
+                        <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold border ${typeColors[tenant.type] || 'bg-subtle text-content border-line'}`}>
                           {tenant.type}
                         </span>
                       </td>
@@ -338,7 +338,7 @@ export default function TenantsManagementPage() {
                           className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold ${
                             isSuspended
                               ? 'bg-amber-50 text-amber-700 border border-amber-200'
-                              : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                              : 'bg-primary-soft text-primary-strong border border-primary/25'
                           }`}
                         >
                           <span className={`w-1.5 h-1.5 rounded-full ${isSuspended ? 'bg-amber-500' : 'bg-emerald-500'}`} />
@@ -347,13 +347,13 @@ export default function TenantsManagementPage() {
                       </td>
 
                       <td className="py-4 px-4">
-                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-stone-700 bg-stone-100 px-2.5 py-1 rounded-lg border border-stone-200">
-                          <Users className="w-3.5 h-3.5 text-stone-500" />
+                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-content bg-subtle px-2.5 py-1 rounded-lg border border-line">
+                          <Users className="w-3.5 h-3.5 text-muted" />
                           {tenant.usersCount || 0}
                         </span>
                       </td>
 
-                      <td className="py-4 px-4 text-xs text-stone-500">
+                      <td className="py-4 px-4 text-xs text-muted">
                         {new Date(tenant.createdAt).toLocaleDateString()}
                       </td>
 
@@ -362,7 +362,7 @@ export default function TenantsManagementPage() {
                           <button
                             onClick={() => handleOpenEdit(tenant)}
                             title="Edit Tenant"
-                            className="p-1.5 hover:bg-stone-100 rounded-lg text-stone-600 transition-colors"
+                            className="p-1.5 hover:bg-subtle rounded-lg text-muted transition-colors"
                           >
                             <Edit3 className="w-4 h-4" />
                           </button>
@@ -372,7 +372,7 @@ export default function TenantsManagementPage() {
                             title={isSuspended ? 'Reactivate Tenant' : 'Suspend Tenant'}
                             className={`p-1.5 rounded-lg transition-colors ${
                               isSuspended
-                                ? 'hover:bg-emerald-50 text-emerald-600'
+                                ? 'hover:bg-primary-soft text-primary'
                                 : 'hover:bg-amber-50 text-amber-600'
                             }`}
                           >
@@ -398,22 +398,22 @@ export default function TenantsManagementPage() {
 
         {/* Pagination Footer */}
         {pagination.totalPages > 1 && (
-          <div className="p-4 border-t border-stone-200 flex items-center justify-between bg-stone-50/50">
-            <span className="text-xs text-stone-500">
+          <div className="p-4 border-t border-line flex items-center justify-between bg-subtle/50">
+            <span className="text-xs text-muted">
               Page {pagination.page} of {pagination.totalPages} ({pagination.total} total)
             </span>
             <div className="flex items-center gap-2">
               <button
                 disabled={pagination.page <= 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="p-1.5 bg-white border border-stone-200 rounded-lg text-stone-600 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-stone-50"
+                className="p-1.5 bg-surface border border-line rounded-lg text-muted disabled:opacity-50 disabled:cursor-not-allowed hover:bg-subtle"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
               <button
                 disabled={pagination.page >= pagination.totalPages}
                 onClick={() => setPage((p) => p + 1)}
-                className="p-1.5 bg-white border border-stone-200 rounded-lg text-stone-600 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-stone-50"
+                className="p-1.5 bg-surface border border-line rounded-lg text-muted disabled:opacity-50 disabled:cursor-not-allowed hover:bg-subtle"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
@@ -440,24 +440,24 @@ export default function TenantsManagementPage() {
               animate={{ x: 0 }}
               exit={{ x: "100%" }}
               transition={{ type: "spring", damping: 25, stiffness: 200 }}
-              className="relative w-full max-w-md bg-white h-full shadow-2xl flex flex-col z-10 border-l border-stone-200"
+              className="relative w-full max-w-md bg-surface h-full shadow-2xl flex flex-col z-10 border-l border-line"
             >
               {/* Header */}
-              <div className="p-6 border-b border-stone-100 flex items-center justify-between bg-stone-50/50">
+              <div className="p-6 border-b border-line flex items-center justify-between bg-subtle/50">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100">
+                  <div className="w-10 h-10 rounded-xl bg-primary-soft text-primary flex items-center justify-center border border-primary/20">
                     <Building2 className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="font-bold text-stone-900 text-base">
+                    <h3 className="font-bold text-content text-base">
                       {editingTenant ? 'Edit Tenant Organization' : 'Create Tenant Organization'}
                     </h3>
-                    <p className="text-xs text-stone-500">Configure organization slug and instance parameters.</p>
+                    <p className="text-xs text-muted">Configure organization slug and instance parameters.</p>
                   </div>
                 </div>
                 <button
                   onClick={() => setIsModalOpen(false)}
-                  className="p-2 text-stone-400 hover:text-stone-600 rounded-xl hover:bg-stone-100 transition-colors"
+                  className="p-2 text-faint hover:text-muted rounded-xl hover:bg-subtle transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -467,7 +467,7 @@ export default function TenantsManagementPage() {
               <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-6 space-y-5 flex flex-col justify-between">
                 <div className="space-y-5">
                   <div>
-                    <label className="block text-xs font-semibold text-stone-700 uppercase tracking-wider mb-1.5">
+                    <label className="block text-xs font-semibold text-content uppercase tracking-wider mb-1.5">
                       Organization Name *
                     </label>
                     <input
@@ -476,12 +476,12 @@ export default function TenantsManagementPage() {
                       placeholder="e.g. AgriCorp West Africa"
                       value={formData.name}
                       onChange={handleNameChange}
-                      className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-sm font-medium focus:bg-white focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:outline-none"
+                      className="w-full px-3.5 py-2.5 bg-subtle border border-line rounded-xl text-sm font-medium focus:bg-surface focus:ring-2 focus:ring-primary/20 focus:border-primary focus:outline-none"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-stone-700 uppercase tracking-wider mb-1.5">
+                    <label className="block text-xs font-semibold text-content uppercase tracking-wider mb-1.5">
                       Slug Identifier *
                     </label>
                     <input
@@ -490,19 +490,19 @@ export default function TenantsManagementPage() {
                       placeholder="e.g. agricorp-west"
                       value={formData.slug}
                       onChange={(e) => setFormData({ ...formData, slug: e.target.value })}
-                      className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-sm font-mono focus:bg-white focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:outline-none"
+                      className="w-full px-3.5 py-2.5 bg-subtle border border-line rounded-xl text-sm font-mono focus:bg-surface focus:ring-2 focus:ring-primary/20 focus:border-primary focus:outline-none"
                     />
-                    <p className="text-[11px] text-stone-400 mt-1">Unique header identifier used in API calls (`x-tenant`).</p>
+                    <p className="text-[11px] text-faint mt-1">Unique header identifier used in API calls (`x-tenant`).</p>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-stone-700 uppercase tracking-wider mb-1.5">
+                    <label className="block text-xs font-semibold text-content uppercase tracking-wider mb-1.5">
                       Organization Type *
                     </label>
                     <select
                       value={formData.type}
                       onChange={(e) => setFormData({ ...formData, type: e.target.value })}
-                      className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-sm font-medium focus:bg-white focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:outline-none cursor-pointer"
+                      className="w-full px-3.5 py-2.5 bg-subtle border border-line rounded-xl text-sm font-medium focus:bg-surface focus:ring-2 focus:ring-primary/20 focus:border-primary focus:outline-none cursor-pointer"
                     >
                       <option value="COMPANY">Company / Enterprise</option>
                       <option value="GOVERNMENT">Government Agency</option>
@@ -514,11 +514,11 @@ export default function TenantsManagementPage() {
                 </div>
 
                 {/* Footer Buttons */}
-                <div className="pt-6 mt-auto flex items-center justify-end gap-3 border-t border-stone-100">
+                <div className="pt-6 mt-auto flex items-center justify-end gap-3 border-t border-line">
                   <button
                     type="button"
                     onClick={() => setIsModalOpen(false)}
-                    className="px-4 py-2.5 bg-stone-100 hover:bg-stone-200 text-stone-700 font-semibold text-sm rounded-xl transition-colors"
+                    className="px-4 py-2.5 bg-subtle hover:bg-line text-content font-semibold text-sm rounded-xl transition-colors"
                   >
                     Cancel
                   </button>
@@ -526,7 +526,7 @@ export default function TenantsManagementPage() {
                   <button
                     type="submit"
                     disabled={createTenantMutation.isPending || updateTenantMutation.isPending}
-                    className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm rounded-xl transition-all shadow-sm hover:shadow-md flex items-center gap-2 disabled:opacity-50"
+                    className="px-5 py-2.5 bg-primary hover:bg-primary text-white font-semibold text-sm rounded-xl transition-all shadow-sm hover:shadow-md flex items-center gap-2 disabled:opacity-50"
                   >
                     {(createTenantMutation.isPending || updateTenantMutation.isPending) && (
                       <Loader2 className="w-4 h-4 animate-spin" />

@@ -3,11 +3,11 @@ import { FAQItem } from "../ui/FAQItem";
 
 export default function FAQSection() {
   return (
-    <section id="faq" className="py-16 sm:py-20 bg-stone-50 dark:bg-stone-950">
+    <section id="faq" className="py-16 sm:py-20 bg-subtle dark:bg-stone-950">
       <div className="max-w-4xl mx-auto px-4 sm:px-6">
 
         {/* TITLE */}
-        <h2 className="text-3xl sm:text-4xl font-bold text-stone-900 dark:text-stone-100 mb-10 sm:mb-14 text-center">
+        <h2 className="text-3xl sm:text-4xl font-bold text-content dark:text-stone-100 mb-10 sm:mb-14 text-center">
           Frequently Asked Questions
         </h2>
 
@@ -44,10 +44,10 @@ export default function FAQSection() {
               key={i}
               className="
             group rounded-2xl
-            bg-white dark:bg-stone-900/40
-            border border-stone-200/60 dark:border-stone-800/60
+            bg-surface dark:bg-stone-900/40
+            border border-line/60 dark:border-stone-800/60
             p-5 sm:p-6
-            hover:border-stone-300 dark:hover:border-stone-700
+            hover:border-line-strong dark:hover:border-stone-700
             hover:shadow-md hover:-translate-y-0.5
             transition-all duration-300
           "
@@ -56,7 +56,7 @@ export default function FAQSection() {
               {/* QUESTION */}
               <h3 className="
             text-base sm:text-lg font-semibold
-            text-stone-900 dark:text-stone-100
+            text-content dark:text-stone-100
             flex items-start gap-3
           ">
                 <span className="text-green-600 mt-1">Q.</span>
@@ -67,14 +67,14 @@ export default function FAQSection() {
               <p className="
             mt-3 pl-6 sm:pl-7
             text-sm sm:text-base
-            text-stone-600 dark:text-stone-400
+            text-muted dark:text-faint
             leading-relaxed
           ">
                 {item.a}
               </p>
 
               {/* subtle accent line */}
-              <div className="mt-4 h-px bg-stone-100 dark:bg-stone-800 group-hover:bg-gradient-to-r group-hover:from-green-500 group-hover:to-emerald-500 transition-all" />
+              <div className="mt-4 h-px bg-subtle dark:bg-stone-800 group-hover:bg-gradient-to-r group-hover:from-green-500 group-hover:to-emerald-500 transition-all" />
             </div>
           ))}
 

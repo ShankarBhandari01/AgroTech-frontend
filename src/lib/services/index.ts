@@ -18,7 +18,9 @@ let dashboardApiService: DashboardApiService | null = null;
 let farmerService: FarmerService | null = null;
 
 export function initializeServices() {
-  const baseUrl = process.env.NEXT_PUBLIC_API_URL_DEMO!;
+  const baseUrl = typeof window !== "undefined"
+    ? "/api/proxy"
+    : (process.env.NEXT_PUBLIC_API_URL_DEMO || "http://127.0.0.1:8080/api/v1");
 
   // Initialise storage first
   storageRepo = new StorageRepository({ prefix: "agri_" });
@@ -37,18 +39,33 @@ export function initializeServices() {
     getToken: () => authRepository?.getToken() ?? null,
     onUnauthorized: async () => {
       try {
-        // Hit Next.js Server Route to refresh token safely
+        // Send THIS tab's own refresh token (sessionStorage-backed) — previously this route was
+        // called with no body at all, so it silently refreshed whichever session happened to be
+        // in the shared browser-wide cookie, not necessarily this tab's own user.
+        //
+        // Bounded with a 12s timeout: without it, a slow/unreachable backend (common right after
+        // the user returns to a long-idle tab) leaves this fetch hanging forever, so the `me` query
+        // that awaits it never settles and AuthGuard is stuck on "Authenticating…" indefinitely.
+        // On timeout we abort → treat as a failed refresh → the session is torn down and the user
+        // is sent to /login rather than staring at a spinner.
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 12000);
         const res = await fetch("/api/auth/session/refresh", {
           method: "POST",
           headers: {
-            "Content-Type": "application/json"
-          }
-        });
-        
-        const data = await res.json();
-        
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ refreshToken: authRepository?.getRefreshToken() }),
+          signal: controller.signal,
+        }).finally(() => clearTimeout(timeoutId));
+
+        const data = await res.json().catch(() => ({}));
+
         if (res.ok && data.success) {
-           authRepository?.setTokens(data.tokens.accessToken);
+           // Store BOTH tokens — the refresh token rotates on every use, so failing to persist
+           // the new one here meant the *second* refresh attempt would always fail (it would
+           // present an already-consumed token).
+           authRepository?.setTokens(data.accessToken, data.refreshToken);
            return true;
         } else {
            if (typeof window !== "undefined") {

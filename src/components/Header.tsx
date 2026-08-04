@@ -1,17 +1,37 @@
 'use client';
 
-import { Bell, Search, RefreshCw, Menu } from 'lucide-react';
-import { useState } from 'react';
+import { Search, RefreshCw, Command, Sparkles, Activity } from 'lucide-react';
+import { useState, useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import NotificationPopover from './notification/NotificationPopover';
+import { ThemeToggle } from './theme/ThemeToggle';
 
 export default function Header() {
   const [refreshing, setRefreshing] = useState(false);
+  const [timeString, setTimeString] = useState<string>('');
   const pathname = usePathname();
+
+  useEffect(() => {
+    const updateClock = () => {
+      setTimeString(
+        new Date().toLocaleTimeString('en-GB', {
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+        })
+      );
+    };
+    updateClock();
+    const interval = setInterval(updateClock, 1000);
+    return () => clearInterval(interval);
+  }, []);
 
   const handleRefresh = () => {
     setRefreshing(true);
-    setTimeout(() => setRefreshing(false), 1200);
+    setTimeout(() => {
+      setRefreshing(false);
+      window.location.reload();
+    }, 800);
   };
 
   // Determine dynamic title and subtitle based on route
@@ -20,86 +40,87 @@ export default function Header() {
 
   if (pathname.includes('/dashboard/alerts')) {
     title = "Alert Management";
-    subtitle = "Review and assign intervention alerts";
+    subtitle = "Review and assign real-time intervention alerts";
   } else if (pathname.includes('/dashboard/map')) {
     title = "Risk Mapping";
-    subtitle = "Geospatial view of active agricultural risks";
+    subtitle = "Geospatial view of active agricultural risks across monitored zones";
   } else if (pathname.includes('/dashboard/reports')) {
     title = "Reports & Analytics";
-    subtitle = "Performance metrics and intervention logs";
+    subtitle = "Performance metrics, intervention logs, and seasonal trends";
   } else if (pathname.includes('/dashboard/crop-health')) {
     title = "Crop Health Monitoring";
-    subtitle = "Real-time NDVI analysis, pest pressure, and yields";
+    subtitle = "Real-time Sentinel-2 NDVI analysis, pest pressure, and ML yields";
   } else if (pathname.includes('/dashboard/farmers')) {
     title = "Farmer Directory";
-    subtitle = "Manage and view farmer profiles";
+    subtitle = "Manage registered farmer profiles and vulnerability scores";
   } else if (pathname.includes('/dashboard/settings')) {
     title = "System Settings";
-    subtitle = "Configure thresholds, notifications, and access";
+    subtitle = "Configure risk thresholds, notifications, and organization policies";
   } else if (pathname.includes('/dashboard/tenants')) {
     title = "Tenant & Organization Management";
-    subtitle = "Manage multi-tenant organization instances, domains, and access states across the platform";
+    subtitle = "Manage multi-tenant organization instances, domains, and access states";
   } else if (pathname.includes('/dashboard/users')) {
     title = "User Management";
-    subtitle = "Manage roles, access, and sessions across the platform";
+    subtitle = "Manage RBAC roles, access privileges, and user sessions";
   }
 
   return (
-    <header className="sticky top-0 z-20 bg-white/90 backdrop-blur border-b border-stone-200 px-4 sm:px-6 py-3 sm:py-4">
-
-      <div className="flex items-center justify-between gap-3">
-        {/* LEFT */}
-        <div className="min-w-0 flex-1 flex items-center gap-3">
-          {/* Mobile menu button (placeholder if needed later) */}
-          <button className="md:hidden p-1 text-stone-500 hover:text-stone-700">
-            <Menu className="w-5 h-5" />
-          </button>
-          
-          <div>
-            <h1 className="text-base sm:text-lg md:text-xl font-bold text-stone-800 truncate">
+    <header className="sticky top-0 z-20 bg-surface/85 backdrop-blur-xl border-b border-line px-4 sm:px-6 py-3 transition-all">
+      <div className="flex items-center justify-between gap-4">
+        {/* Left Title Area */}
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2">
+            <h1 className="text-base sm:text-lg font-bold text-content tracking-tight truncate">
               {title}
             </h1>
+            <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-primary-soft text-primary-strong border border-primary/20">
+              <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
+              Live Telemetry
+            </span>
+          </div>
 
           {subtitle && (
-            <p className="text-xs sm:text-sm text-stone-500 truncate">
+            <p className="text-xs text-muted truncate mt-0.5">
               {subtitle}
             </p>
           )}
-          </div>
         </div>
 
-        {/* RIGHT */}
-        <div className="flex items-center gap-1 sm:gap-2 md:gap-3 flex-shrink-0">
-
-          {/* Search - only md+ */}
-          <div className="hidden md:block relative">
-            <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
+        {/* Right Actions Area */}
+        <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
+          {/* Global Search Bar */}
+          <div className="hidden md:flex items-center relative">
+            <Search className="w-3.5 h-3.5 text-faint absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
-              placeholder="Search..."
-              className="pl-9 pr-3 py-1.5 text-sm bg-stone-50 border border-stone-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 w-40 lg:w-56"
+              placeholder="Search farmers, alerts..."
+              className="pl-8 pr-12 py-1.5 text-xs bg-subtle/70 hover:bg-subtle border border-line rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary focus:bg-surface text-content placeholder:text-faint w-44 lg:w-64 transition-all"
             />
+            <kbd className="absolute right-2.5 top-1/2 -translate-y-1/2 hidden lg:inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] font-semibold font-mono text-faint bg-surface border border-line rounded pointer-events-none">
+              <Command className="w-2.5 h-2.5" />K
+            </kbd>
           </div>
 
-          {/* Refresh */}
+          {/* Theme Toggle */}
+          <ThemeToggle />
+
+          {/* Refresh Button */}
           <button
             onClick={handleRefresh}
-            className="p-2 hover:bg-stone-100 rounded-lg transition text-stone-500"
-            title="Refresh"
+            disabled={refreshing}
+            className="p-2 hover:bg-subtle border border-transparent hover:border-line rounded-xl transition text-muted hover:text-content active:scale-95 disabled:opacity-50"
+            title="Refresh Data"
           >
-            <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin text-primary' : ''}`} />
           </button>
 
-          {/* Notifications */}
+          {/* Notifications Popover */}
           <NotificationPopover />
 
-          {/* Time - only lg+ */}
-          <div className="hidden lg:block text-xs text-stone-400 font-mono ml-2">
-            {new Date().toLocaleTimeString('en-GB', {
-              hour: '2-digit',
-              minute: '2-digit',
-            })}{' '}
-            EAT
+          {/* Live Server Clock */}
+          <div className="hidden lg:flex items-center gap-1.5 px-2.5 py-1 bg-subtle/80 border border-line rounded-xl text-xs text-muted font-mono">
+            <Activity className="w-3 h-3 text-primary" />
+            <span>{timeString || '00:00:00'}</span>
           </div>
         </div>
       </div>

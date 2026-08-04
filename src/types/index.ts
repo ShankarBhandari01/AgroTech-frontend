@@ -15,22 +15,49 @@ export interface Pagination {
   hasPreviousPage: boolean;
 }
 
+/**
+ * A single land plot. A farmer owns zero-or-more (1:N). Mirrors the backend FarmResponse:
+ * `crops` and `farmCoordinates` arrive from the API as JSON *text* and are parsed to arrays by
+ * `normalizeFarmer` before reaching components.
+ */
+export interface Farm {
+  id?: string;
+  farmerProfileId?: string;
+  farmSize?: string;
+  latitude?: number;
+  longitude?: number;
+  location?: string;
+  state?: string;
+  lga?: string;
+  landTenure?: string;
+  farmPhoto?: string;
+  crops?: string[];
+  farmCoordinates?: { lat: number; lng: number }[];
+  createdAt?: string;
+  updatedAt?: string;
+}
+
 export interface Farmer {
   id?: string;
+  createdBy?: string;
   firstName: string;
   lastName?: string;
   email: string;
   age?: number;
   phone: string;
-  state: string;
-  farmSize?: string;
-  location?: string;
   address?: string;
-  lga: string;
-  crops?: string[];
   status: FarmerStatus;
   tenantId?: string;
   profilePicture: string;
+  /** All land plots for this farmer (1:N). */
+  farms: Farm[];
+  // Convenience mirrors of the primary plot (farms[0]) so existing list/table UI keeps working.
+  // Prefer reading `farms` directly in new code.
+  state?: string;
+  farmSize?: string;
+  location?: string;
+  lga?: string;
+  crops?: string[];
 }
 // Auth Types
 export interface User {
@@ -41,8 +68,10 @@ export interface User {
   phone: string;
   address: string;
   tenantId: string;
+  /** Memorable per-user reference number, e.g. "FX-FRM-000123" (server-assigned, immutable). */
+  referenceNo?: string;
 
-  roles: UserRolesList[];
+  roles: Role[];
   tenant: Tenant;
 
   createdAt: string;
@@ -53,6 +82,8 @@ export interface Tenant {
   id: string;
   name: string;
   slug: string;
+  /** Short branded tenant code that leads user reference numbers, e.g. "FX". */
+  code?: string;
   type: string;
   status: string;
   createdAt: string;
@@ -81,10 +112,11 @@ export type Token = {
   accessToken: string;
   refreshToken: string;
 };
+// Matches the Kotlin backend's actual LoginResponse: {token, refreshToken} — flat, no `tokens`
+// wrapper, no `user` object (the full profile lives behind /auth/me, not the login response).
 export interface AuthResponse {
-  message?: string;
-  tokens: Token;
-  user: User;
+  token: string;
+  refreshToken: string;
 }
 
 export interface AuthError {
@@ -210,6 +242,9 @@ export interface RegisterUserType extends LoginType {
   lastName: string;
   phone: string;
   address: string;
+  // UI-facing role selection ('farmer' | 'buyer' | 'admin') — mapped to the backend's
+  // `roles: string[]` (role names like "FARMER") in AuthApiService.register(), since the two
+  // shapes don't line up 1:1 (the backend has no dedicated "buyer" role yet).
   roleId: string;
   userProfile?: Record<string, any>;
 }
@@ -243,13 +278,17 @@ export interface AlertTrendData {
   low: number;
 }
 
+// Matches the Kotlin backend's actual envelope exactly: {success, message, data}. `meta`/
+// `timestamp` aren't sent either but are kept optional here since some callers pass them through
+// defensively; there used to be a `reports: T` field mirroring an old NestJS shape the backend
+// never actually returns — every real caller read it as `data` instead, so it was just a type-level
+// footgun (TS let you write `response.data.reports` and it silently compiled to `undefined`).
 export interface ApiResponse<T, M = undefined> {
   success: boolean;
   message: string;
   data: T;
-  reports: T;
   meta?: M;
-  timestamp: string;
+  timestamp?: string;
 }
 
 export interface WeatherReport {

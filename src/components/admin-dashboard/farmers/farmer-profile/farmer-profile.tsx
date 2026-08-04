@@ -1,39 +1,30 @@
-import { useEffect, useState, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Calendar, Ruler, Clock, Cpu, Activity, Info, Loader2, AlertTriangle, CheckCircle, XCircle, MapPin, Edit3, Save, AlertOctagon, User, Sprout, Camera
 } from 'lucide-react';
 import { PermissionGuard } from '@/components/auth/PermissionGuard';
 import { Farmer } from '@/types';
 import { advisories, InfoRow, StatusPill } from '../farmers';
-import { useRunPredictionMutation } from '@/lib/queries/farmers/farmers';
+import { FarmerRiskAssessment } from '@/components/farmers/FarmerRiskAssessment';
 import { useReviewFarmerMutation, useUpdateUserMutation } from '@/lib/queries/dashboard/dashboard';
 import { useCurrentUser } from '@/lib/queries/login/auth';
 import { RoleEnum } from '@/lib/core/useRBAC';
-import { socketService, getAuthRepository } from '@/lib/services';
+import { PhotoUploadField } from '@/components/ui/PhotoUploadField';
 
 const detailTabs = ['Overview', 'Farm Info', 'Activity', 'Risk Assessment'];
 
 export function FarmerProfile({ farmer, onEditingChange }: { farmer: Farmer; onEditingChange?: (editing: boolean) => void }) {
   const [tab, setTab] = useState('Overview');
 
-  // Prediction job states
-  const [modelName, setModelName] = useState("farmerXential_model");
-  const [modelAlias, setModelAlias] = useState("prod");
-  const [predictionJobId, setPredictionJobId] = useState<string | null>(null);
-  const [predictionStatus, setPredictionStatus] = useState<string | null>(null);
-  const [predictionResult, setPredictionResult] = useState<any>(null);
-  const [predictionError, setPredictionError] = useState<string | null>(null);
-  const [currentStep, setCurrentStep] = useState<number>(-1);
-  const [isMLAvailable, setIsMLAvailable] = useState(true);
-  const [mlUnavailableReason, setMlUnavailableReason] = useState<string | null>(null);
-  const timeoutRef = useRef<any>(null);
+  // ML risk-assessment now runs through the shared <FarmerRiskAssessment/> panel (usePredictionPipeline),
+  // so the queue/socket/prediction state that used to live here is gone — no duplication.
 
   const { data: currentUser } = useCurrentUser();
   const isAdmin = currentUser?.roles?.some(
     (r: any) => r.role?.name?.toUpperCase() === RoleEnum.ADMIN || r.role?.name?.toUpperCase() === RoleEnum.SUPER_ADMIN
   );
 
-  const profile = (farmer as any).profile || {};
+  const profile = (farmer as any).profile || (farmer as any).farmer || {};
   const [isEditing, setIsEditingState] = useState(false);
 
   const setIsEditing = (editing: boolean) => {
@@ -41,7 +32,6 @@ export function FarmerProfile({ farmer, onEditingChange }: { farmer: Farmer; onE
     onEditingChange?.(editing);
   };
 
-  const runPredictionMutation = useRunPredictionMutation();
   const reviewFarmerMutation = useReviewFarmerMutation();
   const updateUserMutation = useUpdateUserMutation();
 
@@ -49,6 +39,35 @@ export function FarmerProfile({ farmer, onEditingChange }: { farmer: Farmer; onE
   const [rejectReason, setRejectReason] = useState("");
   const isPending = profile.verificationStatus === 'PENDING';
   const isRejected = profile.verificationStatus === 'REJECTED';
+
+  const resetFormFromFarmer = () => {
+    const p = (farmer as any).profile || (farmer as any).farmer || {};
+    setEditForm({
+      firstName: farmer.firstName || '',
+      lastName: farmer.lastName || '',
+      email: farmer.email || '',
+      phone: farmer.phone || '',
+      state: p.state || '',
+      lga: p.lga || '',
+      location: p.location || farmer.address || '',
+      farmSize: p.farmSize || '',
+      nin: p.nin || '',
+      gender: p.gender || '',
+      educationLevel: p.educationLevel || '',
+      landTenure: p.landTenure || '',
+      incomeBand: p.incomeBand || '',
+      dateOfBirth: p.dateOfBirth ? new Date(p.dateOfBirth).toISOString().split('T')[0] : '',
+      householdSize: p.householdSize?.toString() || '',
+      dependents: p.dependents?.toString() || '',
+      crops: p.crops ? (Array.isArray(p.crops) ? p.crops.join(', ') : p.crops) : '',
+      latitude: p.latitude?.toString() || '',
+      longitude: p.longitude?.toString() || '',
+      profilePicture: p.profilePicture || '',
+      farmPhoto: p.farmPhoto || '',
+      supportReceived: p.supportReceived || '',
+      marketAccess: p.marketAccess || '',
+    });
+  };
 
   const [editForm, setEditForm] = useState({
     firstName: farmer.firstName || '',
@@ -75,6 +94,15 @@ export function FarmerProfile({ farmer, onEditingChange }: { farmer: Farmer; onE
     supportReceived: profile.supportReceived || '',
     marketAccess: profile.marketAccess || '',
   });
+
+  useEffect(() => {
+    resetFormFromFarmer();
+  }, [farmer]);
+
+  const handleCancelEdit = () => {
+    resetFormFromFarmer();
+    setIsEditing(false);
+  };
 
   const handleSaveProfile = async () => {
     try {
@@ -117,113 +145,6 @@ export function FarmerProfile({ farmer, onEditingChange }: { farmer: Farmer; onE
     }
   };
   const riskScore = profile.vulnerabilityScore;
-
-  useEffect(() => {
-    // Check initial socket connection and register status listener
-    const token = getAuthRepository().getToken();
-    socketService.connect(token || undefined);
-
-    const handleMLStatus = (data: { available: boolean; reason: string }) => {
-      console.log("ML Service status update received via socket:", data);
-      setIsMLAvailable(data.available);
-      setMlUnavailableReason(data.reason);
-    };
-
-    socketService.on("mlServiceStatus", handleMLStatus);
-
-    return () => {
-      socketService.off("mlServiceStatus", handleMLStatus);
-      if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    };
-  }, []);
-
-  const handleRunPrediction = async () => {
-    setPredictionError(null);
-    setPredictionResult(null);
-    setPredictionStatus("initializing");
-    setCurrentStep(0); // Queueing
-
-    // Clear any previous timeout
-    if (timeoutRef.current) {
-      clearTimeout(timeoutRef.current);
-    }
-
-    // Set a client-side safety timeout (45s) to prevent UI from freezing forever
-    timeoutRef.current = setTimeout(() => {
-      setPredictionStatus("failed");
-      setPredictionError("Risk assessment timed out. The ML service may be temporarily unavailable or overloaded. Please try again.");
-
-      socketService.off("predictionStatus", () => {
-
-      });
-    }, 45000);
-
-    try {
-      // Ensure global WebSocket connection is active
-      const token = getAuthRepository().getToken();
-      socketService.connect(token || undefined);
-
-      // Call NestJS prediction endpoint using TanStack Query mutation
-      const res = await runPredictionMutation.mutateAsync({
-        farmerId: farmer.id,
-        modelName,
-        modelAlias
-      });
-
-      const jobId = res?.jobId;
-      if (!jobId) {
-        throw new Error("No prediction jobId returned from server.");
-      }
-
-      setPredictionJobId(jobId);
-
-      // Join prediction room
-      socketService.emit("joinPredictionRoom", { jobId });
-
-      // Listen for realtime progress events
-      const handlePredictionStatus = (data: any) => {
-        console.log("Realtime socket message received:", data);
-        if (data.jobId !== jobId) return;
-
-        if (data.status === "active") {
-          setPredictionStatus("active");
-          setCurrentStep(1); // Extracting features & OpenMeteo weather
-        } else if (data.status === "processing") {
-          setPredictionStatus("processing");
-          setCurrentStep(2); // Classifying Risk Model
-        } else if (data.status === "completed") {
-          setPredictionStatus("completed");
-          setCurrentStep(3); // Complete
-          // Extract the actual prediction object from the result payload
-          const actualResult = data.result?.prediction || data.result;
-          setPredictionResult(actualResult);
-          socketService.off("predictionStatus", handlePredictionStatus);
-          if (timeoutRef.current) clearTimeout(timeoutRef.current);
-        } else if (data.status === "failed") {
-          setPredictionStatus("failed");
-          setPredictionError(data.error);
-          socketService.off("predictionStatus", handlePredictionStatus);
-          if (timeoutRef.current) clearTimeout(timeoutRef.current);
-        }
-      };
-
-      socketService.on("predictionStatus", handlePredictionStatus);
-
-    } catch (err: any) {
-      console.error("Prediction trigger failed:", err);
-      setPredictionStatus("failed");
-      if (timeoutRef.current) clearTimeout(timeoutRef.current);
-
-      const is503 = err.status === 503 || err.response?.status === 503 || err.message?.includes("503");
-      const isCircuitBreaker = err.message?.includes("Circuit Breaker") || err.response?.data?.message?.includes("Circuit Breaker");
-
-      if (is503 || isCircuitBreaker) {
-        setPredictionError("The ML service is temporarily overloaded (Circuit Breaker active). Please wait 30 seconds for the service to recover and try again.");
-      } else {
-        setPredictionError(err.response?.data?.message || err.message || "Failed to initialize assessment job.");
-      }
-    }
-  };
 
   useEffect(() => {
     setTab('Overview');
@@ -341,190 +262,7 @@ export function FarmerProfile({ farmer, onEditingChange }: { farmer: Farmer; onE
         );
 
       case 'Risk Assessment':
-        return (
-          <div className="space-y-6">
-            {/* AI Controller Section */}
-            <div className="bg-stone-50 border border-stone-200 rounded-2xl p-5 space-y-4">
-              <h3 className="text-sm font-semibold text-stone-800 uppercase tracking-wider mb-2">
-                AI Model Control
-              </h3>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="text-stone-500 text-xs block mb-1">Select AI Model</label>
-                  <select
-                    value={modelName}
-                    onChange={(e) => setModelName(e.target.value)}
-                    className="w-full bg-white border border-stone-200 rounded-lg p-2 text-xs text-stone-800 focus:outline-none focus:ring-1 focus:ring-emerald-500"
-                  >
-                    <option value="farmerXential_model">farmerXential Model (Default)</option>
-                    <option value="alternative_risk_model">Alternative XGBoost Classifier</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="text-stone-500 text-xs block mb-1">Model Alias / Phase</label>
-                  <select
-                    value={modelAlias}
-                    onChange={(e) => setModelAlias(e.target.value)}
-                    className="w-full bg-white border border-stone-200 rounded-lg p-2 text-xs text-stone-800 focus:outline-none focus:ring-1 focus:ring-emerald-500"
-                  >
-                    <option value="prod">Production (prod)</option>
-                    <option value="staging">Staging (staging)</option>
-                    <option value="latest">Latest Run (latest)</option>
-                  </select>
-                </div>
-              </div>
-
-              {!isMLAvailable && (
-                <div className="p-3 bg-amber-50 border border-amber-200 text-amber-700 text-xs rounded-xl flex gap-2">
-                  <AlertTriangle className="flex-shrink-0 mt-0.5" size={16} />
-                  <div>
-                    <span className="font-semibold block mb-0.5">Prediction Model Offline</span>
-                    <span>{mlUnavailableReason || "The early warning model service is currently offline. Please wait for it to recover."}</span>
-                  </div>
-                </div>
-              )}
-
-              <button
-                onClick={handleRunPrediction}
-                disabled={!isMLAvailable || predictionStatus === "initializing" || predictionStatus === "active" || predictionStatus === "processing"}
-                className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-medium py-2.5 px-4 rounded-xl transition duration-200 flex items-center justify-center gap-2 disabled:opacity-50"
-              >
-                {predictionStatus === "initializing" || predictionStatus === "active" || predictionStatus === "processing" ? (
-                  <>
-                    <Loader2 className="w-5 h-5 animate-spin" />
-                    <span>Running Assessment...</span>
-                  </>
-                ) : (
-                  <>
-                    <Cpu size={18} />
-                    <span>Run Model Assessment</span>
-                  </>
-                )}
-              </button>
-            </div>
-
-            {/* Prediction Progress Steps */}
-            {predictionStatus && (
-              <div className="bg-white border border-stone-200 rounded-2xl p-5 space-y-4 shadow-sm">
-                <h3 className="text-sm font-semibold text-stone-800 uppercase tracking-wider flex items-center gap-2">
-                  <Activity className="text-emerald-600 animate-pulse" size={16} /> Assessment Pipeline
-                </h3>
-
-                {/* Step Stepper UI */}
-                <div className="space-y-3.5 mt-2">
-                  <div className="flex items-center gap-3 text-xs">
-                    <span className={`w-5 h-5 rounded-full flex items-center justify-center border font-bold ${currentStep >= 0 ? "bg-emerald-50 text-emerald-600 border-emerald-200" : "bg-stone-50 border-stone-200 text-stone-400"
-                      }`}>
-                      {currentStep > 0 ? "✓" : "1"}
-                    </span>
-                    <span className={currentStep >= 0 ? "text-stone-800 font-semibold" : "text-stone-500"}>
-                      Enqueuing job to BullMQ queue broker
-                    </span>
-                  </div>
-
-                  <div className="flex items-center gap-3 text-xs">
-                    <span className={`w-5 h-5 rounded-full flex items-center justify-center border font-bold ${currentStep >= 1 ? "bg-emerald-50 text-emerald-600 border-emerald-200" : "bg-stone-50 border-stone-200 text-stone-400"
-                      }`}>
-                      {currentStep > 1 ? "✓" : "2"}
-                    </span>
-                    <span className={currentStep >= 1 ? "text-stone-800 font-semibold" : "text-stone-500"}>
-                      FastAPI: Fetching satellite weather telemetry & database parameters
-                    </span>
-                  </div>
-
-                  <div className="flex items-center gap-3 text-xs">
-                    <span className={`w-5 h-5 rounded-full flex items-center justify-center border font-bold ${currentStep >= 2 ? "bg-emerald-50 text-emerald-600 border-emerald-200" : "bg-stone-50 border-stone-200 text-stone-400"
-                      }`}>
-                      {currentStep > 2 ? "✓" : "3"}
-                    </span>
-                    <span className={currentStep >= 2 ? "text-stone-800 font-semibold" : "text-stone-500"}>
-                      Applying ML Classifiers (XGBoost/RandomForest)
-                    </span>
-                  </div>
-
-                  <div className="flex items-center gap-3 text-xs">
-                    <span className={`w-5 h-5 rounded-full flex items-center justify-center border font-bold ${currentStep >= 3 ? "bg-emerald-50 text-emerald-600 border-emerald-200" : "bg-stone-50 border-stone-200 text-stone-400"
-                      }`}>
-                      {currentStep === 3 ? "✓" : "4"}
-                    </span>
-                    <span className={currentStep === 3 ? "text-stone-800 font-semibold" : "text-stone-500"}>
-                      Emitting prediction results
-                    </span>
-                  </div>
-                </div>
-
-                {/* Error State */}
-                {predictionError && (
-                  <div className="p-3.5 bg-red-50 border border-red-100 text-red-600 text-xs rounded-xl flex gap-2">
-                    <Info className="flex-shrink-0 mt-0.5" size={16} />
-                    <span>{predictionError}</span>
-                  </div>
-                )}
-
-                {/* Completed Output Results */}
-                {predictionResult && (
-                  <div className="border-t border-stone-100 pt-5 mt-4 space-y-4">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <span className="text-stone-500 text-xs block uppercase tracking-wider">Assessment Status</span>
-                        <span className={`inline-block px-3 py-1 mt-1 rounded-full text-xs font-bold ${predictionResult.priority_label?.includes("High")
-                            ? "bg-red-50 text-red-600 border border-red-200"
-                            : predictionResult.priority_label?.includes("Medium")
-                              ? "bg-amber-50 text-amber-600 border border-amber-200"
-                              : "bg-emerald-50 text-emerald-600 border border-emerald-200"
-                          }`}>
-                          {predictionResult.priority_label || 'Unknown'}
-                        </span>
-                      </div>
-
-                      {/* Circular Progress Gauge */}
-                      <div className="flex flex-col items-center">
-                        <span className="text-stone-500 text-[10px] uppercase block tracking-wider mb-1">Risk Score</span>
-                        <div className="relative flex items-center justify-center">
-                          <svg className="w-16 h-16 transform -rotate-90">
-                            <circle
-                              cx="32"
-                              cy="32"
-                              r="26"
-                              stroke="#f5f5f4"
-                              strokeWidth="4"
-                              fill="transparent"
-                            />
-                            <circle
-                              cx="32"
-                              cy="32"
-                              r="26"
-                              stroke={predictionResult.priority_label?.includes("High") ? "#ef4444" : "#10b981"}
-                              strokeWidth="4"
-                              fill="transparent"
-                              strokeDasharray={2 * Math.PI * 26}
-                              strokeDashoffset={2 * Math.PI * 26 * (1 - (predictionResult.risk_score_percent || 0) / 100)}
-                            />
-                          </svg>
-                          <span className="absolute text-xs font-bold text-stone-800">
-                            {predictionResult.risk_score_percent || 0}%
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Top Risk Factors list */}
-                    <div>
-                      <span className="text-stone-500 text-xs block uppercase tracking-wider mb-2">Key Risk Factors</span>
-                      <ul className="space-y-1.5 bg-stone-50 p-3 rounded-xl border border-stone-100">
-                        {predictionResult.top_risk_factors?.map((factor: string, idx: number) => (
-                          <li key={idx} className="text-xs text-stone-600 flex items-start gap-2">
-                            <span className="text-emerald-500 font-bold">•</span> {factor}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-        );
+        return <FarmerRiskAssessment farmerId={farmer.id} currentRiskScore={riskScore} />;
 
       default:
         return null;
@@ -577,10 +315,22 @@ export function FarmerProfile({ farmer, onEditingChange }: { farmer: Farmer; onE
             </div>
 
             <div className="flex items-center gap-2">
+              {isEditing && (
+                <button
+                  type="button"
+                  onClick={handleCancelEdit}
+                  className="px-3 py-1.5 text-xs font-semibold text-stone-600 bg-white border border-stone-200 rounded-xl hover:bg-stone-100 shadow-sm transition-all"
+                >
+                  Cancel
+                </button>
+              )}
               <button
                 onClick={() => {
                   if (isEditing) handleSaveProfile();
-                  else setIsEditing(true);
+                  else {
+                    resetFormFromFarmer();
+                    setIsEditing(true);
+                  }
                 }}
                 disabled={updateUserMutation.isPending}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold shadow-sm transition-all ${isEditing
@@ -603,21 +353,12 @@ export function FarmerProfile({ farmer, onEditingChange }: { farmer: Farmer; onE
           {/* EDITING FORM OVERLAY - Premium Sectioned UX/UI */}
           {isEditing && (
             <div className="mt-6 p-6 bg-gradient-to-br from-stone-50 to-emerald-50/20 rounded-3xl border border-stone-200 shadow-lg space-y-6 animate-in fade-in slide-in-from-top-4 duration-300">
-              <div className="flex items-center justify-between border-b border-stone-200/80 pb-4">
-                <div>
-                  <h4 className="text-base font-bold text-stone-900 flex items-center gap-2">
-                    <Edit3 className="w-4 h-4 text-emerald-600" />
-                    Edit Farmer Profile
-                  </h4>
-                  <p className="text-xs text-stone-500 mt-0.5">Update personal details, farm location, crop production, and media URLs.</p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button type="button" onClick={() => setIsEditing(false)} className="px-3 py-1.5 text-xs font-semibold text-stone-600 bg-white border border-stone-200 rounded-xl hover:bg-stone-100 shadow-sm transition-all">Cancel</button>
-                  <button type="button" onClick={handleSaveProfile} disabled={updateUserMutation.isPending} className="px-4 py-1.5 text-xs font-bold text-white bg-emerald-600 rounded-xl hover:bg-emerald-700 shadow-sm flex items-center gap-1.5 transition-all active:scale-95">
-                    {updateUserMutation.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
-                    Save Changes
-                  </button>
-                </div>
+              <div className="border-b border-stone-200/80 pb-4">
+                <h4 className="text-base font-bold text-stone-900 flex items-center gap-2">
+                  <Edit3 className="w-4 h-4 text-emerald-600" />
+                  Edit Farmer Profile
+                </h4>
+                <p className="text-xs text-stone-500 mt-0.5">Update personal details, farm location, crop production, and media URLs.</p>
               </div>
 
               <div className="space-y-6">
@@ -747,25 +488,21 @@ export function FarmerProfile({ farmer, onEditingChange }: { farmer: Farmer; onE
                     <Camera className="w-3.5 h-3.5 text-emerald-600" /> Media & Photos
                   </h5>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-xs font-semibold text-stone-700 mb-1">Profile Picture URL</label>
-                      <input type="url" value={editForm.profilePicture} onChange={(e) => setEditForm({ ...editForm, profilePicture: e.target.value })} placeholder="https://..." className="w-full px-3.5 py-2.5 bg-stone-50/50 border border-stone-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:bg-white focus:outline-none transition-all" />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-stone-700 mb-1">Farm Photo URL</label>
-                      <input type="url" value={editForm.farmPhoto} onChange={(e) => setEditForm({ ...editForm, farmPhoto: e.target.value })} placeholder="https://..." className="w-full px-3.5 py-2.5 bg-stone-50/50 border border-stone-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:bg-white focus:outline-none transition-all" />
-                    </div>
+                    <PhotoUploadField
+                      label="Profile Picture"
+                      kind="PROFILE_PICTURE"
+                      variant="avatar"
+                      value={editForm.profilePicture}
+                      onChange={(key) => setEditForm({ ...editForm, profilePicture: key })}
+                    />
+                    <PhotoUploadField
+                      label="Farm Photo"
+                      kind="FARM_PHOTO"
+                      value={editForm.farmPhoto}
+                      onChange={(key) => setEditForm({ ...editForm, farmPhoto: key })}
+                    />
                   </div>
                 </div>
-              </div>
-
-              {/* Bottom Action Footer */}
-              <div className="flex items-center justify-end gap-3 pt-2">
-                <button type="button" onClick={() => setIsEditing(false)} className="px-4 py-2 text-xs font-semibold text-stone-600 bg-white border border-stone-200 rounded-xl hover:bg-stone-100 shadow-sm transition-all">Cancel</button>
-                <button type="button" onClick={handleSaveProfile} disabled={updateUserMutation.isPending} className="px-5 py-2 text-xs font-bold text-white bg-emerald-600 rounded-xl hover:bg-emerald-700 shadow-md shadow-emerald-600/20 flex items-center gap-1.5 transition-all active:scale-95">
-                  {updateUserMutation.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
-                  Save Changes
-                </button>
               </div>
             </div>
           )}
