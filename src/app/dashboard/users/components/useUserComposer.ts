@@ -217,7 +217,9 @@ export function useUserComposer(editingUser?: any | null, initialRoles?: string[
   }, [steps, validateStep]);
 
   const toggleRole = useCallback((role: string) => {
-    setRoles((prev) => (prev.includes(role) ? prev.filter((r) => r !== role) : [...prev, role]));
+    // Only ONE role is selectable (create and edit): picking a role replaces the selection; clicking
+    // the selected one clears it. Still stored/sent as an array, e.g. ['FARMER'].
+    setRoles((prev) => (prev.length === 1 && prev[0] === role ? [] : [role]));
     setRolesError(undefined);
   }, []);
 
