@@ -256,7 +256,6 @@ export function UserProfileModal({
                           <Detail label="Tenant" value={tenantName || user.tenantId} />
                           <Detail label="Member Since" value={user.createdAt ? new Date(user.createdAt).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' }) : null} />
                           <Detail label="Last Updated" value={user.updatedAt ? new Date(user.updatedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : null} />
-                          <Detail label="User ID" value={user.id} />
                         </div>
                         <div className="flex flex-wrap gap-2 mt-5 pt-4 border-t border-line">
                           {farmer && <span className="inline-flex items-center rounded-lg bg-subtle px-2.5 py-1 text-[11px] font-semibold text-content border border-line">Farmer profile</span>}
