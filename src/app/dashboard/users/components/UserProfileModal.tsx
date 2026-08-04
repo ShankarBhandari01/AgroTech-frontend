@@ -222,6 +222,49 @@ export function UserProfileModal({
                 <div className="max-w-3xl">
                   {activeSection === 'Overview' && (
                     <div className="space-y-6">
+                      <Card title="Account & Status">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
+                          <div>
+                            <DetailLabel>Reference No</DetailLabel>
+                            <p className="text-sm font-mono font-semibold text-primary-strong">{user.referenceNo || '—'}</p>
+                          </div>
+                          <div>
+                            <DetailLabel>Account Status</DetailLabel>
+                            <span className={clsx('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold border', user.status === 'active' ? 'bg-primary-soft text-primary-strong border-primary/25' : 'bg-rose-50 text-rose-700 border-rose-200')}>
+                              {user.status === 'active' ? <CheckCircle2 className="h-3 w-3" /> : <XCircle className="h-3 w-3" />}
+                              {String(user.status || 'unknown').charAt(0).toUpperCase() + String(user.status || 'unknown').slice(1)}
+                            </span>
+                          </div>
+                          <div>
+                            <DetailLabel>Presence</DetailLabel>
+                            <span className="inline-flex items-center gap-1.5 text-sm font-medium text-content">
+                              <span className={clsx('h-2 w-2 rounded-full', isOnline ? 'bg-primary' : 'bg-faint')} />
+                              {isOnline ? 'Online' : hasActiveSession ? 'Signed in' : 'Offline'}
+                            </span>
+                          </div>
+                          {farmer && (
+                            <div>
+                              <DetailLabel>Verification</DetailLabel>
+                              <span className={clsx('inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold border',
+                                farmer.verificationStatus === 'APPROVED' ? 'bg-primary-soft text-primary-strong border-primary/25'
+                                  : farmer.verificationStatus === 'REJECTED' ? 'bg-rose-50 text-rose-700 border-rose-200'
+                                    : 'bg-amber-50 text-amber-700 border-amber-200')}>
+                                {farmer.verificationStatus || 'PENDING'}
+                              </span>
+                            </div>
+                          )}
+                          <Detail label="Tenant" value={tenantName || user.tenantId} />
+                          <Detail label="Member Since" value={user.createdAt ? new Date(user.createdAt).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' }) : null} />
+                          <Detail label="Last Updated" value={user.updatedAt ? new Date(user.updatedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : null} />
+                          <Detail label="User ID" value={user.id} />
+                        </div>
+                        <div className="flex flex-wrap gap-2 mt-5 pt-4 border-t border-line">
+                          {farmer && <span className="inline-flex items-center rounded-lg bg-subtle px-2.5 py-1 text-[11px] font-semibold text-content border border-line">Farmer profile</span>}
+                          {extension && <span className="inline-flex items-center rounded-lg bg-subtle px-2.5 py-1 text-[11px] font-semibold text-content border border-line">Extension profile</span>}
+                          {office && <span className="inline-flex items-center rounded-lg bg-subtle px-2.5 py-1 text-[11px] font-semibold text-content border border-line">Office profile</span>}
+                          {!farmer && !extension && !office && <span className="text-[11px] font-medium text-faint">No role-specific profile</span>}
+                        </div>
+                      </Card>
                       <Card title="Contact">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
                           <Detail label="Email Address" value={user.email} />
@@ -233,7 +276,8 @@ export function UserProfileModal({
                               {[user.address, user.lga, user.state].filter(Boolean).join(', ') || 'Not provided'}
                             </div>
                           </div>
-                          <Detail label="Tenant" value={tenantName || user.tenantId} />
+                          <Detail label="State" value={user.state} />
+                          <Detail label="LGA" value={user.lga} />
                         </div>
                       </Card>
                       <Card title="Roles">
