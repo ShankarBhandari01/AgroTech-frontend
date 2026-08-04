@@ -35,14 +35,17 @@ async function forward(request: NextRequest, path: string[]): Promise<NextRespon
   });
 
   const hasBody = !["GET", "HEAD"].includes(request.method);
-  const body = hasBody ? await request.text() : undefined;
+  // Read the body as raw bytes, NOT text: request.text() decodes as UTF-8, which corrupts binary
+  // payloads (e.g. an image's 0x89 byte becomes the U+FFFD replacement char), breaking file uploads.
+  // arrayBuffer() preserves the exact bytes for both binary (multipart) and text (JSON) requests.
+  const body = hasBody ? await request.arrayBuffer() : undefined;
 
   let backendResponse: Response;
   try {
     backendResponse = await fetch(targetUrl, {
       method: request.method,
       headers,
-      body: body && body.length > 0 ? body : undefined,
+      body: body && body.byteLength > 0 ? body : undefined,
     });
   } catch (err: any) {
     console.error(`[PROXY ERROR] ${request.method} ${targetUrl} failed:`, err?.message || err);
