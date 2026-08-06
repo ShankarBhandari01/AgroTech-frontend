@@ -1,5 +1,11 @@
+import type { Metadata } from 'next';
 import Sidebar from '@/components/Sidebar';
 import Header from '../../components/Header';
+
+// The authenticated app is private — keep it out of search indexes (defense-in-depth over robots.txt).
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+};
 
 export default async function DashboardLayout({
   children,
