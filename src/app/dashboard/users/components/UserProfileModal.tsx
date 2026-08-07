@@ -106,6 +106,11 @@ export function UserProfileModal({
     () => (user?.roles || []).map((r: any) => (typeof r === 'string' ? r : r.role?.name || r.name)).filter(Boolean),
     [user],
   );
+  // Mirrors the server-side guards in UsersService.deleteUser and AdminSessionController —
+  // the backend rejects these regardless, this only stops the UI offering an action that 403s.
+  const isPlatformAdmin = roleNames.includes('SUPER_ADMIN');
+  const canDeleteUser = !isSelf && !isPlatformAdmin;
+
   const tenantName = tenants.find((t: any) => t.id === user?.tenantId)?.name;
   const regionName = regions.find((r: any) => r.id === extension?.regionId)?.name;
   const specialtyNames: string[] = (extension?.specialtyIds || [])
@@ -460,7 +465,15 @@ export function UserProfileModal({
                         )}
                       </Card>
 
+                      {/* Hidden entirely on your own profile: every action here is destructive to
+                          the account you are using right now, and the server refuses all of them. */}
                       <PermissionGuard resource="users" action="manage">
+                        {isSelf ? (
+                        <div className="bg-subtle p-6 rounded-2xl border border-line">
+                          <h3 className="text-sm font-bold text-muted uppercase tracking-widest flex items-center gap-2 mb-2"><Key className="w-4 h-4" /> Your Own Account</h3>
+                          <p className="text-xs text-muted">Account actions are unavailable on your own profile. Change your password from account settings, and use logout to end this session.</p>
+                        </div>
+                        ) : (
                         <div className="bg-red-50 p-6 rounded-2xl border border-red-100 shadow-sm">
                           <h3 className="text-sm font-bold text-red-500 uppercase tracking-widest flex items-center gap-2 mb-4"><Trash2 className="w-4 h-4" /> Security & Danger Zone</h3>
                           <div className="space-y-3">
@@ -507,12 +520,17 @@ export function UserProfileModal({
                                 <ChevronRight className="w-4 h-4 opacity-50" />
                               </button>
                             )}
-                            <button onClick={() => { onClose(); onDelete(); }} className="w-full px-4 py-3 text-sm font-bold text-white bg-red-600 rounded-xl hover:bg-red-700 transition-colors flex items-center justify-between shadow-md shadow-red-600/20">
-                              <span className="flex items-center gap-2"><Trash2 className="w-4 h-4" /> Delete User Permanently</span>
-                              <ChevronRight className="w-4 h-4 opacity-50" />
-                            </button>
+                            {canDeleteUser ? (
+                              <button onClick={() => { onClose(); onDelete(); }} className="w-full px-4 py-3 text-sm font-bold text-white bg-red-600 rounded-xl hover:bg-red-700 transition-colors flex items-center justify-between shadow-md shadow-red-600/20">
+                                <span className="flex items-center gap-2"><Trash2 className="w-4 h-4" /> Delete User Permanently</span>
+                                <ChevronRight className="w-4 h-4 opacity-50" />
+                              </button>
+                            ) : (
+                              <p className="text-xs text-muted px-1">Platform super admins cannot be deleted.</p>
+                            )}
                           </div>
                         </div>
+                        )}
                       </PermissionGuard>
                     </div>
                   )}
