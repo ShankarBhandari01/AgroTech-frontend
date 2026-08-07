@@ -472,6 +472,17 @@ export class DashboardApiService {
     }
   }
 
+  // Enriched presence for the Online tab. The bare /online endpoint stays as-is — the directory's
+  // green dot does onlineUsers.includes(id) and only needs ids.
+  async getOnlineUserDetails(): Promise<any[]> {
+    try {
+      const res = await this.httpClient.get<ApiResponse<any[], unknown>>(`/admin-dashboard/online/users`);
+      return res.data.data ?? [];
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
   // Its own route, not a `password` field on updateUser: the backend's UpdateUserRequest has no
   // such field, so sending one there is silently dropped by Jackson and the reset reports success
   // while changing nothing. This endpoint also revokes the target user's sessions server-side.

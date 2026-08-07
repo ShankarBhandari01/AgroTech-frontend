@@ -22,12 +22,13 @@ import { RolesPermissionsTab } from "./components/RolesPermissionsTab";
 import { UserComposer } from "./components/UserComposer";
 import { UserProfileModal } from "./components/UserProfileModal";
 import { AuditLogsTab } from "./components/AuditLogsTab";
+import { OnlineUsersTab } from "./components/OnlineUsersTab";
 import { SystemMetadataTab } from "./components/SystemMetadataTab";
 import { CreateRoleModal, CreateModuleModal } from "./components/RoleModals";
 import { getDashboardApiService } from "@/lib/services";
-import { Activity, Database } from "lucide-react";
+import { Activity, Database, Radio } from "lucide-react";
 
-const VALID_TABS = ['directory', 'roles', 'audit', 'metadata'] as const;
+const VALID_TABS = ['directory', 'roles', 'online', 'audit', 'metadata'] as const;
 type TabKey = typeof VALID_TABS[number];
 
 export default function UsersPage() {
@@ -297,6 +298,7 @@ export default function UsersPage() {
   const TABS: { key: TabKey; label: string; icon: any; visible: boolean }[] = [
     { key: 'directory', label: 'Directory', icon: Users, visible: canReadDirectory },
     { key: 'roles', label: 'Roles & Permissions', icon: Shield, visible: canReadRoles },
+    { key: 'online', label: 'Online Now', icon: Radio, visible: canReadDirectory },
     { key: 'audit', label: 'Audit Logs', icon: Activity, visible: hasPermission('audit', 'read') },
     { key: 'metadata', label: 'Regions & Specialties', icon: Database, visible: canReadSettings },
   ];
@@ -393,6 +395,10 @@ export default function UsersPage() {
             setNewModuleDesc={setNewModuleDesc}
             setIsCreateModuleModalOpen={setIsCreateModuleModalOpen}
           />
+        )}
+
+        {activeTab === 'online' && (
+          <OnlineUsersTab />
         )}
 
         {activeTab === 'audit' && (

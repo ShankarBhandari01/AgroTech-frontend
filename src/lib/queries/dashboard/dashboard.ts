@@ -315,6 +315,20 @@ export function useOnlineUsersQuery(config?: QueryConfig<string[], Error>) {
   });
 }
 
+// Presence keys carry a 90s TTL refreshed by a 30s WebSocket heartbeat, so a user drops off within
+// ~90s of losing their connection. Polling on the same cadence as the dot keeps the list honest.
+export function useOnlineUserDetailsQuery(config?: QueryConfig<any[], Error>) {
+  return useQuery<any[], Error>({
+    queryKey: ["admin", "online", "details"],
+    queryFn: async () => {
+      const api = getDashboardApiService();
+      return await api.getOnlineUserDetails();
+    },
+    refetchInterval: (query) => (query.state.error ? false : 15000),
+    ...config,
+  });
+}
+
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 export function useAdminRevokeSessionMutation() {
