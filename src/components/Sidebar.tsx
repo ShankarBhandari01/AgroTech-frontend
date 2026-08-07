@@ -27,6 +27,7 @@ import {
   PanelLeftOpen,
   Layers,
   Globe,
+  MapPin,
 } from 'lucide-react';
 
 import { useCurrentUser, useLogoutMutation } from '@/lib/queries/login/auth';
@@ -142,6 +143,18 @@ const navGroups: NavGroup[] = [
           { resource: 'audit', action: 'read' },
           { resource: 'settings', action: 'read' },
         ],
+      },
+      {
+        href: '/dashboard/shift',
+        label: 'My Field Shift',
+        subtitle: 'Start or end location tracking',
+        icon: MapPin,
+        // farmers:read is the closest existing proxy for "goes out to farms" — it is exactly what
+        // EXTENSION_WORKER holds. The endpoints behind this page are self-service and need no
+        // permission at all (the user id comes from the JWT), so this gate decides who is SHOWN
+        // the page, not who may use it.
+        resource: 'farmers',
+        action: 'read',
       },
     ],
   },
