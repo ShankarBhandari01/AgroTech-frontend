@@ -315,6 +315,61 @@ export function useOnlineUsersQuery(config?: QueryConfig<string[], Error>) {
   });
 }
 
+// ---- Field tracking ---------------------------------------------------------------------
+
+// Live positions go stale server-side after 5 minutes, so a 10s poll is well inside the window
+// while staying cheap: each call is one Redis GEO read, no database work.
+export function useLiveFieldPositionsQuery(config?: QueryConfig<any[], Error>) {
+  return useQuery<any[], Error>({
+    queryKey: ["admin", "field", "live"],
+    queryFn: async () => {
+      const api = getDashboardApiService();
+      return await api.getLiveFieldPositions();
+    },
+    refetchInterval: (query) => (query.state.error ? false : 10000),
+    ...config,
+  });
+}
+
+export function useWorkerTrailQuery(userId: string | null, from?: string, to?: string, config?: QueryConfig<any[], Error>) {
+  return useQuery<any[], Error>({
+    queryKey: ["admin", "field", "trail", userId, from, to],
+    queryFn: async () => {
+      const api = getDashboardApiService();
+      return await api.getWorkerTrail(userId as string, from, to);
+    },
+    // Every fetch of someone's trail writes an audit row server-side, so this must never fire
+    // speculatively — only when an admin has actually chosen a worker to inspect.
+    enabled: !!userId,
+    ...config,
+  });
+}
+
+export function useCurrentShiftQuery(config?: QueryConfig<any, Error>) {
+  return useQuery<any, Error>({
+    queryKey: ["field", "shift", "current"],
+    queryFn: async () => {
+      const api = getDashboardApiService();
+      return await api.currentShift();
+    },
+    ...config,
+  });
+}
+
+export function useShiftMutation() {
+  const queryClient = useQueryClient();
+  return useMutation<any, Error, { action: 'start' | 'stop' }>({
+    mutationFn: async ({ action }) => {
+      const api = getDashboardApiService();
+      return action === 'start' ? await api.startShift() : await api.stopShift();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["field", "shift", "current"] });
+      queryClient.invalidateQueries({ queryKey: ["admin", "field", "live"] });
+    },
+  });
+}
+
 // Presence keys carry a 90s TTL refreshed by a 30s WebSocket heartbeat, so a user drops off within
 // ~90s of losing their connection. Polling on the same cadence as the dot keeps the list honest.
 export function useOnlineUserDetailsQuery(config?: QueryConfig<any[], Error>) {

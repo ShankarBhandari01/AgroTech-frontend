@@ -23,12 +23,13 @@ import { UserComposer } from "./components/UserComposer";
 import { UserProfileModal } from "./components/UserProfileModal";
 import { AuditLogsTab } from "./components/AuditLogsTab";
 import { OnlineUsersTab } from "./components/OnlineUsersTab";
+import { FieldMapTab } from "./components/FieldMapTab";
 import { SystemMetadataTab } from "./components/SystemMetadataTab";
 import { CreateRoleModal, CreateModuleModal } from "./components/RoleModals";
 import { getDashboardApiService } from "@/lib/services";
-import { Activity, Database, Radio } from "lucide-react";
+import { Activity, Database, Radio, MapPin } from "lucide-react";
 
-const VALID_TABS = ['directory', 'roles', 'online', 'audit', 'metadata'] as const;
+const VALID_TABS = ['directory', 'roles', 'online', 'field', 'audit', 'metadata'] as const;
 type TabKey = typeof VALID_TABS[number];
 
 export default function UsersPage() {
@@ -104,6 +105,9 @@ export default function UsersPage() {
   // rest of the API. Mirroring that exactly is the only way the tab and the endpoint agree:
   // users:read is held by OFFICE_USER and OWNER too, so gating on it would still 403 for them.
   const canSeePresence = hasRole(['ADMIN', 'SUPER_ADMIN']);
+  // Matches Authz.FIELD_TRACKING_READ on the backend: an ADMINS role AND the field:track
+  // permission, which V25 grants to ADMIN/SUPER_ADMIN/OWNER.
+  const canTrackField = hasRole(['ADMIN', 'SUPER_ADMIN', 'OWNER']) && hasPermission('field', 'track');
   const canReadRoles = hasPermission('roles', 'read');
   const canReadSettings = hasPermission('settings', 'read');
   // The unified directory now serves farmers:read callers too (backend scopes them to FARMER + their
@@ -314,6 +318,7 @@ export default function UsersPage() {
     // worker would see the tab, fire the query and get a 403. Presence across the tenant is
     // admin information — the gate here has to match the one on the endpoint.
     { key: 'online', label: 'Online Now', icon: Radio, visible: canSeePresence },
+    { key: 'field', label: 'Field Map', icon: MapPin, visible: canTrackField },
     { key: 'audit', label: 'Audit Logs', icon: Activity, visible: hasPermission('audit', 'read') },
     { key: 'metadata', label: 'Regions & Specialties', icon: Database, visible: canReadSettings },
   ];
@@ -416,6 +421,10 @@ export default function UsersPage() {
             deep link, so without it an unprivileged user could land straight on the panel. */}
         {activeTab === 'online' && canSeePresence && (
           <OnlineUsersTab />
+        )}
+
+        {activeTab === 'field' && canTrackField && (
+          <FieldMapTab />
         )}
 
         {activeTab === 'audit' && (
