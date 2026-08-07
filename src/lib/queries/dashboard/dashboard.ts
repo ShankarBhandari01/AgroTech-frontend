@@ -437,6 +437,21 @@ export function useUpdateUserMutation() {
   });
 }
 
+export function useResetUserPasswordMutation() {
+  const queryClient = useQueryClient();
+  return useMutation<void, Error, { id: string; newPassword: string }>({
+    mutationFn: async ({ id, newPassword }) => {
+      const api = getDashboardApiService();
+      return await api.resetUserPassword(id, newPassword);
+    },
+    // The reset revokes the user's sessions server-side, so the session/online views are stale.
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin", "sessions"] });
+      queryClient.invalidateQueries({ queryKey: ["admin", "online"] });
+    },
+  });
+}
+
 export function useUpdateUserStatusMutation() {
   const queryClient = useQueryClient();
   return useMutation<any, Error, { id: string; status: 'active' | 'disabled' }>({

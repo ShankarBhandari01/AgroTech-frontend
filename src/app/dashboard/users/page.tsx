@@ -7,7 +7,7 @@ import { Users, Shield, Sprout } from "lucide-react";
 import { useConfirm } from "@/components/dialog-box/ConfirmDialogProvider";
 import {
   useUsersQuery, useRolesQuery, useActiveSessionsQuery, useOnlineUsersQuery, useUserStatsQuery,
-  useUpdateUserMutation, useUpdateUserStatusMutation,
+  useUpdateUserMutation, useUpdateUserStatusMutation, useResetUserPasswordMutation,
   useDeleteUserMutation, useAdminRevokeSessionMutation,
   usePermissionsQuery, useCreatePermissionMutation, useAssignPermissionMutation, useRevokePermissionMutation, useCreateRoleMutation,
   useModulesQuery, useCreateModuleMutation
@@ -141,6 +141,7 @@ export default function UsersPage() {
 
   // Mutations (create/update-via-composer own their own; this updateUser is for inline profile edits)
   const updateUserMutation = useUpdateUserMutation();
+  const resetPasswordMutation = useResetUserPasswordMutation();
   const updateStatusMutation = useUpdateUserStatusMutation();
   const deleteUserMutation = useDeleteUserMutation();
   const revokeSessionMutation = useAdminRevokeSessionMutation();
@@ -414,6 +415,13 @@ export default function UsersPage() {
           if (selectedUser) {
             await updateUserMutation.mutateAsync({ id: selectedUser.id, data });
             setSelectedUser((prev: any) => ({ ...prev, ...data }));
+          }
+        }}
+        // Deliberately NOT merged into selectedUser afterwards: the password is not part of the
+        // user object the panel renders, and holding it in state serves no purpose.
+        onResetPassword={async (newPassword: string) => {
+          if (selectedUser) {
+            await resetPasswordMutation.mutateAsync({ id: selectedUser.id, newPassword });
           }
         }}
         // Open the editor synchronously with the profile's already-loaded detail (no re-fetch gap),

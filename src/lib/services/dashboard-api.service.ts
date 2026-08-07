@@ -472,6 +472,17 @@ export class DashboardApiService {
     }
   }
 
+  // Its own route, not a `password` field on updateUser: the backend's UpdateUserRequest has no
+  // such field, so sending one there is silently dropped by Jackson and the reset reports success
+  // while changing nothing. This endpoint also revokes the target user's sessions server-side.
+  async resetUserPassword(id: string, newPassword: string): Promise<void> {
+    try {
+      await this.httpClient.patch<ApiResponse<any, unknown>>(`/admin-dashboard/users/${id}/password`, { newPassword });
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
   async deleteUser(id: string): Promise<void> {
     try {
       await this.httpClient.delete(`/admin-dashboard/users/${id}`);

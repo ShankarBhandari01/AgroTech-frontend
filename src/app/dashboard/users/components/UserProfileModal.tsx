@@ -17,6 +17,8 @@ interface UserProfileModalProps {
   user: any;
   roles?: any[];
   onUpdateUser?: (data: any) => Promise<void>;
+  /** Admin password reset. Separate from onUpdateUser: it hits its own endpoint and revokes sessions. */
+  onResetPassword?: (newPassword: string) => Promise<void>;
   onEdit: () => void;
   onToggleStatus: () => void;
   onRevokeSession: () => void;
@@ -37,7 +39,7 @@ type SectionKey = 'Overview' | 'Farmer' | 'Farms' | 'Risk' | 'Verification' | 'E
  * actions (edit, disable, delete, reset password, revoke session) live in the header + Activity.
  */
 export function UserProfileModal({
-  isOpen, onClose, user, onUpdateUser, onEdit, onToggleStatus, onRevokeSession, onDelete, hasActiveSession, isOnline,
+  isOpen, onClose, user, onUpdateUser, onResetPassword, onEdit, onToggleStatus, onRevokeSession, onDelete, hasActiveSession, isOnline,
   privileged = true,
 }: UserProfileModalProps) {
   // These hooks must run unconditionally (rules of hooks), but the panel is always mounted on the page.
@@ -59,6 +61,8 @@ export function UserProfileModal({
   const [active, setActive] = useState<SectionKey>('Overview');
   const [isResettingPassword, setIsResettingPassword] = useState(false);
   const [newPassword, setNewPassword] = useState('');
+  const [resetError, setResetError] = useState<string | null>(null);
+  const [resetPending, setResetPending] = useState(false);
 
   // Farmer verification review (approve/reject) — reuses the existing review endpoint. Only shown to
   // reviewers (farmers:review or manage); a farmer's own record can't be self-reviewed.
@@ -468,10 +472,32 @@ export function UserProfileModal({
                             ) : (
                               <div className="bg-surface p-4 border border-line rounded-xl shadow-sm space-y-3">
                                 <label className="block text-xs font-semibold text-muted uppercase tracking-wider">New Password</label>
-                                <input type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} placeholder="Enter new password" className="w-full px-3 py-2 bg-subtle border border-line rounded-lg text-sm focus:ring-2 focus:ring-faint focus:outline-none" />
+                                <input type="password" value={newPassword} onChange={(e) => { setNewPassword(e.target.value); setResetError(null); }} placeholder="At least 8 characters" className="w-full px-3 py-2 bg-subtle border border-line rounded-lg text-sm focus:ring-2 focus:ring-faint focus:outline-none" />
+                                {resetError && <p className="text-xs font-medium text-red-600">{resetError}</p>}
+                                <p className="text-[11px] text-muted">This signs the user out of every device.</p>
                                 <div className="flex gap-2">
-                                  <button onClick={() => { if (newPassword) { onUpdateUser?.({ password: newPassword }); setIsResettingPassword(false); setNewPassword(''); } }} disabled={!newPassword} className="flex-1 px-4 py-2 bg-content text-app rounded-lg text-xs font-bold hover:opacity-90 disabled:opacity-50 transition-opacity">Confirm Reset</button>
-                                  <button onClick={() => { setIsResettingPassword(false); setNewPassword(''); }} className="px-4 py-2 bg-subtle text-muted border border-line rounded-lg text-xs font-bold hover:bg-line transition-colors">Cancel</button>
+                                  {/* Awaits the call and only closes on success — the old version fired a
+                                      promise it never awaited and closed regardless, so a rejected reset
+                                      still looked like it worked. */}
+                                  <button
+                                    onClick={async () => {
+                                      if (newPassword.length < 8) { setResetError('Password must be at least 8 characters'); return; }
+                                      setResetPending(true);
+                                      setResetError(null);
+                                      try {
+                                        await onResetPassword?.(newPassword);
+                                        setIsResettingPassword(false);
+                                        setNewPassword('');
+                                      } catch (e: any) {
+                                        setResetError(e?.message || 'Password reset failed');
+                                      } finally {
+                                        setResetPending(false);
+                                      }
+                                    }}
+                                    disabled={!newPassword || resetPending}
+                                    className="flex-1 px-4 py-2 bg-content text-app rounded-lg text-xs font-bold hover:opacity-90 disabled:opacity-50 transition-opacity"
+                                  >{resetPending ? 'Resetting…' : 'Confirm Reset'}</button>
+                                  <button onClick={() => { setIsResettingPassword(false); setNewPassword(''); setResetError(null); }} className="px-4 py-2 bg-subtle text-muted border border-line rounded-lg text-xs font-bold hover:bg-line transition-colors">Cancel</button>
                                 </div>
                               </div>
                             )}
