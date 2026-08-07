@@ -485,7 +485,7 @@ export function UserProfileModal({
                             ) : (
                               <div className="bg-surface p-4 border border-line rounded-xl shadow-sm space-y-3">
                                 <label className="block text-xs font-semibold text-muted uppercase tracking-wider">New Password</label>
-                                <input type="password" value={newPassword} onChange={(e) => { setNewPassword(e.target.value); setResetError(null); }} placeholder="At least 8 characters" className="w-full px-3 py-2 bg-subtle border border-line rounded-lg text-sm focus:ring-2 focus:ring-faint focus:outline-none" />
+                                <input type="password" value={newPassword} onChange={(e) => { setNewPassword(e.target.value); setResetError(null); }} placeholder="At least 8 characters" className="w-full px-3 py-2 bg-subtle border border-line rounded-lg text-sm text-content placeholder:text-faint focus:ring-2 focus:ring-faint focus:outline-none" />
                                 {resetError && <p className="text-xs font-medium text-red-600">{resetError}</p>}
                                 <p className="text-[11px] text-muted">This signs the user out of every device.</p>
                                 <div className="flex gap-2">
