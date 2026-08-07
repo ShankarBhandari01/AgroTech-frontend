@@ -38,7 +38,7 @@ export default function UsersPage() {
     ? (searchParams.get('tab') as TabKey)
     : 'directory';
   const [activeTab, setActiveTab] = useState<TabKey>(initialTab);
-  const { hasPermission } = useRBAC();
+  const { hasPermission, hasRole } = useRBAC();
   const queryClient = useQueryClient();
 
   // A farmers:read-only viewer (e.g. an extension worker) is farmer-scoped server-side; lock the UI
@@ -99,6 +99,11 @@ export default function UsersPage() {
   // and — before the interceptor fix — get logged straight out. Gating keeps their session clean and
   // silent; they just see the Farmers & Risk tab they have rights to.
   const canReadUsers = hasPermission('users', 'read');
+  // Presence is gated by ROLE on the backend — AdminSessionApi carries
+  // @PreAuthorize("hasAnyRole('ADMIN','SUPER_ADMIN')"), not an Authz permission constant like the
+  // rest of the API. Mirroring that exactly is the only way the tab and the endpoint agree:
+  // users:read is held by OFFICE_USER and OWNER too, so gating on it would still 403 for them.
+  const canSeePresence = hasRole(['ADMIN', 'SUPER_ADMIN']);
   const canReadRoles = hasPermission('roles', 'read');
   const canReadSettings = hasPermission('settings', 'read');
   // The unified directory now serves farmers:read callers too (backend scopes them to FARMER + their
@@ -304,7 +309,11 @@ export default function UsersPage() {
   const TABS: { key: TabKey; label: string; icon: any; visible: boolean }[] = [
     { key: 'directory', label: 'Directory', icon: Users, visible: canReadDirectory },
     { key: 'roles', label: 'Roles & Permissions', icon: Shield, visible: canReadRoles },
-    { key: 'online', label: 'Online Now', icon: Radio, visible: canReadDirectory },
+    // canReadUsers, NOT canReadDirectory: /admin-dashboard/online/users is gated on the
+    // ADMIN/SUPER_ADMIN roles (AdminSessionApi), so a farmers:read holder such as an extension
+    // worker would see the tab, fire the query and get a 403. Presence across the tenant is
+    // admin information — the gate here has to match the one on the endpoint.
+    { key: 'online', label: 'Online Now', icon: Radio, visible: canSeePresence },
     { key: 'audit', label: 'Audit Logs', icon: Activity, visible: hasPermission('audit', 'read') },
     { key: 'metadata', label: 'Regions & Specialties', icon: Database, visible: canReadSettings },
   ];
@@ -403,7 +412,9 @@ export default function UsersPage() {
           />
         )}
 
-        {activeTab === 'online' && (
+        {/* canReadUsers repeated here, not just on the tab button: ?tab=online is a supported
+            deep link, so without it an unprivileged user could land straight on the panel. */}
+        {activeTab === 'online' && canSeePresence && (
           <OnlineUsersTab />
         )}
 
