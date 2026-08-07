@@ -472,6 +472,73 @@ export class DashboardApiService {
     }
   }
 
+  // ---- Field tracking -------------------------------------------------------------------
+  // Worker-facing routes are self-service: the backend takes the user id from the JWT, never from
+  // the body, so there is no target to pass and nothing to escalate.
+
+  async startShift(): Promise<any> {
+    try {
+      const res = await this.httpClient.post<ApiResponse<any, unknown>>(`/field/shifts/start`, {});
+      return res.data.data;
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
+  async stopShift(): Promise<any> {
+    try {
+      const res = await this.httpClient.post<ApiResponse<any, unknown>>(`/field/shifts/stop`, {});
+      return res.data.data;
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
+  async currentShift(): Promise<any | null> {
+    try {
+      const res = await this.httpClient.get<ApiResponse<any, unknown>>(`/field/shifts/current`);
+      return res.data.data ?? null;
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
+  // Batched on purpose: the device buffers fixes while offline and flushes when it can. Replaying
+  // a batch is safe server-side (ON CONFLICT DO NOTHING on user_id + recorded_at), so a lost ack
+  // costs a duplicate request, never duplicate data.
+  async reportLocations(batch: any[]): Promise<{ received: number; stored: number }> {
+    try {
+      const res = await this.httpClient.post<ApiResponse<any, unknown>>(`/field/locations`, { batch });
+      return res.data.data;
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
+  async getLiveFieldPositions(): Promise<any[]> {
+    try {
+      const res = await this.httpClient.get<ApiResponse<any[], unknown>>(`/admin-dashboard/field/live`);
+      return res.data.data ?? [];
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
+  async getWorkerTrail(userId: string, from?: string, to?: string): Promise<any[]> {
+    try {
+      const qs = new URLSearchParams();
+      if (from) qs.set('from', from);
+      if (to) qs.set('to', to);
+      const suffix = qs.toString() ? `?${qs.toString()}` : '';
+      const res = await this.httpClient.get<ApiResponse<any[], unknown>>(
+        `/admin-dashboard/field/workers/${userId}/trail${suffix}`,
+      );
+      return res.data.data ?? [];
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
   // Enriched presence for the Online tab. The bare /online endpoint stays as-is — the directory's
   // green dot does onlineUsers.includes(id) and only needs ids.
   async getOnlineUserDetails(): Promise<any[]> {
