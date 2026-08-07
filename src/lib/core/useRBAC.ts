@@ -91,9 +91,32 @@ export function useRBAC() {
     return false;
   };
 
+  /**
+   * Admin of the PLATFORM tenant — the operator of the whole estate, not an admin of some
+   * organisation on it. Managing other organisations (approving sign-ups, suspending, deleting)
+   * is theirs alone.
+   *
+   * A role name is not enough on its own: every tenant seeds its own OWNER, so `hasRole('OWNER')`
+   * is true for the owner of any customer organisation. The tenant's TYPE is what separates them,
+   * and it comes from GET /auth/me. This mirrors the backend guard exactly (Authz.PLATFORM_OWNER) —
+   * it only hides UI that the API would refuse anyway, so a stale or edited client cannot use it
+   * to gain anything.
+   */
+  const isPlatformOwner = (): boolean => {
+    if (!isAuthenticated || !user) return false;
+    if ((user as any)?.tenant?.type !== "PLATFORM") return false;
+    const userRoles = new Set(
+      (user.roles || []).map((r: any) =>
+        (typeof r === "string" ? r : (r?.name ?? "")).toUpperCase(),
+      ),
+    );
+    return userRoles.has(RoleEnum.SUPER_ADMIN) || userRoles.has("OWNER");
+  };
+
   return {
     hasRole,
     hasPermission,
+    isPlatformOwner,
     isLoading,
     isAuthenticated,
   };
