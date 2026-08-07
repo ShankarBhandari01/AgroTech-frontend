@@ -315,6 +315,20 @@ export function useOnlineUsersQuery(config?: QueryConfig<string[], Error>) {
   });
 }
 
+// Presence keys carry a 90s TTL refreshed by a 30s WebSocket heartbeat, so a user drops off within
+// ~90s of losing their connection. Polling on the same cadence as the dot keeps the list honest.
+export function useOnlineUserDetailsQuery(config?: QueryConfig<any[], Error>) {
+  return useQuery<any[], Error>({
+    queryKey: ["admin", "online", "details"],
+    queryFn: async () => {
+      const api = getDashboardApiService();
+      return await api.getOnlineUserDetails();
+    },
+    refetchInterval: (query) => (query.state.error ? false : 15000),
+    ...config,
+  });
+}
+
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 export function useAdminRevokeSessionMutation() {
@@ -433,6 +447,21 @@ export function useUpdateUserMutation() {
       queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
       queryClient.invalidateQueries({ queryKey: ["rankedFarmers"] });
       queryClient.invalidateQueries({ queryKey: ["farmers"] });
+    },
+  });
+}
+
+export function useResetUserPasswordMutation() {
+  const queryClient = useQueryClient();
+  return useMutation<void, Error, { id: string; newPassword: string }>({
+    mutationFn: async ({ id, newPassword }) => {
+      const api = getDashboardApiService();
+      return await api.resetUserPassword(id, newPassword);
+    },
+    // The reset revokes the user's sessions server-side, so the session/online views are stale.
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin", "sessions"] });
+      queryClient.invalidateQueries({ queryKey: ["admin", "online"] });
     },
   });
 }

@@ -2,6 +2,7 @@ import React from 'react';
 import { Users, UserCheck, UserX, Activity, Search, Plus, Edit2, Trash2, ShieldOff, PowerOff, CheckCircle2, XCircle, Loader2, AlertTriangle, ArrowDownWideNarrow, Sprout, ShieldCheck, Briefcase, Clock, ShieldAlert } from 'lucide-react';
 import { PermissionGuard } from '@/components/auth/PermissionGuard';
 import { useRBAC } from '@/lib/core/useRBAC';
+import { useCurrentUser } from '@/lib/queries/login/auth';
 import { resolveMediaSrc } from '@/lib/services/dashboard-api.service';
 
 // Dark-safe icon tints for the stat cards. The card shell itself is fully tokenized.
@@ -55,10 +56,14 @@ function RiskBadge({ score }: { score: number }) {
 // `typeView` (from the type filter) drives an optional type-aware column: farmer risk/plots or worker
 // region/caseload — so the single directory shows what the ranked-farmers / worker-directory views did.
 const UserRow = React.memo(function UserRow({
-  user, hasActiveSession, isOnline, typeView, canEditRow,
+  user, hasActiveSession, isOnline, typeView, canEditRow, currentUserId,
   handleOpenProfile, handleOpenUserModal, handleToggleStatus, handleRevokeSession, handleDeleteUser,
   prefetchUserDetail,
 }: any) {
+  const isSelfRow = !!currentUserId && user.id === currentUserId;
+  const isPlatformAdminRow = (user.roles ?? []).some(
+    (r: any) => (typeof r === 'string' ? r : r.role?.name || r.name) === 'SUPER_ADMIN',
+  );
   return (
     <tr
       className="hover:bg-subtle/60 transition-colors group cursor-pointer"
@@ -162,8 +167,12 @@ const UserRow = React.memo(function UserRow({
           )}
           <PermissionGuard resource="users" action="manage">
             <button title={user.status === "active" ? "Disable user" : "Enable user"} onClick={(e) => { e.stopPropagation(); handleToggleStatus(user.id, user.status); }} className={`p-1.5 rounded-lg hover:bg-subtle transition-colors ${user.status === "active" ? "text-faint hover:text-critical" : "text-faint hover:text-primary"}`}><ShieldOff className="h-4 w-4" /></button>
-            {hasActiveSession(user.id) && <button title="Revoke session" onClick={(e) => { e.stopPropagation(); handleRevokeSession(user.id); }} className="p-1.5 rounded-lg text-faint hover:text-warning hover:bg-subtle transition-colors"><PowerOff className="h-4 w-4" /></button>}
-            <button title="Delete user" onClick={(e) => { e.stopPropagation(); handleDeleteUser(user.id); }} className="p-1.5 rounded-lg text-faint hover:text-critical hover:bg-subtle transition-colors"><Trash2 className="h-4 w-4" /></button>
+            {/* Same guards the server enforces: never offer self-revoke (it would log you out on
+                the spot) or deletion of yourself / a platform super admin. */}
+            {hasActiveSession(user.id) && !isSelfRow && <button title="Revoke session" onClick={(e) => { e.stopPropagation(); handleRevokeSession(user.id); }} className="p-1.5 rounded-lg text-faint hover:text-warning hover:bg-subtle transition-colors"><PowerOff className="h-4 w-4" /></button>}
+            {!isSelfRow && !isPlatformAdminRow && (
+              <button title="Delete user" onClick={(e) => { e.stopPropagation(); handleDeleteUser(user.id); }} className="p-1.5 rounded-lg text-faint hover:text-critical hover:bg-subtle transition-colors"><Trash2 className="h-4 w-4" /></button>
+            )}
           </PermissionGuard>
         </div>
       </td>
@@ -197,6 +206,9 @@ export function UserDirectoryTab({
   // Edit is available to admins (users:update) and to farmers:update holders (extension workers) — who
   // the backend scopes to their own registered farmers. Disable/Delete stay admin-only (users:manage).
   const canEditRow = hasPermission('users', 'update') || hasPermission('farmers', 'update');
+  // Used per row to hide self-destructive actions (revoke own session, delete own account).
+  const { data: currentUser } = useCurrentUser();
+  const currentUserId = (currentUser as any)?.userId ?? (currentUser as any)?.id;
 
   return (
     <div className="animate-fade-in">
@@ -380,6 +392,7 @@ export function UserDirectoryTab({
                     user={user}
                     typeView={typeView}
                     canEditRow={canEditRow}
+                    currentUserId={currentUserId}
                     hasActiveSession={hasActiveSession}
                     isOnline={isOnline}
                     handleOpenProfile={handleOpenProfile}

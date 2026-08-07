@@ -7,7 +7,7 @@ import { Users, Shield, Sprout } from "lucide-react";
 import { useConfirm } from "@/components/dialog-box/ConfirmDialogProvider";
 import {
   useUsersQuery, useRolesQuery, useActiveSessionsQuery, useOnlineUsersQuery, useUserStatsQuery,
-  useUpdateUserMutation, useUpdateUserStatusMutation,
+  useUpdateUserMutation, useUpdateUserStatusMutation, useResetUserPasswordMutation,
   useDeleteUserMutation, useAdminRevokeSessionMutation,
   usePermissionsQuery, useCreatePermissionMutation, useAssignPermissionMutation, useRevokePermissionMutation, useCreateRoleMutation,
   useModulesQuery, useCreateModuleMutation
@@ -22,12 +22,13 @@ import { RolesPermissionsTab } from "./components/RolesPermissionsTab";
 import { UserComposer } from "./components/UserComposer";
 import { UserProfileModal } from "./components/UserProfileModal";
 import { AuditLogsTab } from "./components/AuditLogsTab";
+import { OnlineUsersTab } from "./components/OnlineUsersTab";
 import { SystemMetadataTab } from "./components/SystemMetadataTab";
 import { CreateRoleModal, CreateModuleModal } from "./components/RoleModals";
 import { getDashboardApiService } from "@/lib/services";
-import { Activity, Database } from "lucide-react";
+import { Activity, Database, Radio } from "lucide-react";
 
-const VALID_TABS = ['directory', 'roles', 'audit', 'metadata'] as const;
+const VALID_TABS = ['directory', 'roles', 'online', 'audit', 'metadata'] as const;
 type TabKey = typeof VALID_TABS[number];
 
 export default function UsersPage() {
@@ -137,10 +138,17 @@ export default function UsersPage() {
     { enabled: canReadDirectory && !directoryPrivileged },
   );
   const workerTotalCount = workerTotalData?.pagination?.total ?? 0;
-  const { data: onlineUsers = [] } = useOnlineUsersQuery({ enabled: canReadUsers });
+  // Paused while the Online tab is open: that tab polls /online/users, which carries the same
+  // presence information plus identity, so running both means two requests every 15s for
+  // overlapping data — and each /online/users call costs a Redis scan and two batched queries
+  // server-side. The directory dot this feeds isn't rendered on that tab anyway.
+  const { data: onlineUsers = [] } = useOnlineUsersQuery({
+    enabled: canReadUsers && activeTab !== 'online',
+  });
 
   // Mutations (create/update-via-composer own their own; this updateUser is for inline profile edits)
   const updateUserMutation = useUpdateUserMutation();
+  const resetPasswordMutation = useResetUserPasswordMutation();
   const updateStatusMutation = useUpdateUserStatusMutation();
   const deleteUserMutation = useDeleteUserMutation();
   const revokeSessionMutation = useAdminRevokeSessionMutation();
@@ -296,6 +304,7 @@ export default function UsersPage() {
   const TABS: { key: TabKey; label: string; icon: any; visible: boolean }[] = [
     { key: 'directory', label: 'Directory', icon: Users, visible: canReadDirectory },
     { key: 'roles', label: 'Roles & Permissions', icon: Shield, visible: canReadRoles },
+    { key: 'online', label: 'Online Now', icon: Radio, visible: canReadDirectory },
     { key: 'audit', label: 'Audit Logs', icon: Activity, visible: hasPermission('audit', 'read') },
     { key: 'metadata', label: 'Regions & Specialties', icon: Database, visible: canReadSettings },
   ];
@@ -394,6 +403,10 @@ export default function UsersPage() {
           />
         )}
 
+        {activeTab === 'online' && (
+          <OnlineUsersTab />
+        )}
+
         {activeTab === 'audit' && (
           <AuditLogsTab />
         )}
@@ -414,6 +427,13 @@ export default function UsersPage() {
           if (selectedUser) {
             await updateUserMutation.mutateAsync({ id: selectedUser.id, data });
             setSelectedUser((prev: any) => ({ ...prev, ...data }));
+          }
+        }}
+        // Deliberately NOT merged into selectedUser afterwards: the password is not part of the
+        // user object the panel renders, and holding it in state serves no purpose.
+        onResetPassword={async (newPassword: string) => {
+          if (selectedUser) {
+            await resetPasswordMutation.mutateAsync({ id: selectedUser.id, newPassword });
           }
         }}
         // Open the editor synchronously with the profile's already-loaded detail (no re-fetch gap),

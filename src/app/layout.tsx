@@ -4,14 +4,66 @@ import { Providers } from './providers';
 import NotificationContainer from '../components/notification/NotificationContainer';
 import { getSession } from '@/lib/session';
 
+const SITE_URL = 'https://farmerxential.com';
+const SITE_DESCRIPTION =
+  'FarmerXential is an agricultural early warning system that predicts farmer vulnerability and crop disease risk, so extension interventions reach the farmers who need them first.';
+
 export const metadata: Metadata = {
-  title: 'FarmerXential — Agricultural Early Warning System',
-  description: 'Early Warning System for Agricultural Extension Intervention Needs',
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: 'FarmerXential — Agricultural Early Warning System',
+    template: '%s | FarmerXential',
+  },
+  description: SITE_DESCRIPTION,
+  applicationName: 'FarmerXential',
+  keywords: [
+    'agricultural early warning system',
+    'farmer vulnerability prediction',
+    'agricultural extension software',
+    'crop disease risk',
+    'farmer risk assessment',
+    'precision agriculture',
+    'extension intervention',
+    'agri-tech',
+  ],
+  authors: [{ name: 'FarmerXential' }],
+  creator: 'FarmerXential',
+  publisher: 'FarmerXential',
+  category: 'technology',
+  alternates: { canonical: '/' },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-image-preview': 'large',
+      'max-snippet': -1,
+      'max-video-preview': -1,
+    },
+  },
+  openGraph: {
+    type: 'website',
+    url: SITE_URL,
+    siteName: 'FarmerXential',
+    title: 'FarmerXential — Agricultural Early Warning System',
+    description: SITE_DESCRIPTION,
+    locale: 'en_US',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'FarmerXential — Agricultural Early Warning System',
+    description: SITE_DESCRIPTION,
+  },
 };
 
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#166534' },
+    { media: '(prefers-color-scheme: dark)', color: '#052e16' },
+  ],
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
