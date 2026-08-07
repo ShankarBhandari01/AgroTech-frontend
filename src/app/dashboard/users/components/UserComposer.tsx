@@ -18,7 +18,14 @@ import { useCreatableRoles } from '@/lib/core/useRBAC';
 import { generateRandomPassword } from '@/lib/utils/password';
 import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
 import { useRegionsQuery, useSpecialtiesQuery, useCreateUserMutation, useUpdateUserMutation } from '@/lib/queries/dashboard/dashboard';
+import nextDynamic from 'next/dynamic';
 import { StepKey, useUserComposer } from './useUserComposer';
+
+// ssr:false is required, not stylistic — Leaflet reaches for `window` at module scope.
+const FarmReviewMap = nextDynamic(() => import('./FarmReviewMap'), {
+  ssr: false,
+  loading: () => <div className="h-64 w-full rounded-xl bg-subtle animate-pulse" />,
+});
 
 const ROLE_OPTIONS = [
   { name: 'FARMER', label: 'Farmer', desc: 'Farm plots & risk profile', icon: Sprout },
@@ -513,14 +520,31 @@ function SectionContent({ section, f, regions, specialties, genPassword, wide }:
           </dl>
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-wider text-faint mb-1.5">Farms ({f.farmer.farms.length})</p>
+
+            {/* Plot boundaries drawn before saving. Checking the map here is the difference between
+                catching a mis-tapped boundary now and discovering it on the directory later. */}
+            <div className="mb-3">
+              <FarmReviewMap
+                farms={f.farmer.farms.map((farm, i) => ({
+                  label: `Farm ${i + 1}${farm.lga ? ` — ${farm.lga}` : ''}`,
+                  latitude: farm.latitude ? Number(farm.latitude) : null,
+                  longitude: farm.longitude ? Number(farm.longitude) : null,
+                  boundary: farm.farmCoordinates,
+                  photoCoords: farm.photoCoords ?? null,
+                }))}
+              />
+            </div>
+
             <ul className="space-y-1.5">
               {f.farmer.farms.map((farm, i) => {
                 const photoSrc = resolveMediaSrc(farm.farmPhoto);
                 return (
                   <li key={farm.uid} className="flex items-center gap-3 rounded-lg bg-subtle border border-line px-3 py-2">
                     {photoSrc && (
+                      // Bigger than a row icon: on Review the photo is evidence to be looked at,
+                      // not decoration.
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={photoSrc} alt="" className="h-9 w-9 shrink-0 rounded object-cover border border-line" />
+                      <img src={photoSrc} alt={`Farm ${i + 1} photo`} className="h-14 w-14 shrink-0 rounded-lg object-cover border border-line" />
                     )}
                     <span className="min-w-0 flex-1 truncate text-sm text-content">
                       Farm {i + 1} — {[farm.lga, farm.state].filter(Boolean).join(', ') || 'Unmapped'} · {farm.crops.join(', ') || 'no crops'}
