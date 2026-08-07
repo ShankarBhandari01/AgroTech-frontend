@@ -53,7 +53,13 @@ export function OnlineUsersTab() {
             Live WebSocket connections. Users drop off within ~90 seconds of disconnecting.
           </p>
         </div>
-        <span className="text-sm font-semibold tabular-nums text-content bg-subtle border border-line rounded-lg px-3 py-1.5">
+        {/* The count changes as people connect and disconnect without any user action, so it is
+            announced politely rather than silently mutating for anyone not watching the screen. */}
+        <span
+          role="status"
+          aria-live="polite"
+          className="text-sm font-semibold tabular-nums text-content bg-subtle border border-line rounded-lg px-3 py-1.5"
+        >
           {isLoading ? '—' : users.length} online
         </span>
       </div>
@@ -71,13 +77,16 @@ export function OnlineUsersTab() {
       ) : (
         <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
           <table className="min-w-full">
+            <caption className="sr-only">
+              Users with a live realtime connection, refreshed every 15 seconds.
+            </caption>
             <thead className="bg-subtle text-left text-[11px] font-semibold uppercase tracking-wider text-muted">
               <tr>
-                <th className="py-3.5 px-6">User</th>
-                <th className="py-3.5 px-4">Roles</th>
-                <th className="py-3.5 px-4">Device</th>
-                <th className="py-3.5 px-4">IP</th>
-                <th className="py-3.5 px-6 text-right">Last active</th>
+                <th scope="col" className="py-3.5 px-6">User</th>
+                <th scope="col" className="py-3.5 px-4">Roles</th>
+                <th scope="col" className="py-3.5 px-4">Device</th>
+                <th scope="col" className="py-3.5 px-4">IP</th>
+                <th scope="col" className="py-3.5 px-6 text-right">Last active</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line text-sm">
@@ -85,10 +94,14 @@ export function OnlineUsersTab() {
                 <tr key={u.userId} className="hover:bg-subtle/60 transition-colors">
                   <td className="py-4 px-6">
                     <div className="flex items-center gap-3">
-                      <span className="relative flex h-2.5 w-2.5 shrink-0">
-                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                      {/* aria-hidden on the dot itself with the state in text: a colour alone
+                          conveys nothing to a screen reader. motion-reduce drops the ping for
+                          users who ask for less animation. */}
+                      <span className="relative flex h-2.5 w-2.5 shrink-0" aria-hidden="true">
+                        <span className="animate-ping motion-reduce:animate-none absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
                         <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500" />
                       </span>
+                      <span className="sr-only">Online.</span>
                       <div className="leading-tight">
                         <div className="font-medium text-content">{u.firstName} {u.lastName}</div>
                         <div className="text-xs text-muted">{u.email || '—'}</div>

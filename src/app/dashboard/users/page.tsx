@@ -138,7 +138,13 @@ export default function UsersPage() {
     { enabled: canReadDirectory && !directoryPrivileged },
   );
   const workerTotalCount = workerTotalData?.pagination?.total ?? 0;
-  const { data: onlineUsers = [] } = useOnlineUsersQuery({ enabled: canReadUsers });
+  // Paused while the Online tab is open: that tab polls /online/users, which carries the same
+  // presence information plus identity, so running both means two requests every 15s for
+  // overlapping data — and each /online/users call costs a Redis scan and two batched queries
+  // server-side. The directory dot this feeds isn't rendered on that tab anyway.
+  const { data: onlineUsers = [] } = useOnlineUsersQuery({
+    enabled: canReadUsers && activeTab !== 'online',
+  });
 
   // Mutations (create/update-via-composer own their own; this updateUser is for inline profile edits)
   const updateUserMutation = useUpdateUserMutation();
