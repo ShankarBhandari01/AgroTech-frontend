@@ -109,7 +109,12 @@ const RegisterFormNew: React.FC = () => {
       {/* LEFT COLUMN: Stripe / Uber Style Brand Showcase (50% width) */}
       {/* Hidden below lg — stacked on a phone it put a full screen of branding above the form.
           The form column renders its own logo under lg:hidden, so mobile keeps the brand. */}
-      <div className="hidden lg:flex lg:w-1/2 bg-[#0A2540] text-white p-8 lg:p-14 flex-col justify-between relative overflow-hidden">
+      {/* sticky + h-screen: the registration form is much taller than the viewport, and a plain
+          flex row stretches this column to match it. Its justify-between content then spread across
+          that full height — the top nav at the top, the footer far below the fold — which is the
+          "left side dropping down". Pinned to the viewport it stays a fixed panel while the form
+          scrolls past it. */}
+      <div className="hidden lg:flex lg:w-1/2 lg:sticky lg:top-0 lg:h-screen bg-[#0A2540] text-white p-8 lg:p-14 flex-col justify-between relative overflow-hidden">
         {/* Background Accent Glows */}
         <div className="absolute -top-24 -left-24 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute -bottom-24 -right-24 w-96 h-96 bg-teal-500/10 rounded-full blur-3xl pointer-events-none" />
