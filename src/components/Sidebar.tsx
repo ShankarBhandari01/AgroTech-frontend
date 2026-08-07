@@ -146,8 +146,11 @@ const navGroups: NavGroup[] = [
       },
       {
         href: '/dashboard/shift',
-        label: 'My Field Shift',
-        subtitle: 'Start or end location tracking',
+        // Deliberately role-neutral: the same route is a personal start/stop control for a field
+        // worker and the team management view for a manager, so a label naming either one would be
+        // wrong for half the people who see it.
+        label: 'Field Operations',
+        subtitle: 'Shifts, live map & time on duty',
         icon: MapPin,
         // farmers:read is the closest existing proxy for "goes out to farms" — it is exactly what
         // EXTENSION_WORKER holds. The endpoints behind this page are self-service and need no

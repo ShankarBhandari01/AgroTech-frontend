@@ -331,6 +331,25 @@ export function useLiveFieldPositionsQuery(config?: QueryConfig<any[], Error>) {
   });
 }
 
+export interface FieldShiftFilters {
+  from?: string; to?: string; openOnly?: boolean; minMinutes?: number;
+  search?: string; page?: number; limit?: number;
+}
+
+// Keeps previous data while a filter changes so the table does not blink back to a skeleton on
+// every keystroke of the search box.
+export function useFieldShiftsQuery(filters: FieldShiftFilters, config?: QueryConfig<any, Error>) {
+  return useQuery<any, Error>({
+    queryKey: ["admin", "field", "shifts", filters],
+    queryFn: async () => {
+      const api = getDashboardApiService();
+      return await api.getFieldShifts(filters);
+    },
+    placeholderData: (prev: any) => prev,
+    ...config,
+  });
+}
+
 export function useWorkerTrailQuery(userId: string | null, from?: string, to?: string, config?: QueryConfig<any[], Error>) {
   return useQuery<any[], Error>({
     queryKey: ["admin", "field", "trail", userId, from, to],

@@ -527,6 +527,24 @@ export class DashboardApiService {
     }
   }
 
+  /** Shift management view: workers with their shifts, paged over workers. */
+  async getFieldShifts(params: {
+    from?: string; to?: string; openOnly?: boolean; minMinutes?: number;
+    search?: string; page?: number; limit?: number;
+  } = {}): Promise<{ data: any[]; page: number; limit: number; total: number }> {
+    try {
+      const qs = new URLSearchParams();
+      Object.entries(params).forEach(([k, v]) => {
+        if (v !== undefined && v !== null && v !== '') qs.set(k, String(v));
+      });
+      const suffix = qs.toString() ? `?${qs.toString()}` : '';
+      const res = await this.httpClient.get<ApiResponse<any, unknown>>(`/admin-dashboard/field/shifts${suffix}`);
+      return res.data.data ?? { data: [], page: 1, limit: 20, total: 0 };
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
   async getLiveFieldPositions(): Promise<any[]> {
     try {
       const res = await this.httpClient.get<ApiResponse<any[], unknown>>(`/admin-dashboard/field/live`);
