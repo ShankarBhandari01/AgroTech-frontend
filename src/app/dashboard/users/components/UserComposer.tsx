@@ -1,6 +1,8 @@
 'use client';
 
 import { Loader2, UserPlus, RefreshCw, ArrowLeft, ArrowRight, Check, Sprout, Shield, ShieldCheck, User2, MapPin, Briefcase, Building2, Eye, Crown, ClipboardList } from 'lucide-react';
+import React from 'react';
+import { useSnackbar } from 'notistack';
 import clsx from 'clsx';
 import SlideOverPanel from '@/components/ui/SlideOverPanel';
 import { Field, Input, Select } from '@/components/ui/FormField';
@@ -62,6 +64,8 @@ export function UserComposer({ open, onClose, editingUser, initialRoles }: UserC
 
 function UserComposerInner({ onClose, editingUser, initialRoles }: { onClose: () => void; editingUser?: any | null; initialRoles?: string[] }) {
   const f = useUserComposer(editingUser, initialRoles);
+  const { enqueueSnackbar } = useSnackbar();
+  const [submitError, setSubmitError] = React.useState<string | null>(null);
   const createUser = useCreateUserMutation();
   const updateUser = useUpdateUserMutation();
   // Regions & specialties are ONLY needed for the Extension Worker profile section (admin-gated
@@ -76,20 +80,48 @@ function UserComposerInner({ onClose, editingUser, initialRoles }: { onClose: ()
 
   const handleSubmit = async () => {
     if (!f.validateAll()) return;
+    setSubmitError(null);
     try {
       if (f.isEdit) {
         await updateUser.mutateAsync({ id: editingUser.id, data: f.buildUpdatePayload() as any });
       } else {
         await createUser.mutateAsync(f.buildCreatePayload() as any);
       }
+      enqueueSnackbar(f.isEdit ? 'User updated.' : (isFarmerOnly ? 'Farmer added.' : 'User created.'), { variant: 'success' });
       onClose();
-    } catch (err) {
-      console.error(err);
+    } catch (err: any) {
+      // This used to be console.error alone: the server's reason — "Phone number is already in
+      // use", say — went to a console nobody has open, the dialog just sat there, and the whole
+      // thing read as the button doing nothing. Surfaced twice on purpose: a toast for the person
+      // who is watching, and an inline banner beside the button that does not time out, because
+      // the correction has to be made in this form.
+      const message = err?.message || 'Could not save the user. Please try again.';
+      setSubmitError(message);
+      enqueueSnackbar(message, { variant: 'error' });
+      // The dialog deliberately stays open — closing it would discard everything typed.
     }
   };
 
   const genPassword = () => f.setPerson({ ...f.person, password: generateRandomPassword() });
   const content = { f, regions, specialties, genPassword };
+
+  // An extension worker registering a farmer is doing exactly that, not "creating a user" — the
+  // generic wording made a routine task sound like an administrative one. Only when FARMER is the
+  // sole role, since a multi-role create genuinely is a user.
+  const isFarmerOnly = f.roles.length === 1 && f.roles[0] === 'FARMER';
+  const createLabel = isFarmerOnly ? 'Add Farmer' : 'Create User';
+  const createTitle = isFarmerOnly ? 'Add New Farmer' : 'Create New User';
+
+  // Does not auto-dismiss, unlike the toast: the correction has to be made in this form, so the
+  // reason needs to still be on screen while the user fixes it.
+  const errorBanner = submitError ? (
+    <div
+      role="alert"
+      className="flex-1 mr-3 px-3 py-2 rounded-lg bg-red-50 border border-red-200 text-xs font-medium text-red-800"
+    >
+      {submitError}
+    </div>
+  ) : null;
 
   const saveButton = (
     <button
@@ -99,7 +131,7 @@ function UserComposerInner({ onClose, editingUser, initialRoles }: { onClose: ()
       className="inline-flex items-center gap-2 px-8 py-2.5 text-sm font-bold text-white bg-primary rounded-xl hover:bg-primary-strong focus:ring-4 focus:ring-primary/20 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm shadow-emerald-600/20"
     >
       {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
-      {pending ? 'Saving...' : (f.isEdit ? 'Save Changes' : 'Create User')}
+      {pending ? 'Saving...' : (f.isEdit ? 'Save Changes' : createLabel)}
     </button>
   );
 
@@ -115,6 +147,7 @@ function UserComposerInner({ onClose, editingUser, initialRoles }: { onClose: ()
         subtitle={`${f.person.firstName} ${f.person.lastName}`.trim() || 'Update this user'}
         footer={
           <div className="flex w-full items-center justify-end gap-3">
+            {errorBanner}
             <button type="button" onClick={onClose} className="px-5 py-2.5 text-sm font-bold text-muted bg-surface border border-line rounded-xl hover:bg-subtle hover:text-content transition-colors">Cancel</button>
             {saveButton}
           </div>
@@ -170,10 +203,12 @@ function UserComposerInner({ onClose, editingUser, initialRoles }: { onClose: ()
       onClose={onClose}
       width="full"
       icon={<UserPlus className="w-5 h-5 text-primary" />}
-      title={f.isEdit ? 'Edit User' : 'Create New User'}
+      title={f.isEdit ? 'Edit User' : createTitle}
       subtitle="Identity, residential address, roles & profiles — all in one place"
       footer={
-        <div className="flex w-full max-w-2xl mx-auto items-center justify-between gap-3">
+        <div className="w-full max-w-2xl mx-auto">
+          {errorBanner}
+          <div className="flex items-center justify-between gap-3 mt-2">
           <button
             type="button"
             onClick={f.step === 0 ? onClose : f.back}
@@ -190,6 +225,7 @@ function UserComposerInner({ onClose, editingUser, initialRoles }: { onClose: ()
               Continue <ArrowRight className="w-4 h-4" />
             </button>
           )}
+          </div>
         </div>
       }
     >
