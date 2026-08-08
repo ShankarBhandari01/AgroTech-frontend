@@ -184,7 +184,7 @@ export default function SettingsPage() {
 
   if (isSettingsLoading) {
     return (
-      <div className="min-h-screen bg-subtle flex items-center justify-center">
+      <div className="min-h-screen bg-app flex items-center justify-center">
         <div className="flex flex-col items-center gap-3">
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
           <p className="text-sm font-medium text-muted">Loading settings...</p>
@@ -194,7 +194,7 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-subtle pb-12">
+    <div className="min-h-screen bg-app pb-12">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mt-8">
         <div className="lg:grid lg:grid-cols-12 lg:gap-8">
           
@@ -256,7 +256,7 @@ export default function SettingsPage() {
                         value={localSettings.organizationName || ''}
                         onChange={(e) => handleChange('organizationName', e.target.value)}
                         placeholder="Acme AgriTech Corp" 
-                        className="mt-2 block w-full rounded-lg border border-line-strong px-3 py-2 text-content placeholder-stone-400 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary sm:text-sm" 
+                        className="mt-2 block w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-content placeholder:text-faint focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary sm:text-sm" 
                       />
                     </div>
                     <div className="sm:col-span-3">
@@ -266,7 +266,7 @@ export default function SettingsPage() {
                         value={localSettings.supportEmail || ''}
                         onChange={(e) => handleChange('supportEmail', e.target.value)}
                         placeholder="support@acme-agri.com" 
-                        className="mt-2 block w-full rounded-lg border border-line-strong px-3 py-2 text-content placeholder-stone-400 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary sm:text-sm" 
+                        className="mt-2 block w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-content placeholder:text-faint focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary sm:text-sm" 
                       />
                     </div>
                     <div className="sm:col-span-6">
@@ -274,7 +274,7 @@ export default function SettingsPage() {
                       <select 
                         value={localSettings.timezone || ''}
                         onChange={(e) => handleChange('timezone', e.target.value)}
-                        className="mt-2 block w-full rounded-lg border border-line-strong px-3 py-2 text-content focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary sm:text-sm"
+                        className="mt-2 block w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-content focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary sm:text-sm"
                       >
                         <option value="Africa/Nairobi (UTC+03:00)">Africa/Nairobi (UTC+03:00)</option>
                         <option value="Africa/Lagos (UTC+01:00)">Africa/Lagos (UTC+01:00)</option>
@@ -367,7 +367,7 @@ export default function SettingsPage() {
                             value={localSettings.ndviDroughtThreshold ?? ''}
                             onChange={(e) => handleChange('ndviDroughtThreshold', Number(e.target.value))}
                             placeholder="0.35"
-                            className="block w-full rounded-none rounded-l-lg border border-line-strong px-3 py-2 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary sm:text-sm" 
+                            className="block w-full rounded-none rounded-l-lg border border-line-strong bg-surface px-3 py-2 text-content placeholder:text-faint focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary sm:text-sm" 
                           />
                           <span className="inline-flex items-center rounded-r-lg border border-l-0 border-line-strong bg-subtle px-3 text-muted sm:text-sm">NDVI</span>
                         </div>
@@ -380,7 +380,7 @@ export default function SettingsPage() {
                             value={localSettings.rainfallDeficitThreshold ?? ''}
                             onChange={(e) => handleChange('rainfallDeficitThreshold', Number(e.target.value))}
                             placeholder="15"
-                            className="block w-full rounded-none rounded-l-lg border border-line-strong px-3 py-2 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary sm:text-sm" 
+                            className="block w-full rounded-none rounded-l-lg border border-line-strong bg-surface px-3 py-2 text-content placeholder:text-faint focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary sm:text-sm" 
                           />
                           <span className="inline-flex items-center rounded-r-lg border border-l-0 border-line-strong bg-subtle px-3 text-muted sm:text-sm">mm</span>
                         </div>
@@ -393,7 +393,7 @@ export default function SettingsPage() {
                             value={localSettings.pestPressureAlertLevel ?? ''}
                             onChange={(e) => handleChange('pestPressureAlertLevel', Number(e.target.value))}
                             placeholder="70"
-                            className="block w-full rounded-none rounded-l-lg border border-line-strong px-3 py-2 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary sm:text-sm" 
+                            className="block w-full rounded-none rounded-l-lg border border-line-strong bg-surface px-3 py-2 text-content placeholder:text-faint focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary sm:text-sm" 
                           />
                           <span className="inline-flex items-center rounded-r-lg border border-l-0 border-line-strong bg-subtle px-3 text-muted sm:text-sm">%</span>
                         </div>
@@ -406,7 +406,7 @@ export default function SettingsPage() {
                             value={localSettings.autoEscalateAfterHrs ?? ''}
                             onChange={(e) => handleChange('autoEscalateAfterHrs', Number(e.target.value))}
                             placeholder="24"
-                            className="block w-full rounded-none rounded-l-lg border border-line-strong px-3 py-2 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary sm:text-sm" 
+                            className="block w-full rounded-none rounded-l-lg border border-line-strong bg-surface px-3 py-2 text-content placeholder:text-faint focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary sm:text-sm" 
                           />
                           <span className="inline-flex items-center rounded-r-lg border border-l-0 border-line-strong bg-subtle px-3 text-muted sm:text-sm">hrs</span>
                         </div>
@@ -461,7 +461,7 @@ export default function SettingsPage() {
                       onChange={(e) => handleChange('ccAlertEmails', e.target.value)}
                       placeholder="director@acme-agri.com, response-team@acme-agri.com"
                       rows={2}
-                      className="block w-full rounded-lg border border-line-strong px-3 py-2 text-content placeholder-stone-400 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary sm:text-sm resize-none"
+                      className="block w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-content placeholder:text-faint focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary sm:text-sm resize-none"
                     />
                   </div>
                 </SettingsSection>
@@ -584,7 +584,7 @@ export default function SettingsPage() {
                       <select 
                         value={localSettings.primarySatelliteProvider || ''}
                         onChange={(e) => handleChange('primarySatelliteProvider', e.target.value)}
-                        className="mt-2 block w-full rounded-lg border border-line-strong px-3 py-2 text-content focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary sm:text-sm"
+                        className="mt-2 block w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-content focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary sm:text-sm"
                       >
                         <option value="Sentinel-2 (ESA) - Primary">Sentinel-2 (ESA) - Primary</option>
                         <option value="Landsat-9 (USGS)">Landsat-9 (USGS)</option>
