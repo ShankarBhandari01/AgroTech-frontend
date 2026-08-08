@@ -540,6 +540,16 @@ export function useResetUserPasswordMutation() {
   });
 }
 
+export function useResendInviteMutation() {
+  return useMutation<void, Error, { id: string }>({
+    mutationFn: async ({ id }) => {
+      const api = getDashboardApiService();
+      return await api.resendInvite(id);
+    },
+    // Nothing to invalidate: no cached view shows invite state. The outcome is the toast.
+  });
+}
+
 export function useUpdateUserStatusMutation() {
   const queryClient = useQueryClient();
   return useMutation<any, Error, { id: string; status: 'active' | 'disabled' }>({

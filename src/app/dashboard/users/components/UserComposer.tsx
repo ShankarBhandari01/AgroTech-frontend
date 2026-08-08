@@ -1,6 +1,6 @@
 'use client';
 
-import { Loader2, UserPlus, RefreshCw, ArrowLeft, ArrowRight, Check, Sprout, Shield, ShieldCheck, User2, MapPin, Briefcase, Building2, Eye, Crown, ClipboardList } from 'lucide-react';
+import { Loader2, UserPlus, Mail, ArrowLeft, ArrowRight, Check, Sprout, Shield, ShieldCheck, User2, MapPin, Briefcase, Building2, Eye, Crown, ClipboardList } from 'lucide-react';
 import React from 'react';
 import { useSnackbar } from 'notistack';
 import clsx from 'clsx';
@@ -15,7 +15,6 @@ import { FarmListEditor } from '@/components/admin-dashboard/farmers/components/
 import { EDUCATION_LEVELS, INCOME_BANDS } from '@/components/admin-dashboard/farmers/shared/farmer-form.model';
 import { formatPhone } from '@/components/admin-dashboard/farmers/shared/farmer-form.logic';
 import { useCreatableRoles } from '@/lib/core/useRBAC';
-import { generateRandomPassword } from '@/lib/utils/password';
 import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
 import { useRegionsQuery, useSpecialtiesQuery, useCreateUserMutation, useUpdateUserMutation } from '@/lib/queries/dashboard/dashboard';
 import nextDynamic from 'next/dynamic';
@@ -109,13 +108,12 @@ function UserComposerInner({ onClose, editingUser, initialRoles }: { onClose: ()
     }
   };
 
-  const genPassword = () => f.setPerson({ ...f.person, password: generateRandomPassword() });
-  const content = { f, regions, specialties, genPassword };
-
   // An extension worker registering a farmer is doing exactly that, not "creating a user" — the
   // generic wording made a routine task sound like an administrative one. Only when FARMER is the
   // sole role, since a multi-role create genuinely is a user.
   const isFarmerOnly = f.roles.length === 1 && f.roles[0] === 'FARMER';
+
+  const content = { f, regions, specialties, isFarmerOnly };
   const createLabel = isFarmerOnly ? 'Add Farmer' : 'Create User';
   const createTitle = isFarmerOnly ? 'Add New Farmer' : 'Create New User';
 
@@ -251,12 +249,12 @@ interface SectionContentProps {
   f: ReturnType<typeof useUserComposer>;
   regions: any[];
   specialties: any[];
-  genPassword: () => void;
+  isFarmerOnly: boolean;
   /** Wide layout (desktop two-pane) → denser field grids that use the horizontal space. */
   wide?: boolean;
 }
 
-function SectionContent({ section, f, regions, specialties, genPassword, wide }: SectionContentProps) {
+function SectionContent({ section, f, regions, specialties, isFarmerOnly, wide }: SectionContentProps) {
   // In the wide pane, pack fields 3-across to cut vertical height (and thus scrolling).
   const grid = wide ? 'grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5' : 'grid grid-cols-1 sm:grid-cols-2 gap-5';
   const card = 'bg-surface p-5 sm:p-6 rounded-2xl border border-line shadow-sm';
@@ -289,18 +287,27 @@ function SectionContent({ section, f, regions, specialties, genPassword, wide }:
             <Input value={f.person.phone} onChange={(e) => f.setPerson({ ...f.person, phone: formatPhone(e.target.value) })} placeholder="0803 123 4567" inputMode="numeric" error={!!f.personErrors.phone} />
           </Field>
         </div>
-        {!f.isEdit && (
+        {/* Staff no longer get a password set for them. They receive a single-use activation link
+            and choose their own, so nobody here ever knows their credential — which is what makes
+            their audit trail mean anything ("the admin could have signed in as me" was otherwise a
+            complete defence). Farmers keep the field: they are created pending review and get no
+            invite, so somebody has to set one. */}
+        {!f.isEdit && (isFarmerOnly ? (
           <div className="bg-subtle/80 p-4 rounded-xl border border-line space-y-3 max-w-xl">
-            <div className="flex items-center justify-between">
-              <label className="block text-xs font-semibold text-content uppercase tracking-wider">Initial Password</label>
-              <button type="button" onClick={genPassword} className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:text-primary-strong bg-surface hover:bg-primary-soft px-3 py-1.5 rounded-lg border border-line transition-colors shadow-sm">
-                <RefreshCw className="w-3.5 h-3.5" /> Generate
-              </button>
-            </div>
+            <label className="block text-xs font-semibold text-content uppercase tracking-wider">Initial Password</label>
             <PasswordInput required value={f.person.password} onChange={(v) => f.setPerson({ ...f.person, password: v })} error={!!f.personErrors.password} inputClassName="bg-surface" />
             {f.personErrors.password && <p className="text-xs text-rose-500 font-medium">{f.personErrors.password}</p>}
           </div>
-        )}
+        ) : (
+          <div className="bg-primary-soft/60 p-4 rounded-xl border border-primary/20 max-w-xl flex items-start gap-3">
+            <Mail className="w-4 h-4 text-primary mt-0.5 shrink-0" aria-hidden="true" />
+            <p className="text-xs text-content leading-relaxed">
+              <span className="font-semibold">No password needed.</span> An activation link is sent
+              to their email address and they choose their own password. The link works once and
+              expires in 72 hours — you can resend it from their profile at any time.
+            </p>
+          </div>
+        ))}
       </section>
     );
   }

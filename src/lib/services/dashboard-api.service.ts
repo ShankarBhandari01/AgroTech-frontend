@@ -591,6 +591,15 @@ export class DashboardApiService {
     }
   }
 
+  /** Re-issues the activation invite. Any earlier link stops working server-side. */
+  async resendInvite(id: string): Promise<void> {
+    try {
+      await this.httpClient.post<ApiResponse<any, unknown>>(`/admin-dashboard/users/${id}/resend-invite`, {});
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
   async deleteUser(id: string): Promise<void> {
     try {
       await this.httpClient.delete(`/admin-dashboard/users/${id}`);

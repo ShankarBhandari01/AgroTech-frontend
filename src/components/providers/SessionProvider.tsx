@@ -62,7 +62,12 @@ export default function SessionProvider({
   useEffect(() => {
     if (!mounted) return;
 
-    const isPublicPath = pathname === "/login" || pathname === "/register" || pathname === "/";
+    // /activate belongs here for the same reason as the others, and more so: an invite recipient
+    // has no session by definition, so bouncing them to /login sends them to a form they have no
+    // password for. This guard and AuthGuard's publicRoutes must agree — either one redirecting is
+    // enough to make the page unreachable.
+    const isPublicPath =
+      pathname === "/login" || pathname === "/register" || pathname === "/" || pathname === "/activate";
     const currentHasToken = getAuthRepository().isAuthenticated();
 
     if (!isLoading) {

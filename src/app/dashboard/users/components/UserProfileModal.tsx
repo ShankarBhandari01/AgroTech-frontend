@@ -1,11 +1,12 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { X, User2, MapPin, Sprout, Briefcase, Building2, Activity, ShieldOff, ShieldCheck, Trash2, Edit2, CheckCircle2, XCircle, Calendar, Key, PowerOff, ChevronRight, Loader2, Zap } from 'lucide-react';
+import { X, User2, MapPin, Sprout, Briefcase, Building2, Activity, ShieldOff, ShieldCheck, Trash2, Edit2, CheckCircle2, XCircle, Calendar, Key, PowerOff, ChevronRight, Loader2, Zap, Mail } from 'lucide-react';
 import clsx from 'clsx';
 import { PermissionGuard } from '@/components/auth/PermissionGuard';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useTenantsQuery, useUserActivityQuery, useRegionsQuery, useSpecialtiesQuery, useReviewFarmerMutation } from '@/lib/queries/dashboard/dashboard';
+import { useTenantsQuery, useUserActivityQuery, useRegionsQuery, useSpecialtiesQuery, useReviewFarmerMutation, useResendInviteMutation } from '@/lib/queries/dashboard/dashboard';
+import { enqueueSnackbar } from 'notistack';
 import { useCurrentUser } from '@/lib/queries/login/auth';
 import { useRBAC } from '@/lib/core/useRBAC';
 import { useQueryClient } from '@tanstack/react-query';
@@ -63,6 +64,8 @@ export function UserProfileModal({
   const [newPassword, setNewPassword] = useState('');
   const [resetError, setResetError] = useState<string | null>(null);
   const [resetPending, setResetPending] = useState(false);
+  const [resendPending, setResendPending] = useState(false);
+  const resendInvite = useResendInviteMutation();
 
   // Farmer verification review (approve/reject) — reuses the existing review endpoint. Only shown to
   // reviewers (farmers:review or manage); a farmer's own record can't be self-reviewed.
@@ -477,6 +480,30 @@ export function UserProfileModal({
                         <div className="bg-red-50 p-6 rounded-2xl border border-red-100 shadow-sm">
                           <h3 className="text-sm font-bold text-red-500 uppercase tracking-widest flex items-center gap-2 mb-4"><Trash2 className="w-4 h-4" /> Security & Danger Zone</h3>
                           <div className="space-y-3">
+                            {/* Resend, not reset: if the person never activated, they have no
+                                password to reset — setting one for them would put the credential
+                                back in an admin's hands, which the invite flow exists to avoid. */}
+                            <button
+                              onClick={async () => {
+                                setResendPending(true);
+                                try {
+                                  await resendInvite.mutateAsync({ id: user.id });
+                                  enqueueSnackbar('Activation link sent. Any earlier link no longer works.', { variant: 'success' });
+                                } catch (e: any) {
+                                  enqueueSnackbar(e?.message || 'Could not send the activation link.', { variant: 'error' });
+                                } finally {
+                                  setResendPending(false);
+                                }
+                              }}
+                              disabled={resendPending}
+                              className="w-full px-4 py-3 text-sm font-bold text-content bg-surface border border-line rounded-xl hover:bg-subtle transition-colors flex items-center justify-between shadow-sm disabled:opacity-60"
+                            >
+                              <span className="flex items-center gap-2">
+                                <Mail className="w-4 h-4" /> {resendPending ? 'Sending…' : 'Resend Activation Link'}
+                              </span>
+                              <ChevronRight className="w-4 h-4 opacity-50" />
+                            </button>
+
                             {!isResettingPassword ? (
                               <button onClick={() => setIsResettingPassword(true)} className="w-full px-4 py-3 text-sm font-bold text-content bg-surface border border-line rounded-xl hover:bg-subtle transition-colors flex items-center justify-between shadow-sm">
                                 <span className="flex items-center gap-2"><Key className="w-4 h-4" /> Reset Password</span>
