@@ -39,8 +39,13 @@ const LoginForm: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-app flex flex-col lg:flex-row antialiased font-sans">
-      {/* LEFT COLUMN: Stripe / Uber Style Brand & Telemetry Showcase (50% width) */}
-      <div className="lg:w-1/2 bg-[#0A2540] text-white p-8 lg:p-14 flex flex-col justify-between relative overflow-hidden">
+      {/* LEFT COLUMN: Stripe / Uber Style Brand & Telemetry Showcase (50% width)
+
+          Hidden below lg. Stacked on a phone it put a full screen of branding ABOVE the form, so
+          signing in began with scrolling past marketing — on the one screen where the only thing
+          anyone wants is the two fields. The right column already renders its own logo under
+          `lg:hidden`, so mobile keeps the brand without the showcase. */}
+      <div className="hidden lg:flex lg:w-1/2 bg-[#0A2540] text-white p-8 lg:p-14 flex-col justify-between relative overflow-hidden">
         {/* Subtle Background Glow Elements */}
         <div className="absolute -top-24 -left-24 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute -bottom-24 -right-24 w-96 h-96 bg-teal-500/10 rounded-full blur-3xl pointer-events-none" />
@@ -113,7 +118,10 @@ const LoginForm: React.FC = () => {
       </div>
 
       {/* RIGHT COLUMN: Clean Sign-In Form Canvas (50% width) */}
-      <div className="lg:w-1/2 flex items-center justify-center p-6 sm:p-10 lg:p-16 bg-app">
+      {/* flex-1 matters once the left column is hidden: as the only child of a min-h-screen flex
+          column this would otherwise size to its content and sit at the top of the viewport, so the
+          existing items-center would have nothing to centre within. */}
+      <div className="flex-1 lg:w-1/2 flex items-center justify-center p-6 sm:p-10 lg:p-16 bg-app">
         <div className="w-full max-w-md space-y-8">
           {/* Header for Form View */}
           <div className="text-left space-y-3">

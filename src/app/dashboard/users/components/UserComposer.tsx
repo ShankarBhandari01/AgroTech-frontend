@@ -1,6 +1,8 @@
 'use client';
 
-import { Loader2, UserPlus, RefreshCw, ArrowLeft, ArrowRight, Check, Sprout, Shield, ShieldCheck, User2, MapPin, Briefcase, Building2, Eye, Crown, ClipboardList } from 'lucide-react';
+import { Loader2, UserPlus, Mail, ArrowLeft, ArrowRight, Check, Sprout, Shield, ShieldCheck, User2, MapPin, Briefcase, Building2, Eye, Crown, ClipboardList } from 'lucide-react';
+import React from 'react';
+import { useSnackbar } from 'notistack';
 import clsx from 'clsx';
 import SlideOverPanel from '@/components/ui/SlideOverPanel';
 import { Field, Input, Select } from '@/components/ui/FormField';
@@ -13,10 +15,16 @@ import { FarmListEditor } from '@/components/admin-dashboard/farmers/components/
 import { EDUCATION_LEVELS, INCOME_BANDS } from '@/components/admin-dashboard/farmers/shared/farmer-form.model';
 import { formatPhone } from '@/components/admin-dashboard/farmers/shared/farmer-form.logic';
 import { useCreatableRoles } from '@/lib/core/useRBAC';
-import { generateRandomPassword } from '@/lib/utils/password';
 import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
 import { useRegionsQuery, useSpecialtiesQuery, useCreateUserMutation, useUpdateUserMutation } from '@/lib/queries/dashboard/dashboard';
+import nextDynamic from 'next/dynamic';
 import { StepKey, useUserComposer } from './useUserComposer';
+
+// ssr:false is required, not stylistic — Leaflet reaches for `window` at module scope.
+const FarmReviewMap = nextDynamic(() => import('./FarmReviewMap'), {
+  ssr: false,
+  loading: () => <div className="h-64 w-full rounded-xl bg-subtle animate-pulse" />,
+});
 
 const ROLE_OPTIONS = [
   { name: 'FARMER', label: 'Farmer', desc: 'Farm plots & risk profile', icon: Sprout },
@@ -62,6 +70,8 @@ export function UserComposer({ open, onClose, editingUser, initialRoles }: UserC
 
 function UserComposerInner({ onClose, editingUser, initialRoles }: { onClose: () => void; editingUser?: any | null; initialRoles?: string[] }) {
   const f = useUserComposer(editingUser, initialRoles);
+  const { enqueueSnackbar } = useSnackbar();
+  const [submitError, setSubmitError] = React.useState<string | null>(null);
   const createUser = useCreateUserMutation();
   const updateUser = useUpdateUserMutation();
   // Regions & specialties are ONLY needed for the Extension Worker profile section (admin-gated
@@ -76,20 +86,47 @@ function UserComposerInner({ onClose, editingUser, initialRoles }: { onClose: ()
 
   const handleSubmit = async () => {
     if (!f.validateAll()) return;
+    setSubmitError(null);
     try {
       if (f.isEdit) {
         await updateUser.mutateAsync({ id: editingUser.id, data: f.buildUpdatePayload() as any });
       } else {
         await createUser.mutateAsync(f.buildCreatePayload() as any);
       }
+      enqueueSnackbar(f.isEdit ? 'User updated.' : (isFarmerOnly ? 'Farmer added.' : 'User created.'), { variant: 'success' });
       onClose();
-    } catch (err) {
-      console.error(err);
+    } catch (err: any) {
+      // This used to be console.error alone: the server's reason — "Phone number is already in
+      // use", say — went to a console nobody has open, the dialog just sat there, and the whole
+      // thing read as the button doing nothing. Surfaced twice on purpose: a toast for the person
+      // who is watching, and an inline banner beside the button that does not time out, because
+      // the correction has to be made in this form.
+      const message = err?.message || 'Could not save the user. Please try again.';
+      setSubmitError(message);
+      enqueueSnackbar(message, { variant: 'error' });
+      // The dialog deliberately stays open — closing it would discard everything typed.
     }
   };
 
-  const genPassword = () => f.setPerson({ ...f.person, password: generateRandomPassword() });
-  const content = { f, regions, specialties, genPassword };
+  // An extension worker registering a farmer is doing exactly that, not "creating a user" — the
+  // generic wording made a routine task sound like an administrative one. Only when FARMER is the
+  // sole role, since a multi-role create genuinely is a user.
+  const isFarmerOnly = f.roles.length === 1 && f.roles[0] === 'FARMER';
+
+  const content = { f, regions, specialties, isFarmerOnly };
+  const createLabel = isFarmerOnly ? 'Add Farmer' : 'Create User';
+  const createTitle = isFarmerOnly ? 'Add New Farmer' : 'Create New User';
+
+  // Does not auto-dismiss, unlike the toast: the correction has to be made in this form, so the
+  // reason needs to still be on screen while the user fixes it.
+  const errorBanner = submitError ? (
+    <div
+      role="alert"
+      className="flex-1 mr-3 px-3 py-2 rounded-lg bg-red-50 border border-red-200 text-xs font-medium text-red-800"
+    >
+      {submitError}
+    </div>
+  ) : null;
 
   const saveButton = (
     <button
@@ -99,7 +136,7 @@ function UserComposerInner({ onClose, editingUser, initialRoles }: { onClose: ()
       className="inline-flex items-center gap-2 px-8 py-2.5 text-sm font-bold text-white bg-primary rounded-xl hover:bg-primary-strong focus:ring-4 focus:ring-primary/20 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm shadow-emerald-600/20"
     >
       {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
-      {pending ? 'Saving...' : (f.isEdit ? 'Save Changes' : 'Create User')}
+      {pending ? 'Saving...' : (f.isEdit ? 'Save Changes' : createLabel)}
     </button>
   );
 
@@ -115,6 +152,7 @@ function UserComposerInner({ onClose, editingUser, initialRoles }: { onClose: ()
         subtitle={`${f.person.firstName} ${f.person.lastName}`.trim() || 'Update this user'}
         footer={
           <div className="flex w-full items-center justify-end gap-3">
+            {errorBanner}
             <button type="button" onClick={onClose} className="px-5 py-2.5 text-sm font-bold text-muted bg-surface border border-line rounded-xl hover:bg-subtle hover:text-content transition-colors">Cancel</button>
             {saveButton}
           </div>
@@ -170,10 +208,12 @@ function UserComposerInner({ onClose, editingUser, initialRoles }: { onClose: ()
       onClose={onClose}
       width="full"
       icon={<UserPlus className="w-5 h-5 text-primary" />}
-      title={f.isEdit ? 'Edit User' : 'Create New User'}
+      title={f.isEdit ? 'Edit User' : createTitle}
       subtitle="Identity, residential address, roles & profiles — all in one place"
       footer={
-        <div className="flex w-full max-w-2xl mx-auto items-center justify-between gap-3">
+        <div className="w-full max-w-2xl mx-auto">
+          {errorBanner}
+          <div className="flex items-center justify-between gap-3 mt-2">
           <button
             type="button"
             onClick={f.step === 0 ? onClose : f.back}
@@ -190,6 +230,7 @@ function UserComposerInner({ onClose, editingUser, initialRoles }: { onClose: ()
               Continue <ArrowRight className="w-4 h-4" />
             </button>
           )}
+          </div>
         </div>
       }
     >
@@ -208,12 +249,12 @@ interface SectionContentProps {
   f: ReturnType<typeof useUserComposer>;
   regions: any[];
   specialties: any[];
-  genPassword: () => void;
+  isFarmerOnly: boolean;
   /** Wide layout (desktop two-pane) → denser field grids that use the horizontal space. */
   wide?: boolean;
 }
 
-function SectionContent({ section, f, regions, specialties, genPassword, wide }: SectionContentProps) {
+function SectionContent({ section, f, regions, specialties, isFarmerOnly, wide }: SectionContentProps) {
   // In the wide pane, pack fields 3-across to cut vertical height (and thus scrolling).
   const grid = wide ? 'grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5' : 'grid grid-cols-1 sm:grid-cols-2 gap-5';
   const card = 'bg-surface p-5 sm:p-6 rounded-2xl border border-line shadow-sm';
@@ -246,18 +287,27 @@ function SectionContent({ section, f, regions, specialties, genPassword, wide }:
             <Input value={f.person.phone} onChange={(e) => f.setPerson({ ...f.person, phone: formatPhone(e.target.value) })} placeholder="0803 123 4567" inputMode="numeric" error={!!f.personErrors.phone} />
           </Field>
         </div>
-        {!f.isEdit && (
+        {/* Staff no longer get a password set for them. They receive a single-use activation link
+            and choose their own, so nobody here ever knows their credential — which is what makes
+            their audit trail mean anything ("the admin could have signed in as me" was otherwise a
+            complete defence). Farmers keep the field: they are created pending review and get no
+            invite, so somebody has to set one. */}
+        {!f.isEdit && (isFarmerOnly ? (
           <div className="bg-subtle/80 p-4 rounded-xl border border-line space-y-3 max-w-xl">
-            <div className="flex items-center justify-between">
-              <label className="block text-xs font-semibold text-content uppercase tracking-wider">Initial Password</label>
-              <button type="button" onClick={genPassword} className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:text-primary-strong bg-surface hover:bg-primary-soft px-3 py-1.5 rounded-lg border border-line transition-colors shadow-sm">
-                <RefreshCw className="w-3.5 h-3.5" /> Generate
-              </button>
-            </div>
+            <label className="block text-xs font-semibold text-content uppercase tracking-wider">Initial Password</label>
             <PasswordInput required value={f.person.password} onChange={(v) => f.setPerson({ ...f.person, password: v })} error={!!f.personErrors.password} inputClassName="bg-surface" />
             {f.personErrors.password && <p className="text-xs text-rose-500 font-medium">{f.personErrors.password}</p>}
           </div>
-        )}
+        ) : (
+          <div className="bg-primary-soft/60 p-4 rounded-xl border border-primary/20 max-w-xl flex items-start gap-3">
+            <Mail className="w-4 h-4 text-primary mt-0.5 shrink-0" aria-hidden="true" />
+            <p className="text-xs text-content leading-relaxed">
+              <span className="font-semibold">No password needed.</span> An activation link is sent
+              to their email address and they choose their own password. The link works once and
+              expires in 72 hours — you can resend it from their profile at any time.
+            </p>
+          </div>
+        ))}
       </section>
     );
   }
@@ -477,14 +527,31 @@ function SectionContent({ section, f, regions, specialties, genPassword, wide }:
           </dl>
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-wider text-faint mb-1.5">Farms ({f.farmer.farms.length})</p>
+
+            {/* Plot boundaries drawn before saving. Checking the map here is the difference between
+                catching a mis-tapped boundary now and discovering it on the directory later. */}
+            <div className="mb-3">
+              <FarmReviewMap
+                farms={f.farmer.farms.map((farm, i) => ({
+                  label: `Farm ${i + 1}${farm.lga ? ` — ${farm.lga}` : ''}`,
+                  latitude: farm.latitude ? Number(farm.latitude) : null,
+                  longitude: farm.longitude ? Number(farm.longitude) : null,
+                  boundary: farm.farmCoordinates,
+                  photoCoords: farm.photoCoords ?? null,
+                }))}
+              />
+            </div>
+
             <ul className="space-y-1.5">
               {f.farmer.farms.map((farm, i) => {
                 const photoSrc = resolveMediaSrc(farm.farmPhoto);
                 return (
                   <li key={farm.uid} className="flex items-center gap-3 rounded-lg bg-subtle border border-line px-3 py-2">
                     {photoSrc && (
+                      // Bigger than a row icon: on Review the photo is evidence to be looked at,
+                      // not decoration.
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={photoSrc} alt="" className="h-9 w-9 shrink-0 rounded object-cover border border-line" />
+                      <img src={photoSrc} alt={`Farm ${i + 1} photo`} className="h-14 w-14 shrink-0 rounded-lg object-cover border border-line" />
                     )}
                     <span className="min-w-0 flex-1 truncate text-sm text-content">
                       Farm {i + 1} — {[farm.lga, farm.state].filter(Boolean).join(', ') || 'Unmapped'} · {farm.crops.join(', ') || 'no crops'}

@@ -33,8 +33,11 @@ const RoleCard: React.FC<RoleCardProps> = ({
       disabled={disabled}
       className={`relative w-full p-4 rounded-xl border-2 transition-all duration-200 text-left
         ${selected
-          ? 'border-green-500 bg-green-50 shadow-sm'
-          : 'border-line bg-surface hover:border-green-300 hover:bg-subtle'
+          // bg-primary-soft, not bg-green-50: the latter is a fixed light colour, so a selected
+          // card stayed near-white in the dark theme with light text on it. Now that Farmer is
+          // pre-selected the card is ALWAYS in this state, which made it permanent.
+          ? 'border-primary bg-primary-soft shadow-sm'
+          : 'border-line bg-surface hover:border-primary/40 hover:bg-subtle'
         }
         ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}
       `}
@@ -43,7 +46,7 @@ const RoleCard: React.FC<RoleCardProps> = ({
     >
       <div className="flex items-start gap-3">
         <div
-          className={`mt-1 transition-colors ${selected ? 'text-green-600' : 'text-faint'
+          className={`mt-1 transition-colors ${selected ? 'text-primary-strong' : 'text-faint'
             }`}
         >
           {ROLE_ICONS[id] || <Users className="w-6 h-6" />}

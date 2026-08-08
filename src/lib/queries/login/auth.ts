@@ -103,6 +103,23 @@ export function useRegisterMutation(
   });
 }
 
+/**
+ * Redeems an activation link. No token caching or session side effects on purpose — activating is
+ * not signing in. The user lands on /login afterwards and authenticates with the password they just
+ * chose, so the credential is exercised once before they depend on it.
+ */
+export function useActivateMutation(
+  config?: MutationConfig<any, Error, { token: string; password: string }>,
+) {
+  return useMutation({
+    mutationFn: async ({ token, password }: { token: string; password: string }) => {
+      const authApi = getAuthApiService();
+      return authApi.activate(token, password);
+    },
+    ...config,
+  });
+}
+
 export function useLogoutMutation(config?: MutationConfig<void, Error, void>) {
   const queryClient = useQueryClient();
 

@@ -1,7 +1,7 @@
 import { HttpClient } from "../core/http-client";
 import { ErrorHandler } from "../core/error-handler";
 import { ApiResponse } from "@/types";
-import { getFarmerService } from "./index";
+import { getFarmerService, getAuthRepository } from "./index";
 import { normalizeFarm } from "./farmers-api.service";
 
 /**
@@ -80,7 +80,19 @@ export interface UploadedMedia {
 export function resolveMediaSrc(value?: string | null): string | undefined {
   if (!value) return undefined;
   if (/^(https?:|data:|blob:)/i.test(value)) return value;
-  return `${MEDIA_API_BASE}/files/${value}`;
+
+  // The token rides the query string because an <img src> cannot set an Authorization header, and
+  // the backend's access cookie is SameSite=Lax so the browser will not send it cross-origin from
+  // this domain to the API. Without it every uploaded photo 401s and renders broken as soon as its
+  // local blob preview is gone — which is why images vanished when navigating back through the form.
+  //
+  // The backend allows ?access_token= for /files/ specifically, exactly as it already does for the
+  // Sentinel tile route, which has the same "an image tag cannot set headers" constraint. The
+  // trade-off is that the token appears in browser history and any access log that records query
+  // strings; the app's own request logging records the path only.
+  const token = typeof window !== 'undefined' ? getAuthRepository()?.getToken?.() : null;
+  const base = `${MEDIA_API_BASE}/files/${value}`;
+  return token ? `${base}?access_token=${encodeURIComponent(token)}` : base;
 }
 
 /** Directory stat-card counts. `byRole` is keyed by role name (FARMER, EXTENSION_WORKER, …). */
@@ -515,6 +527,24 @@ export class DashboardApiService {
     }
   }
 
+  /** Shift management view: workers with their shifts, paged over workers. */
+  async getFieldShifts(params: {
+    from?: string; to?: string; openOnly?: boolean; minMinutes?: number;
+    search?: string; page?: number; limit?: number;
+  } = {}): Promise<{ data: any[]; page: number; limit: number; total: number }> {
+    try {
+      const qs = new URLSearchParams();
+      Object.entries(params).forEach(([k, v]) => {
+        if (v !== undefined && v !== null && v !== '') qs.set(k, String(v));
+      });
+      const suffix = qs.toString() ? `?${qs.toString()}` : '';
+      const res = await this.httpClient.get<ApiResponse<any, unknown>>(`/admin-dashboard/field/shifts${suffix}`);
+      return res.data.data ?? { data: [], page: 1, limit: 20, total: 0 };
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
   async getLiveFieldPositions(): Promise<any[]> {
     try {
       const res = await this.httpClient.get<ApiResponse<any[], unknown>>(`/admin-dashboard/field/live`);
@@ -556,6 +586,15 @@ export class DashboardApiService {
   async resetUserPassword(id: string, newPassword: string): Promise<void> {
     try {
       await this.httpClient.patch<ApiResponse<any, unknown>>(`/admin-dashboard/users/${id}/password`, { newPassword });
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
+  /** Re-issues the activation invite. Any earlier link stops working server-side. */
+  async resendInvite(id: string): Promise<void> {
+    try {
+      await this.httpClient.post<ApiResponse<any, unknown>>(`/admin-dashboard/users/${id}/resend-invite`, {});
     } catch (error: any) {
       throw ErrorHandler.handle(error);
     }

@@ -54,6 +54,22 @@ export class AuthApiService {
     }
   }
 
+  /**
+   * Redeems an activation or password-reset link. Public — no session exists yet, which is the
+   * whole point: the token is the credential.
+   */
+  async activate(token: string, password: string): Promise<any> {
+    try {
+      const response = await this.httpClient.post<ApiResponse<any>>("/auth/activate", {
+        token,
+        password,
+      });
+      return response.data;
+    } catch (error) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
   async me(): Promise<any> {
     try {
       const response = await this.httpClient.get("/auth/me");

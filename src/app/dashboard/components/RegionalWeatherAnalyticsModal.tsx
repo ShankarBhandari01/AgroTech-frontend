@@ -83,7 +83,7 @@ export default function RegionalWeatherAnalyticsModal({
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 20 }}
           transition={{ type: "spring", stiffness: 350, damping: 30 }}
-          className="relative w-full max-w-5xl bg-white rounded-3xl border border-slate-200 shadow-2xl overflow-hidden my-auto max-h-[90vh] flex flex-col"
+          className="relative w-full max-w-5xl bg-surface rounded-3xl border border-line shadow-2xl overflow-hidden my-auto max-h-[90vh] flex flex-col"
         >
           {/* Header */}
           <div className="bg-gradient-to-r from-slate-950 via-slate-900 to-slate-950 text-white p-5 md:p-6 flex items-center justify-between border-b border-slate-800">
@@ -116,33 +116,33 @@ export default function RegionalWeatherAnalyticsModal({
           </div>
 
           {/* Dynamic Backend Quick Metrics Bar */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 bg-slate-50 border-b border-slate-200/80 text-xs">
-            <div className="bg-white p-3 rounded-2xl border border-slate-200/80 shadow-2xs">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 bg-subtle border-b border-line text-xs">
+            <div className="bg-surface p-3 rounded-2xl border border-line shadow-2xs">
               <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Temp Range</span>
-              <span className="text-lg font-black font-mono text-slate-900">{weatherData.temperature_min}–{weatherData.temperature_max}°C</span>
+              <span className="text-lg font-black font-mono text-content">{weatherData.temperature_min}–{weatherData.temperature_max}°C</span>
             </div>
-            <div className="bg-white p-3 rounded-2xl border border-slate-200/80 shadow-2xs">
+            <div className="bg-surface p-3 rounded-2xl border border-line shadow-2xs">
               <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Relative Humidity</span>
-              <span className="text-lg font-black font-mono text-slate-900">{weatherData.humidity_pct}% RH</span>
+              <span className="text-lg font-black font-mono text-content">{weatherData.humidity_pct}% RH</span>
             </div>
-            <div className="bg-white p-3 rounded-2xl border border-slate-200/80 shadow-2xs">
+            <div className="bg-surface p-3 rounded-2xl border border-line shadow-2xs">
               <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">VPD Transpiration</span>
               <span className="text-lg font-black font-mono text-indigo-600">{currentVpd} kPa</span>
             </div>
-            <div className="bg-white p-3 rounded-2xl border border-slate-200/80 shadow-2xs">
+            <div className="bg-surface p-3 rounded-2xl border border-line shadow-2xs">
               <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Fungal Spore Risk</span>
-              <span className="text-lg font-black font-mono text-rose-600">{rh85ConsecutiveHours}h (RH&gt;80%)</span>
+              <span className="text-lg font-black font-mono text-critical">{rh85ConsecutiveHours}h (RH&gt;80%)</span>
             </div>
           </div>
 
           {/* Tab Selection */}
-          <div className="flex border-b border-slate-200 bg-white px-5 pt-3 gap-2 overflow-x-auto text-xs font-semibold">
+          <div className="flex border-b border-line bg-surface px-5 pt-3 gap-2 overflow-x-auto text-xs font-semibold">
             <button
               onClick={() => setActiveTab('hourly')}
               className={`pb-3 px-3 border-b-2 transition-all flex items-center gap-1.5 whitespace-nowrap ${
                 activeTab === 'hourly'
                   ? 'border-indigo-600 text-indigo-600 font-bold'
-                  : 'border-transparent text-slate-500 hover:text-slate-900'
+                  : 'border-transparent text-muted hover:text-content'
               }`}
             >
               <Activity className="w-3.5 h-3.5" /> Dynamic 168h Telemetry
@@ -152,8 +152,8 @@ export default function RegionalWeatherAnalyticsModal({
               onClick={() => setActiveTab('ai-incubation')}
               className={`pb-3 px-3 border-b-2 transition-all flex items-center gap-1.5 whitespace-nowrap ${
                 activeTab === 'ai-incubation'
-                  ? 'border-rose-600 text-rose-600 font-bold'
-                  : 'border-transparent text-slate-500 hover:text-slate-900'
+                  ? 'border-rose-600 text-critical font-bold'
+                  : 'border-transparent text-muted hover:text-content'
               }`}
             >
               <Cpu className="w-3.5 h-3.5" /> AI Fungal & Pest Incubation
@@ -164,7 +164,7 @@ export default function RegionalWeatherAnalyticsModal({
               className={`pb-3 px-3 border-b-2 transition-all flex items-center gap-1.5 whitespace-nowrap ${
                 activeTab === 'vpd-stress'
                   ? 'border-sky-600 text-sky-600 font-bold'
-                  : 'border-transparent text-slate-500 hover:text-slate-900'
+                  : 'border-transparent text-muted hover:text-content'
               }`}
             >
               <Gauge className="w-3.5 h-3.5" /> VPD & Stomatal Stress
@@ -174,8 +174,8 @@ export default function RegionalWeatherAnalyticsModal({
               onClick={() => setActiveTab('simulator')}
               className={`pb-3 px-3 border-b-2 transition-all flex items-center gap-1.5 whitespace-nowrap ${
                 activeTab === 'simulator'
-                  ? 'border-emerald-600 text-emerald-600 font-bold'
-                  : 'border-transparent text-slate-500 hover:text-slate-900'
+                  ? 'border-emerald-600 text-primary font-bold'
+                  : 'border-transparent text-muted hover:text-content'
               }`}
             >
               <Sliders className="w-3.5 h-3.5" /> 168h Predictive Risk Simulator
@@ -187,15 +187,15 @@ export default function RegionalWeatherAnalyticsModal({
             {activeTab === 'hourly' && (
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-bold text-slate-900">7-Day Hourly Temperature, Humidity & Rainfall Telemetry</h3>
+                  <h3 className="text-sm font-bold text-content">7-Day Hourly Temperature, Humidity & Rainfall Telemetry</h3>
                   <div className="flex gap-3 text-xs font-semibold">
                     <span className="flex items-center gap-1 text-indigo-600"><span className="w-2.5 h-2.5 rounded-full bg-indigo-600" />Temp (°C)</span>
                     <span className="flex items-center gap-1 text-sky-600"><span className="w-2.5 h-2.5 rounded-full bg-sky-500" />Humidity (%)</span>
-                    <span className="flex items-center gap-1 text-emerald-600"><span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />Rain (mm)</span>
+                    <span className="flex items-center gap-1 text-primary"><span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />Rain (mm)</span>
                   </div>
                 </div>
 
-                <div className="w-full h-64 bg-slate-50/70 p-3 rounded-2xl border border-slate-200">
+                <div className="w-full h-64 bg-subtle/70 p-3 rounded-2xl border border-line">
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={hourlyTelemetry} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                       <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
@@ -224,22 +224,22 @@ export default function RegionalWeatherAnalyticsModal({
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200">
-                    <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-1">Late Blight Spore Risk</span>
-                    <span className="text-xl font-black text-rose-600 block">{lateBlightRisk}</span>
-                    <p className="text-xs text-slate-500 mt-2">Consecutive high humidity hours: <span className="font-bold font-mono text-slate-800">{rh85ConsecutiveHours}h</span>.</p>
+                  <div className="bg-subtle p-4 rounded-2xl border border-line">
+                    <span className="text-xs font-bold text-muted uppercase tracking-wider block mb-1">Late Blight Spore Risk</span>
+                    <span className="text-xl font-black text-critical block">{lateBlightRisk}</span>
+                    <p className="text-xs text-muted mt-2">Consecutive high humidity hours: <span className="font-bold font-mono text-content">{rh85ConsecutiveHours}h</span>.</p>
                   </div>
 
-                  <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200">
-                    <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-1">Fall Armyworm Suitability</span>
-                    <span className="text-xl font-black text-amber-600 block">{fallArmywormSuitability}</span>
-                    <p className="text-xs text-slate-500 mt-2">Growing degree day ($GDD$) supports rapid egg hatching.</p>
+                  <div className="bg-subtle p-4 rounded-2xl border border-line">
+                    <span className="text-xs font-bold text-muted uppercase tracking-wider block mb-1">Fall Armyworm Suitability</span>
+                    <span className="text-xl font-black text-warning block">{fallArmywormSuitability}</span>
+                    <p className="text-xs text-muted mt-2">Growing degree day ($GDD$) supports rapid egg hatching.</p>
                   </div>
 
-                  <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200">
-                    <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-1">Locust Swarm Suitability</span>
-                    <span className="text-xl font-black text-emerald-600 block">{locustSuitability}</span>
-                    <p className="text-xs text-slate-500 mt-2">Evaluated against local wind vector and soil moisture baseline.</p>
+                  <div className="bg-subtle p-4 rounded-2xl border border-line">
+                    <span className="text-xs font-bold text-muted uppercase tracking-wider block mb-1">Locust Swarm Suitability</span>
+                    <span className="text-xl font-black text-primary block">{locustSuitability}</span>
+                    <p className="text-xs text-muted mt-2">Evaluated against local wind vector and soil moisture baseline.</p>
                   </div>
                 </div>
               </div>
@@ -248,11 +248,11 @@ export default function RegionalWeatherAnalyticsModal({
             {activeTab === 'vpd-stress' && (
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-bold text-slate-900">Vapor Pressure Deficit (VPD) & Stomatal Stress Analysis</h3>
-                  <span className="text-xs text-slate-500 font-mono">Current VPD: {currentVpd} kPa</span>
+                  <h3 className="text-sm font-bold text-content">Vapor Pressure Deficit (VPD) & Stomatal Stress Analysis</h3>
+                  <span className="text-xs text-muted font-mono">Current VPD: {currentVpd} kPa</span>
                 </div>
 
-                <div className="w-full h-64 bg-slate-50/70 p-3 rounded-2xl border border-slate-200">
+                <div className="w-full h-64 bg-subtle/70 p-3 rounded-2xl border border-line">
                   <ResponsiveContainer width="100%" height="100%">
                     <AreaChart data={hourlyTelemetry} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                       <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
@@ -313,7 +313,7 @@ export default function RegionalWeatherAnalyticsModal({
           </div>
 
           {/* Footer */}
-          <div className="bg-slate-50 p-4 border-t border-slate-200/80 flex items-center justify-between text-xs text-slate-500">
+          <div className="bg-subtle p-4 border-t border-line flex items-center justify-between text-xs text-muted">
             <span className="font-mono">Coordinates: {weatherData.latitude ?? '10.52'}°N, {weatherData.longitude ?? '7.44'}°E</span>
             <button
               onClick={onClose}

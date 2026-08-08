@@ -30,10 +30,10 @@ import {
   useDeleteTenantMutation,
 } from '@/lib/queries/dashboard/dashboard';
 import { useConfirm } from '@/components/dialog-box/ConfirmDialogProvider';
-import { useRBAC, RoleEnum } from '@/lib/core/useRBAC';
+import { useRBAC } from '@/lib/core/useRBAC';
 
 export default function TenantsManagementPage() {
-  const { hasRole } = useRBAC();
+  const { isPlatformOwner } = useRBAC();
   const { confirm } = useConfirm();
 
   // Filters & Pagination State
@@ -63,6 +63,11 @@ export default function TenantsManagementPage() {
     search
   );
 
+  // Counted with its own query rather than from the current page: the pending queue is the reason
+  // to open this screen, and a count derived from `tenants` would only ever reflect page 1.
+  const { data: pendingResponse } = useTenantsManageQuery('PENDING', 'all', 1, 1);
+  const pendingCount = pendingResponse?.pagination?.total ?? 0;
+
   const createTenantMutation = useCreateTenantMutation();
   const updateTenantMutation = useUpdateTenantMutation();
   const updateStatusMutation = useUpdateTenantStatusMutation();
@@ -74,7 +79,6 @@ export default function TenantsManagementPage() {
   // Calculate Summary Stats
   const totalTenants = pagination.total || tenants.length;
   const activeCount = tenants.filter((t) => t.status === 'ACTIVE').length;
-  const suspendedCount = tenants.filter((t) => t.status === 'SUSPENDED').length;
   const totalUsersAcrossTenants = tenants.reduce((acc, t) => acc + (t.usersCount || 0), 0);
 
   // Handlers
@@ -137,6 +141,30 @@ export default function TenantsManagementPage() {
     }
   };
 
+  // Approval of a self-registered organisation. Sign-up creates the tenant PENDING and the backend
+  // refuses login to any tenant that is not ACTIVE, so this is the switch that actually lets an
+  // organisation in — hence the explicit confirm on both branches rather than a bare button.
+  const handleApprove = async (tenant: any) => {
+    const ok = await confirm({
+      title: `Approve ${tenant.name}?`,
+      description: `${tenant.name} registered themselves and is waiting for approval. Approving activates the organisation and lets its owner sign in for the first time.`,
+      confirmText: 'Approve Organisation',
+    });
+    if (ok) await updateStatusMutation.mutateAsync({ id: tenant.id, status: 'ACTIVE' });
+  };
+
+  const handleReject = async (tenant: any) => {
+    const ok = await confirm({
+      title: `Reject ${tenant.name}?`,
+      // Rejected, not deleted: the record stays so the same organisation cannot quietly re-register
+      // and so the decision is auditable. Deletion is a separate, deliberate action.
+      description: `${tenant.name} will be refused access and its owner will not be able to sign in. The organisation is kept on record and can be approved later.`,
+      confirmText: 'Reject Organisation',
+      danger: true,
+    });
+    if (ok) await updateStatusMutation.mutateAsync({ id: tenant.id, status: 'REJECTED' });
+  };
+
   const handleDelete = async (tenant: any) => {
     const ok = await confirm({
       title: `Delete Tenant: ${tenant.name}?`,
@@ -150,10 +178,11 @@ export default function TenantsManagementPage() {
     }
   };
 
-  // RBAC Protection Check
-  const isSuperAdmin = hasRole(RoleEnum.SUPER_ADMIN) || hasRole('OWNER');
-
-  if (!isSuperAdmin) {
+  // RBAC Protection Check — platform operator only. This used to be hasRole(SUPER_ADMIN|OWNER),
+  // which every organisation's own owner satisfies, so each of them saw the whole estate. The
+  // backend now refuses them too (Authz.PLATFORM_OWNER); this just avoids showing a screen that
+  // would only 403.
+  if (!isPlatformOwner()) {
     return (
       <div className="p-8 max-w-4xl mx-auto text-center space-y-4">
         <div className="w-16 h-16 bg-red-50 text-red-600 rounded-3xl flex items-center justify-center mx-auto border border-red-100">
@@ -207,15 +236,24 @@ export default function TenantsManagementPage() {
           </div>
         </div>
 
-        <div className="bg-surface p-5 rounded-2xl border border-line shadow-sm flex items-center gap-4">
-          <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center border border-amber-100">
+        {/* The pending queue, and a shortcut into it — this is the one card that represents work
+            waiting on the platform owner rather than a statistic. */}
+        <button
+          type="button"
+          onClick={() => { setStatusFilter('PENDING'); setPage(1); }}
+          aria-label={`Filter to ${pendingCount} organisation${pendingCount === 1 ? '' : 's'} awaiting approval`}
+          className={`bg-surface p-5 rounded-2xl border shadow-sm flex items-center gap-4 text-left transition-colors hover:bg-subtle/50 ${
+            pendingCount > 0 ? 'border-blue-300' : 'border-line'
+          }`}
+        >
+          <div className="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center border border-blue-100">
             <AlertTriangle className="w-6 h-6" />
           </div>
           <div>
-            <p className="text-xs font-semibold text-muted uppercase tracking-wider">Suspended</p>
-            <p className="text-2xl font-bold text-content">{suspendedCount}</p>
+            <p className="text-xs font-semibold text-muted uppercase tracking-wider">Awaiting Approval</p>
+            <p className="text-2xl font-bold text-content">{pendingCount}</p>
           </div>
-        </div>
+        </button>
 
         <div className="bg-surface p-5 rounded-2xl border border-line shadow-sm flex items-center gap-4">
           <div className="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center border border-indigo-100">
@@ -249,8 +287,10 @@ export default function TenantsManagementPage() {
             className="px-3.5 py-2 bg-subtle border border-line rounded-xl text-xs font-semibold text-content focus:bg-surface focus:ring-2 focus:ring-primary/20 focus:outline-none cursor-pointer"
           >
             <option value="all">All Statuses</option>
+            <option value="PENDING">Pending approval</option>
             <option value="ACTIVE">Active</option>
             <option value="SUSPENDED">Suspended</option>
+            <option value="REJECTED">Rejected</option>
           </select>
 
           {/* Type Filter */}
@@ -299,6 +339,14 @@ export default function TenantsManagementPage() {
               <tbody className="divide-y divide-line/60 font-medium">
                 {tenants.map((tenant) => {
                   const isSuspended = tenant.status === 'SUSPENDED';
+                  const isPending = tenant.status === 'PENDING';
+                  const statusStyles: Record<string, { pill: string; dot: string }> = {
+                    ACTIVE: { pill: 'bg-primary-soft text-primary-strong border-primary/25', dot: 'bg-emerald-500' },
+                    PENDING: { pill: 'bg-blue-50 text-blue-700 border-blue-200', dot: 'bg-blue-500' },
+                    SUSPENDED: { pill: 'bg-amber-50 text-amber-700 border-amber-200', dot: 'bg-amber-500' },
+                    REJECTED: { pill: 'bg-red-50 text-red-700 border-red-200', dot: 'bg-red-500' },
+                  };
+                  const statusStyle = statusStyles[tenant.status] ?? statusStyles.ACTIVE;
                   const typeColors: Record<string, string> = {
                     COMPANY: 'bg-primary-soft text-primary-strong border-primary/25',
                     GOVERNMENT: 'bg-blue-50 text-blue-800 border-blue-200',
@@ -335,14 +383,10 @@ export default function TenantsManagementPage() {
 
                       <td className="py-4 px-4">
                         <span
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-                            isSuspended
-                              ? 'bg-amber-50 text-amber-700 border border-amber-200'
-                              : 'bg-primary-soft text-primary-strong border border-primary/25'
-                          }`}
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${statusStyle.pill}`}
                         >
-                          <span className={`w-1.5 h-1.5 rounded-full ${isSuspended ? 'bg-amber-500' : 'bg-emerald-500'}`} />
-                          {tenant.status}
+                          <span className={`w-1.5 h-1.5 rounded-full ${statusStyle.dot}`} />
+                          {isPending ? 'PENDING APPROVAL' : tenant.status}
                         </span>
                       </td>
 
@@ -359,24 +403,49 @@ export default function TenantsManagementPage() {
 
                       <td className="py-4 px-5 text-right">
                         <div className="flex items-center justify-end gap-1.5">
+                          {/* A pending organisation has never been let in, so the decision it needs is
+                              approve/reject — not the suspend toggle, which only makes sense for one
+                              that is already active. Labelled buttons rather than icons: this is the
+                              one action here that grants a stranger access to the platform. */}
+                          {isPending ? (
+                            <>
+                              <button
+                                onClick={() => handleApprove(tenant)}
+                                disabled={updateStatusMutation.isPending}
+                                className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-primary-soft text-primary-strong border border-primary/25 hover:bg-primary hover:text-white transition-colors disabled:opacity-50 flex items-center gap-1.5"
+                              >
+                                <CheckCircle2 className="w-3.5 h-3.5" />
+                                Approve
+                              </button>
+                              <button
+                                onClick={() => handleReject(tenant)}
+                                disabled={updateStatusMutation.isPending}
+                                className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-red-50 text-red-700 border border-red-200 hover:bg-red-600 hover:text-white transition-colors disabled:opacity-50 flex items-center gap-1.5"
+                              >
+                                <X className="w-3.5 h-3.5" />
+                                Reject
+                              </button>
+                            </>
+                          ) : (
+                            <button
+                              onClick={() => handleToggleStatus(tenant)}
+                              title={isSuspended ? 'Reactivate Tenant' : 'Suspend Tenant'}
+                              className={`p-1.5 rounded-lg transition-colors ${
+                                isSuspended
+                                  ? 'hover:bg-primary-soft text-primary'
+                                  : 'hover:bg-amber-50 text-amber-600'
+                              }`}
+                            >
+                              <Power className="w-4 h-4" />
+                            </button>
+                          )}
+
                           <button
                             onClick={() => handleOpenEdit(tenant)}
                             title="Edit Tenant"
                             className="p-1.5 hover:bg-subtle rounded-lg text-muted transition-colors"
                           >
                             <Edit3 className="w-4 h-4" />
-                          </button>
-
-                          <button
-                            onClick={() => handleToggleStatus(tenant)}
-                            title={isSuspended ? 'Reactivate Tenant' : 'Suspend Tenant'}
-                            className={`p-1.5 rounded-lg transition-colors ${
-                              isSuspended
-                                ? 'hover:bg-primary-soft text-primary'
-                                : 'hover:bg-amber-50 text-amber-600'
-                            }`}
-                          >
-                            <Power className="w-4 h-4" />
                           </button>
 
                           <button

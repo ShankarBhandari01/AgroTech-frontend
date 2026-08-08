@@ -49,6 +49,12 @@ interface NavItem {
   // so an extension worker with only farmers:read can still reach it.
   anyOf?: { resource: string; action: string }[];
   superAdminOnly?: boolean;
+  /**
+   * Visible only to an admin of the PLATFORM tenant. Distinct from superAdminOnly, which is
+   * satisfied by SUPER_ADMIN/OWNER in ANY tenant — and since every tenant seeds its own OWNER,
+   * that let each organisation's owner see estate-wide screens meant for the operator.
+   */
+  platformOnly?: boolean;
   // Gate purely on role (no resource permission), e.g. the admin-only Dashboard Home overview.
   adminOnly?: boolean;
 }
@@ -146,8 +152,11 @@ const navGroups: NavGroup[] = [
       },
       {
         href: '/dashboard/shift',
-        label: 'My Field Shift',
-        subtitle: 'Start or end location tracking',
+        // Deliberately role-neutral: the same route is a personal start/stop control for a field
+        // worker and the team management view for a manager, so a label naming either one would be
+        // wrong for half the people who see it.
+        label: 'Field Operations',
+        subtitle: 'Shifts, live map & time on duty',
         icon: MapPin,
         // farmers:read is the closest existing proxy for "goes out to farms" — it is exactly what
         // EXTENSION_WORKER holds. The endpoints behind this page are self-service and need no
@@ -164,7 +173,7 @@ const navGroups: NavGroup[] = [
     icon: Shield,
     collapsible: true,
     items: [
-      { href: '/dashboard/tenants', label: 'Tenants & Orgs', icon: Building2, superAdminOnly: true },
+      { href: '/dashboard/tenants', label: 'Tenants & Orgs', icon: Building2, platformOnly: true },
       { href: '/dashboard/settings', label: 'System Settings', icon: Settings, resource: 'settings', action: 'read' },
     ],
   },
@@ -212,7 +221,7 @@ export default function Sidebar() {
   const logoutMutation = useLogoutMutation();
   const { confirm } = useConfirm();
 
-  const { hasPermission, hasRole } = useRBAC();
+  const { hasPermission, hasRole, isPlatformOwner } = useRBAC();
   const isSuperAdmin = hasRole('SUPER_ADMIN') || hasRole('OWNER');
 
   const initials = user
@@ -341,6 +350,9 @@ export default function Sidebar() {
         <nav className="flex-1 space-y-4 overflow-y-auto px-3 py-4 custom-scrollbar">
           {navGroups.map((group) => {
             const visibleItems = group.items.filter((item: NavItem) => {
+              // Checked before the isSuperAdmin catch-all below, which would otherwise let any
+              // tenant's owner straight past it.
+              if (item.platformOnly) return isPlatformOwner();
               if (item.superAdminOnly) return isSuperAdmin;
               if (isSuperAdmin) return true;
               if (item.adminOnly) return hasRole(['ADMIN', 'SUPER_ADMIN', 'OWNER']);

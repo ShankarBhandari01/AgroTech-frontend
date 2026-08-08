@@ -5,7 +5,10 @@ import { useRouter, usePathname } from 'next/navigation';
 import { useCurrentUser } from '@/lib/queries/login/auth';
 import { getAuthRepository } from '@/lib/services';
 
-const publicRoutes = ['/', '/login', '/register'];
+// /activate must be here: the whole point of an invite link is that the recipient has no session
+// yet. Without it the guard bounced them to /login, where they have no password to sign in with —
+// the activation page was unreachable by exactly the people it exists for.
+const publicRoutes = ['/', '/login', '/register', '/activate'];
 
 export default function AuthGuard({
   children,

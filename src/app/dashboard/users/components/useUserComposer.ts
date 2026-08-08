@@ -157,6 +157,10 @@ export function useUserComposer(editingUser?: any | null, initialRoles?: string[
   const currentStep: StepKey = steps[Math.min(step, steps.length - 1)];
   const isLastStep = step >= steps.length - 1;
 
+  // Farmers are created pending review and get no invite, so a password still has to be set for
+  // them. Everyone else is invited and chooses their own.
+  const isFarmerOnly = roles.length === 1 && roles[0] === 'FARMER';
+
   const validateStep = useCallback((key: StepKey): boolean => {
     if (key === 'Personal') {
       const e: Partial<Record<keyof PersonState, string>> = {};
@@ -165,7 +169,9 @@ export function useUserComposer(editingUser?: any | null, initialRoles?: string[
       if (!person.email.trim()) e.email = 'Email is required';
       else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(person.email.trim())) e.email = 'Enter a valid email';
       if (!person.phone.trim()) e.phone = 'Phone is required';
-      if (!isEdit && !person.password.trim()) e.password = 'Password is required';
+      // Only farmers still need one typed here. Staff are invited and choose their own, so
+      // requiring a password would block a create that deliberately sends none.
+      if (!isEdit && isFarmerOnly && !person.password.trim()) e.password = 'Password is required';
       setPersonErrors(e);
       return Object.keys(e).length === 0;
     }
@@ -258,7 +264,10 @@ export function useUserComposer(editingUser?: any | null, initialRoles?: string[
     lastName: person.lastName.trim(),
     email: person.email.trim(),
     phone: person.phone.trim(),
-    password: person.password,
+    // Omitted entirely for staff, not sent as an empty string: the backend reads "absent" as
+    // "invite them" and sets an unguessable one nobody ever learns. An empty string would fail
+    // its @Size(min = 8).
+    ...(isFarmerOnly && person.password ? { password: person.password } : {}),
     address: clean(residential.address),
     state: clean(residential.state),
     lga: clean(residential.lga),

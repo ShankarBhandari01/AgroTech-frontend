@@ -50,7 +50,10 @@ type Variant = 'default' | 'compact';
 function controlClassName(variant: Variant, hasError: boolean, extra?: string) {
   if (variant === 'compact') {
     return clsx(
-      'w-full px-3 py-2 bg-surface border rounded-lg text-sm focus:ring-1 focus:outline-none transition-colors',
+      // text-content and placeholder:text-faint are not optional here: without an explicit colour
+      // the control inherits whatever the ancestor sets, which in dark theme can land light text on
+      // a light background. The default variant has always set them; this one had not.
+      'w-full px-3 py-2 bg-surface border rounded-lg text-sm text-content placeholder:text-faint focus:ring-1 focus:outline-none transition-colors',
       hasError ? 'border-rose-300 focus:ring-rose-400' : 'border-primary/25 focus:ring-primary',
       extra,
     );

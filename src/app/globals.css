@@ -74,6 +74,31 @@ body {
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
+/* Autofilled inputs.
+ *
+ * Chrome and Safari paint autofilled fields with their own light background and text colour, and
+ * `background-color` cannot override it — the giant inset box-shadow is the only way to cover it.
+ * Without this an autofilled email or password renders light-on-light in the dark theme and the
+ * value is unreadable, which lands hardest on the login form: the one place every user starts, and
+ * the one place the browser is most likely to autofill.
+ *
+ * The colours come from the same tokens as everything else, so this follows the theme rather than
+ * pinning a second set of values that would drift. */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active,
+textarea:-webkit-autofill,
+select:-webkit-autofill {
+  -webkit-text-fill-color: rgb(var(--content));
+  caret-color: rgb(var(--content));
+  -webkit-box-shadow: 0 0 0 1000px rgb(var(--surface)) inset;
+  box-shadow: 0 0 0 1000px rgb(var(--surface)) inset;
+  /* Chrome re-applies its own background shortly after paint; an absurd transition delay is the
+   * accepted way to stop it winning the second time. */
+  transition: background-color 600000s 0s, color 600000s 0s;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

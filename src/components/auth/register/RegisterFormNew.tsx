@@ -14,21 +14,19 @@ import FarmerPilotFields from './FarmerPilotFields';
 import { useRegisterMutation } from '@/lib/queries';
 import { useNotify } from '../../../lib/notifications/useNotify';
 
+// Farmer only, for now.
+//
+// 'admin' was self-service privilege escalation: public registration offered an Administrator role
+// to anyone who picked it. 'buyer' is not a role the backend has at all — RoleEnum is FARMER,
+// EXTENSION_WORKER, OFFICE_USER, ADMIN, SUPER_ADMIN, GUEST, OWNER — so choosing it could only fail.
+//
+// Staff accounts are created by an admin from User Management, which enforces a per-permission
+// escalation guard server-side. Public sign-up has no business minting them.
 const ROLE_OPTIONS = [
   {
     id: 'farmer',
     title: 'Farmer',
     description: 'Grow and monitor your agricultural products',
-  },
-  {
-    id: 'buyer',
-    title: 'Buyer',
-    description: 'Source fresh produce directly from farmers',
-  },
-  {
-    id: 'admin',
-    title: 'Administrator',
-    description: 'Manage the FarmerXential platform',
   },
 ];
 
@@ -38,7 +36,7 @@ const initialValues: RegistrationFormValues = {
   email: '',
   phone: '',
   address: '',
-  roleId: '',
+  roleId: 'farmer',
   password: '',
   confirmPassword: '',
   agreeToTerms: false,
@@ -109,7 +107,14 @@ const RegisterFormNew: React.FC = () => {
   return (
     <div className="min-h-screen bg-app flex flex-col lg:flex-row antialiased font-sans">
       {/* LEFT COLUMN: Stripe / Uber Style Brand Showcase (50% width) */}
-      <div className="lg:w-1/2 bg-[#0A2540] text-white p-8 lg:p-14 flex flex-col justify-between relative overflow-hidden">
+      {/* Hidden below lg — stacked on a phone it put a full screen of branding above the form.
+          The form column renders its own logo under lg:hidden, so mobile keeps the brand. */}
+      {/* sticky + h-screen: the registration form is much taller than the viewport, and a plain
+          flex row stretches this column to match it. Its justify-between content then spread across
+          that full height — the top nav at the top, the footer far below the fold — which is the
+          "left side dropping down". Pinned to the viewport it stays a fixed panel while the form
+          scrolls past it. */}
+      <div className="hidden lg:flex lg:w-1/2 lg:sticky lg:top-0 lg:h-screen bg-[#0A2540] text-white p-8 lg:p-14 flex-col justify-between relative overflow-hidden">
         {/* Background Accent Glows */}
         <div className="absolute -top-24 -left-24 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute -bottom-24 -right-24 w-96 h-96 bg-teal-500/10 rounded-full blur-3xl pointer-events-none" />
@@ -182,7 +187,9 @@ const RegisterFormNew: React.FC = () => {
       </div>
 
       {/* RIGHT COLUMN: Form Canvas (50% width) */}
-      <div className="lg:w-1/2 flex items-center justify-center p-6 sm:p-10 lg:p-14 bg-app">
+      {/* flex-1: as the only child of a min-h-screen flex column once the left panel is hidden,
+          this would otherwise size to its content and sit at the top with nothing to centre in. */}
+      <div className="flex-1 lg:w-1/2 flex items-center justify-center p-6 sm:p-10 lg:p-14 bg-app">
         <div className="w-full max-w-xl space-y-6">
           {/* Header for Form View */}
           <div className="text-left space-y-2">

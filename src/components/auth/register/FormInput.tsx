@@ -58,10 +58,10 @@ const FormInput: React.FC<FormInputProps> = ({
         autoComplete={autoComplete}
         aria-invalid={hasError ? 'true' : 'false'}
         aria-describedby={hasError ? `${name}-error` : helperText ? `${name}-helper` : undefined}
-        className={`w-full px-4 py-3 rounded-lg border-2 transition-all duration-200 focus:outline-none
+        className={`w-full px-4 py-3 rounded-lg border-2 transition-all duration-200 focus:outline-none text-content placeholder:text-faint
           ${
             hasError
-              ? 'border-red-400 bg-red-50 focus:border-red-500 focus:ring-2 focus:ring-red-200'
+              ? 'bg-surface border-red-400 focus:border-red-500 focus:ring-2 focus:ring-red-200'
               : 'border-line bg-surface focus:border-green-500 focus:ring-2 focus:ring-green-100'
           }
           ${disabled ? 'opacity-50 cursor-not-allowed bg-subtle' : ''}

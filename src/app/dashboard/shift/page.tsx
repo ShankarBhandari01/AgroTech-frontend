@@ -4,6 +4,8 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Play, Square, MapPin, AlertTriangle, Wifi, WifiOff } from 'lucide-react';
 import { useCurrentShiftQuery, useShiftMutation } from '@/lib/queries/dashboard/dashboard';
 import { getDashboardApiService } from '@/lib/services';
+import { useRBAC } from '@/lib/core/useRBAC';
+import { FieldOperations } from './FieldOperations';
 
 /**
  * Interim, browser-based shift control.
@@ -32,6 +34,30 @@ interface BufferedFix {
 }
 
 export default function ShiftPage() {
+  const { hasRole, hasPermission } = useRBAC();
+  // Same gate as the endpoint: an ADMINS role AND field:track (Authz.FIELD_TRACKING_READ).
+  const isManager = hasRole(['ADMIN', 'SUPER_ADMIN', 'OWNER']) && hasPermission('field', 'track');
+
+  // A manager opening this wants the team, not a start button for themselves. Hooks below still run
+  // — they must, unconditionally — but nothing personal is rendered.
+  if (isManager) {
+    return (
+      <div className="min-h-screen bg-app">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mt-8 pb-12">
+          <h1 className="text-2xl font-bold text-content mb-1">Field Operations</h1>
+          <p className="text-sm text-muted mb-6">
+            Where the team is now, and how long they have been out.
+          </p>
+          <FieldOperations />
+        </div>
+      </div>
+    );
+  }
+
+  return <MyShift />;
+}
+
+function MyShift() {
   const { data: shift, isLoading } = useCurrentShiftQuery();
   const shiftMutation = useShiftMutation();
 
