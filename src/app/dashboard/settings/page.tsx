@@ -497,7 +497,7 @@ export default function SettingsPage() {
                           max={1440}
                           value={localSettings.sessionTimeoutMins ?? 30}
                           onChange={(e) => handleChange('sessionTimeoutMins', Number(e.target.value))}
-                          className="w-24 rounded-lg border border-line-strong px-3 py-2 text-content focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary sm:text-sm"
+                          className="w-24 rounded-lg border border-line-strong bg-surface px-3 py-2 text-content focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary sm:text-sm"
                         />
                         <span className="text-sm text-muted">mins</span>
                       </div>
