@@ -11,6 +11,32 @@ import { useCurrentUser } from '@/lib/queries/login/auth';
 import { useRBAC } from '@/lib/core/useRBAC';
 import { useQueryClient } from '@tanstack/react-query';
 import { FarmerRiskAssessment } from '@/components/farmers/FarmerRiskAssessment';
+import nextDynamic from 'next/dynamic';
+
+// ssr:false is required, not stylistic — Leaflet reaches for `window` at module scope.
+const FarmReviewMap = nextDynamic(() => import('./FarmReviewMap'), {
+  ssr: false,
+  loading: () => <div className="h-64 w-full rounded-2xl bg-subtle animate-pulse" />,
+});
+
+/**
+ * The API serves farm_coordinates as raw JSON TEXT (see FarmResponse.farmCoordinates), not an
+ * array — passing it straight to the map draws nothing, and a `.length` check on it silently reads
+ * the string's character count instead of a vertex count. Parsed defensively: a malformed blob
+ * should cost one plot's outline, not the whole panel.
+ */
+const parseBoundary = (raw: unknown): { lat: number; lng: number }[] => {
+  if (Array.isArray(raw)) return raw as { lat: number; lng: number }[];
+  if (typeof raw !== 'string' || raw.trim() === '') return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? parsed.filter((p: any) => typeof p?.lat === 'number' && typeof p?.lng === 'number')
+      : [];
+  } catch {
+    return [];
+  }
+};
 
 interface UserProfileModalProps {
   isOpen: boolean;
@@ -326,6 +352,27 @@ export function UserProfileModal({
 
                   {activeSection === 'Farms' && (
                     <div className="space-y-4">
+                      {/* The recorded plots, drawn. This section listed addresses and hectares only,
+                          so a boundary captured in the field could never be checked afterwards —
+                          the one place the shape actually matters is when someone is reviewing it.
+                          Rendered once for all plots rather than per card, so their relative
+                          positions are visible; the map fits every boundary in view. */}
+                      {farms.some((f: any) => f.latitude != null || parseBoundary(f.farmCoordinates).length > 0) && (
+                        <div className="bg-surface rounded-2xl border border-line shadow-sm p-4">
+                          <h4 className="text-xs font-bold text-muted uppercase tracking-wider mb-3">
+                            Mapped plots
+                          </h4>
+                          <FarmReviewMap
+                            farms={farms.map((farm: any, i: number) => ({
+                              label: `Farm ${i + 1}${farm.lga ? ` — ${farm.lga}` : ''}`,
+                              latitude: farm.latitude != null ? Number(farm.latitude) : null,
+                              longitude: farm.longitude != null ? Number(farm.longitude) : null,
+                              boundary: parseBoundary(farm.farmCoordinates ?? farm.farm_coordinates),
+                              photoCoords: farm.photoCoords ?? null,
+                            }))}
+                          />
+                        </div>
+                      )}
                       {farms.map((farm, i) => {
                         const crops = Array.isArray(farm.crops) ? farm.crops : (farm.crops ? [farm.crops] : []);
                         const size = String(farm.farmSize || '0').replace(/ha|hectares?/gi, '').trim() || '0';
