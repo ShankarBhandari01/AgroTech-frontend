@@ -104,6 +104,22 @@ export function useRegisterMutation(
 }
 
 /**
+ * Registers an ORGANISATION. No token handling on success — the tenant is created PENDING, so there
+ * is nothing to sign in with until it is approved.
+ */
+export function useTenantSignupMutation(
+  config?: MutationConfig<any, Error, any>,
+) {
+  return useMutation({
+    mutationFn: async (payload: any) => {
+      const authApi = getAuthApiService();
+      return authApi.tenantSignup(payload);
+    },
+    ...config,
+  });
+}
+
+/**
  * Redeems an activation link. No token caching or session side effects on purpose — activating is
  * not signing in. The user lands on /login afterwards and authenticates with the password they just
  * chose, so the credential is exercised once before they depend on it.

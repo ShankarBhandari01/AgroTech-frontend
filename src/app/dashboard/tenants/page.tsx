@@ -52,6 +52,10 @@ export default function TenantsManagementPage() {
     name: '',
     slug: '',
     type: 'COMPANY',
+    // Contact details. email becomes the Reply-To on mail sent to this organisation's staff — it is
+    // never the sender, which must stay on the platform's own authenticated mailbox.
+    email: '',
+    location: '',
   });
 
   // Queries & Mutations
@@ -84,7 +88,7 @@ export default function TenantsManagementPage() {
   // Handlers
   const handleOpenCreate = () => {
     setEditingTenant(null);
-    setFormData({ name: '', slug: '', type: 'COMPANY' });
+    setFormData({ name: '', slug: '', type: 'COMPANY', email: '', location: '' });
     setIsModalOpen(true);
   };
 
@@ -94,6 +98,8 @@ export default function TenantsManagementPage() {
       name: tenant.name || '',
       slug: tenant.slug || '',
       type: tenant.type || 'COMPANY',
+      email: tenant.email || '',
+      location: tenant.location || '',
     });
     setIsModalOpen(true);
   };
@@ -115,7 +121,10 @@ export default function TenantsManagementPage() {
     if (editingTenant) {
       await updateTenantMutation.mutateAsync({
         id: editingTenant.id,
-        data: { name: formData.name, slug: formData.slug, type: formData.type },
+        data: {
+          name: formData.name, slug: formData.slug, type: formData.type,
+          email: formData.email, location: formData.location,
+        },
       });
     } else {
       await createTenantMutation.mutateAsync(formData);
@@ -579,6 +588,37 @@ export default function TenantsManagementPage() {
                       <option value="COOPERATIVE">Farmers Cooperative</option>
                       <option value="PLATFORM">Platform Host</option>
                     </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-content uppercase tracking-wider mb-1.5">
+                      Contact Email
+                    </label>
+                    <input
+                      type="email"
+                      value={formData.email}
+                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                      placeholder="info@organisation.com"
+                      className="w-full px-3.5 py-2.5 bg-subtle border border-line rounded-xl text-sm font-medium text-content placeholder:text-faint focus:bg-surface focus:ring-2 focus:ring-primary/20 focus:border-primary focus:outline-none"
+                    />
+                    {/* Reply-To, not the sender: mail can only be sent from a mailbox the platform
+                        authenticates as, so this is where replies land rather than who it is from. */}
+                    <p className="mt-1.5 text-[11px] text-faint">
+                      Replies to messages sent to this organisation&apos;s staff go here.
+                    </p>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-content uppercase tracking-wider mb-1.5">
+                      Location
+                    </label>
+                    <input
+                      type="text"
+                      value={formData.location}
+                      onChange={(e) => setFormData({ ...formData, location: e.target.value })}
+                      placeholder="Kaduna State, Nigeria"
+                      className="w-full px-3.5 py-2.5 bg-subtle border border-line rounded-xl text-sm font-medium text-content placeholder:text-faint focus:bg-surface focus:ring-2 focus:ring-primary/20 focus:border-primary focus:outline-none"
+                    />
                   </div>
                 </div>
 
