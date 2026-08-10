@@ -292,11 +292,22 @@ function SectionContent({ section, f, regions, specialties, isFarmerOnly, wide }
             their audit trail mean anything ("the admin could have signed in as me" was otherwise a
             complete defence). Farmers keep the field: they are created pending review and get no
             invite, so somebody has to set one. */}
+        {/* Farmers keep an OPTIONAL password: a worker in the field may be sitting with the farmer
+            and able to set one there and then, but should never be forced to invent a credential on
+            their behalf. Left blank, the account is invited on approval instead. Staff have no field
+            at all — they are always invited, so nobody but them ever knows their password. */}
         {!f.isEdit && (isFarmerOnly ? (
-          <div className="bg-subtle/80 p-4 rounded-xl border border-line space-y-3 max-w-xl">
-            <label className="block text-xs font-semibold text-content uppercase tracking-wider">Initial Password</label>
-            <PasswordInput required value={f.person.password} onChange={(v) => f.setPerson({ ...f.person, password: v })} error={!!f.personErrors.password} inputClassName="bg-surface" />
+          <div className="bg-subtle/80 p-4 rounded-xl border border-line space-y-2 max-w-xl">
+            <div className="flex items-baseline justify-between gap-3">
+              <label className="block text-xs font-semibold text-content uppercase tracking-wider">Initial Password</label>
+              <span className="text-[11px] font-medium text-muted">Optional</span>
+            </div>
+            <PasswordInput value={f.person.password} onChange={(v) => f.setPerson({ ...f.person, password: v })} error={!!f.personErrors.password} inputClassName="bg-surface" />
             {f.personErrors.password && <p className="text-xs text-rose-500 font-medium">{f.personErrors.password}</p>}
+            <p className="text-[11px] text-muted leading-relaxed">
+              Leave blank and an activation link is emailed to the farmer once their registration is
+              approved, so they choose their own password.
+            </p>
           </div>
         ) : (
           <div className="bg-primary-soft/60 p-4 rounded-xl border border-primary/20 max-w-xl flex items-start gap-3">

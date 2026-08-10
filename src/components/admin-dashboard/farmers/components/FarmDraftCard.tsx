@@ -3,6 +3,7 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { Sprout, Trash2, Loader2, CheckCircle2, AlertTriangle, Home, Crosshair } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { Field, Input, Select } from '@/components/ui/FormField';
 import { LgaSelect } from '@/components/ui/LgaSelect';
 import { FarmDraft, FarmErrors, LatLng, LAND_TENURES, NIGERIAN_STATES } from '../shared/farmer-form.model';
@@ -68,6 +69,7 @@ export const FarmDraftCard = memo(function FarmDraftCard({
   // Guards the auto-pin to the FIRST fix. Pinning on every update would drag the plot around as the
   // worker walks it, and would fight anyone dropping boundary points by hand.
   const autoPinned = useRef(false);
+  const centredOnce = useRef(false);
   // Read inside the geolocation callback, which closes over its first render — a ref keeps it
   // looking at the CURRENT plot rather than at whatever was empty when tracking started.
   const farmRef = useRef(farm);
@@ -88,9 +90,13 @@ export const FarmDraftCard = memo(function FarmDraftCard({
         const { latitude, longitude, accuracy } = pos.coords;
         const next = { lat: latitude, lng: longitude, accuracy: Math.round(accuracy) };
         setLivePosition(next);
-        // Pan only on the FIRST fix. Recentring on every update would fight the surveyor for
-        // control of the map while they are trying to place points.
-        setFocus((prev) => prev ?? { lat: latitude, lng: longitude });
+        // Centre on the FIRST fix, always — the map should open where the worker is standing. Only
+        // the first: recentring on every update would drag the viewport around while they are
+        // trying to place points.
+        if (!centredOnce.current) {
+          centredOnce.current = true;
+          setFocus({ lat: latitude, lng: longitude });
+        }
         setGps({ state: 'live' });
 
         // Pin the plot here automatically — the worker is standing on it, so making them confirm
@@ -129,19 +135,14 @@ export const FarmDraftCard = memo(function FarmDraftCard({
     setLivePosition(null);
   };
 
-  // If this browser has ALREADY been granted location for this origin, start tracking without
-  // making the worker press anything — the consent exists, so a second manual step is just friction
-  // in a field. Only 'granted' auto-starts: 'prompt' would fire an unrequested permission dialog,
-  // which tends to get refused, and a refusal is sticky per origin. The Permissions API is absent in
-  // some browsers (Safari), where this silently does nothing and the button remains the way in.
+  // Tracking starts as soon as the map mounts — the worker is standing on the plot, so their
+  // position is wanted every time and making them ask for it is a step for nothing. This does fire
+  // the browser's permission prompt on first use; a refusal is sticky per origin, so the error
+  // state explains how to undo it rather than leaving a dead button.
   useEffect(() => {
-    if (typeof navigator === 'undefined' || !navigator.permissions?.query) return;
-    let cancelled = false;
-    navigator.permissions.query({ name: 'geolocation' as PermissionName })
-      .then((status) => { if (!cancelled && status.state === 'granted') startTracking(); })
-      .catch(() => { /* unsupported — the button covers it */ });
-    return () => { cancelled = true; };
-    // Deliberately once per card: re-running on state changes would restart the watch mid-survey.
+    startTracking();
+    // Once per card. Re-running would restart the watch mid-survey and re-centre the map under the
+    // surveyor's hands.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -302,6 +303,9 @@ export const FarmDraftCard = memo(function FarmDraftCard({
     <PhotoUploadField
       label="Farm Photo"
       kind="FARM_PHOTO"
+      // Camera, not gallery: this photo's EXIF GPS is one of the things that locates the plot, and
+      // a picture picked from the library was taken somewhere else entirely.
+      cameraOnly
       value={farm.farmPhoto}
       onChange={(key) => onChange(farm.uid, key ? { farmPhoto: key } : { farmPhoto: '', photoCoords: null })}
       onUploaded={(media) => onChange(farm.uid, {
@@ -314,39 +318,6 @@ export const FarmDraftCard = memo(function FarmDraftCard({
 
   const mapField = (
     <Field label="Plot Boundary" hint="The map centres on your address — click to drop pins; the size is calculated automatically.">
-      {/* Directly above the map, because that is where the blue dot appears. These lived beside the
-          address field and were a section away from the thing they affect, so the map looked as if
-          it simply had no location feature. */}
-      <div className="mb-2 flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={gps.state === 'off' || gps.state === 'error' ? startTracking : stopTracking}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-subtle px-2.5 py-1 text-[11px] font-semibold text-content hover:bg-line transition-colors"
-        >
-          {gps.state === 'locating'
-            ? <><Loader2 className="w-3 h-3 animate-spin" /> Finding you…</>
-            : gps.state === 'live'
-              ? <><Crosshair className="w-3 h-3 text-primary" /> Stop showing my location</>
-              : <><Crosshair className="w-3 h-3" /> Show my location on the map</>}
-        </button>
-        {gps.state === 'live' && livePosition && (
-          <>
-            <button
-              type="button"
-              onClick={pinHere}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-primary/25 bg-primary-soft px-2.5 py-1 text-[11px] font-semibold text-primary-strong hover:bg-primary/15 transition-colors"
-            >
-              {farm.latitude && farm.longitude ? 'Move pin to where I am' : 'Use this as the farm location'}
-            </button>
-            {/* A 500 m fix and a 5 m fix look identical at low zoom, and only one can identify a
-                plot — so the number is stated rather than left to the halo alone. */}
-            <span className="text-[11px] font-medium text-muted">accurate to ±{livePosition.accuracy} m</span>
-          </>
-        )}
-      </div>
-      {gps.state === 'error' && (
-        <p role="alert" className="mb-2 text-[11px] font-medium text-critical">{gps.message}</p>
-      )}
       <FarmMapper
         initialCoordinates={farm.farmCoordinates}
         focus={focus}
@@ -355,6 +326,62 @@ export const FarmDraftCard = memo(function FarmDraftCard({
         farmPhotoUrl={farm.farmPhoto}
         externalPhotoCoords={farm.photoCoords ?? null}
         livePosition={livePosition}
+        mapOverlay={
+          // Google's locate control: a round icon button, not a labelled bar — it sits over the map
+          // permanently, so it has to cost as little of the tile as possible. Text moves into the
+          // tooltip and into transient chips that appear only while a fix is live.
+          <>
+            <AnimatePresence>
+              {gps.state === 'live' && livePosition && (
+                <motion.div
+                  key="chips"
+                  initial={{ opacity: 0, x: 8 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: 8 }}
+                  transition={{ duration: 0.18 }}
+                  className="flex flex-col items-end gap-1.5"
+                >
+                  <button
+                    type="button"
+                    onClick={pinHere}
+                    className="pointer-events-auto rounded-full border border-primary/25 bg-primary-soft/95 px-3 py-1.5 text-[11px] font-semibold text-primary-strong shadow-lg backdrop-blur hover:bg-primary/15 transition-colors"
+                  >
+                    {farm.latitude && farm.longitude ? 'Move pin here' : 'Pin farm here'}
+                  </button>
+                  {/* A 500 m fix and a 5 m fix look identical at this zoom, and only one of them can
+                      identify a plot. */}
+                  <span className="rounded-full bg-surface/90 px-2 py-0.5 text-[10px] font-medium text-muted shadow backdrop-blur">
+                    ±{livePosition.accuracy} m
+                  </span>
+                </motion.div>
+              )}
+              {gps.state === 'error' && (
+                <motion.span
+                  key="err"
+                  role="alert"
+                  initial={{ opacity: 0, x: 8 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0 }}
+                  className="max-w-[15rem] rounded-lg bg-surface/95 px-2.5 py-1 text-right text-[10px] font-medium text-critical shadow-lg backdrop-blur"
+                >
+                  {gps.message}
+                </motion.span>
+              )}
+            </AnimatePresence>
+
+            <button
+              type="button"
+              onClick={gps.state === 'off' || gps.state === 'error' ? startTracking : stopTracking}
+              title={gps.state === 'live' ? 'Stop showing my location' : 'Show my location'}
+              aria-label={gps.state === 'live' ? 'Stop showing my location' : 'Show my location'}
+              className="pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface/95 text-content shadow-lg backdrop-blur hover:bg-subtle transition-colors"
+            >
+              {gps.state === 'locating'
+                ? <Loader2 className="h-4 w-4 animate-spin text-muted" />
+                : <Crosshair className={`h-4 w-4 ${gps.state === 'live' ? 'text-primary' : 'text-muted'}`} />}
+            </button>
+          </>
+        }
         mapHeightClass={wide ? 'h-64 lg:h-[30rem]' : 'h-56 sm:h-64'}
       />
     </Field>

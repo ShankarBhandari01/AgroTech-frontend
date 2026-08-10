@@ -19,6 +19,16 @@ interface Props {
   onUploaded?: (media: UploadedMedia) => void;
   variant?: 'avatar' | 'wide';
   disabled?: boolean;
+  /**
+   * Open the device camera rather than the photo library. Used for farm photos, whose EXIF GPS is
+   * what locates the plot — a picture chosen from the gallery was taken somewhere else, so its
+   * coordinates would place the farm wherever the phone happened to be that day.
+   *
+   * A hint, not a guarantee: desktop browsers ignore `capture` and show a file picker, and it is a
+   * UI default rather than a restriction. Treat the resulting coordinates as a claim to check
+   * against the live position, not as proof of where the photographer stood.
+   */
+  cameraOnly?: boolean;
 }
 
 /**
@@ -26,7 +36,7 @@ interface Props {
  * storage key (never a raw URL — the server serves the bytes). For farm photos the upload result
  * carries the authoritative EXIF GPS, surfaced via [onUploaded] so the map can verify the location.
  */
-export function PhotoUploadField({ value, onChange, kind, label, onUploaded, variant = 'wide', disabled }: Props) {
+export function PhotoUploadField({ value, onChange, kind, label, onUploaded, variant = 'wide', disabled, cameraOnly }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -115,7 +125,16 @@ export function PhotoUploadField({ value, onChange, kind, label, onUploaded, var
         )}
       </div>
 
-      <input ref={inputRef} type="file" accept="image/jpeg,image/png" className="hidden" onChange={onPick} disabled={disabled} />
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/jpeg,image/png"
+        // "environment" asks for the rear camera — the one pointing at the field, not the user.
+        {...(cameraOnly ? { capture: 'environment' as const } : {})}
+        className="hidden"
+        onChange={onPick}
+        disabled={disabled}
+      />
 
       {error && <p className="flex items-center gap-1 text-xs font-medium text-critical"><AlertTriangle className="h-3.5 w-3.5" /> {error}</p>}
       {kind === 'FARM_PHOTO' && gps === false && !error && (

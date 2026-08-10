@@ -169,9 +169,12 @@ export function useUserComposer(editingUser?: any | null, initialRoles?: string[
       if (!person.email.trim()) e.email = 'Email is required';
       else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(person.email.trim())) e.email = 'Enter a valid email';
       if (!person.phone.trim()) e.phone = 'Phone is required';
-      // Only farmers still need one typed here. Staff are invited and choose their own, so
-      // requiring a password would block a create that deliberately sends none.
-      if (!isEdit && isFarmerOnly && !person.password.trim()) e.password = 'Password is required';
+      // Optional for farmers, absent for staff — so the only rule left is that a password TYPED
+      // here must be usable. A too-short one would be rejected by the backend after the account
+      // was already created.
+      if (!isEdit && person.password.trim() && person.password.trim().length < 8) {
+        e.password = 'Password must be at least 8 characters';
+      }
       setPersonErrors(e);
       return Object.keys(e).length === 0;
     }
@@ -264,10 +267,9 @@ export function useUserComposer(editingUser?: any | null, initialRoles?: string[
     lastName: person.lastName.trim(),
     email: person.email.trim(),
     phone: person.phone.trim(),
-    // Omitted entirely for staff, not sent as an empty string: the backend reads "absent" as
-    // "invite them" and sets an unguessable one nobody ever learns. An empty string would fail
-    // its @Size(min = 8).
-    ...(isFarmerOnly && person.password ? { password: person.password } : {}),
+    // Omitted when blank rather than sent empty: the backend reads an ABSENT password as "invite
+    // them" and sets an unguessable one, whereas an empty string fails its @Size(min = 8).
+    ...(person.password.trim() ? { password: person.password } : {}),
     address: clean(residential.address),
     state: clean(residential.state),
     lga: clean(residential.lga),
