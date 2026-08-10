@@ -65,6 +65,13 @@ export const FarmDraftCard = memo(function FarmDraftCard({
   const [gps, setGps] = useState<{ state: 'off' | 'locating' | 'live' | 'error'; message?: string }>({ state: 'off' });
   const [livePosition, setLivePosition] = useState<{ lat: number; lng: number; accuracy?: number } | null>(null);
   const watchId = useRef<number | null>(null);
+  // Guards the auto-pin to the FIRST fix. Pinning on every update would drag the plot around as the
+  // worker walks it, and would fight anyone dropping boundary points by hand.
+  const autoPinned = useRef(false);
+  // Read inside the geolocation callback, which closes over its first render — a ref keeps it
+  // looking at the CURRENT plot rather than at whatever was empty when tracking started.
+  const farmRef = useRef(farm);
+  farmRef.current = farm;
 
   // watchPosition, not getCurrentPosition: the worker walks the plot while registering the farmer,
   // so a single fix would freeze the dot at whatever point they first tapped. Started on demand
@@ -85,6 +92,24 @@ export const FarmDraftCard = memo(function FarmDraftCard({
         // control of the map while they are trying to place points.
         setFocus((prev) => prev ?? { lat: latitude, lng: longitude });
         setGps({ state: 'live' });
+
+        // Pin the plot here automatically — the worker is standing on it, so making them confirm
+        // what the device already knows is a step for nothing. Bounded twice, because auto-writing
+        // someone's data is only acceptable when it cannot destroy anything:
+        //   · once per card (autoPinned), so walking the plot does not drag the pin along;
+        //   · only when the plot has NO location yet — neither a coordinate nor a drawn boundary.
+        // An address the worker typed, a pin they placed, or an outline they traced all outrank a
+        // GPS reading, and silently overwriting any of them would lose deliberate work.
+        const current = farmRef.current;
+        const alreadyPlaced =
+          (current.latitude && current.longitude) || (current.farmCoordinates?.length ?? 0) > 0;
+        if (!autoPinned.current && !alreadyPlaced) {
+          autoPinned.current = true;
+          onChange(current.uid, {
+            latitude: latitude.toString(),
+            longitude: longitude.toString(),
+          });
+        }
       },
       (err) => {
         const message =
@@ -311,7 +336,7 @@ export const FarmDraftCard = memo(function FarmDraftCard({
               onClick={pinHere}
               className="inline-flex items-center gap-1.5 rounded-lg border border-primary/25 bg-primary-soft px-2.5 py-1 text-[11px] font-semibold text-primary-strong hover:bg-primary/15 transition-colors"
             >
-              Use this as the farm location
+              {farm.latitude && farm.longitude ? 'Move pin to where I am' : 'Use this as the farm location'}
             </button>
             {/* A 500 m fix and a 5 m fix look identical at low zoom, and only one can identify a
                 plot — so the number is stated rather than left to the halo alone. */}
