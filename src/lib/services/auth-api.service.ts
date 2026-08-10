@@ -55,6 +55,29 @@ export class AuthApiService {
   }
 
   /**
+   * Public organisation sign-up. Creates the tenant AND its first owner; the tenant lands PENDING
+   * and cannot sign in until a platform owner approves it, so this returns no tokens.
+   */
+  async tenantSignup(payload: {
+    organisationName: string;
+    type: string;
+    organisationEmail?: string;
+    location?: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+    phone: string;
+    password: string;
+  }): Promise<any> {
+    try {
+      const response = await this.httpClient.post<ApiResponse<any>>("/auth/tenant-signup", payload);
+      return response.data;
+    } catch (error) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
+  /**
    * Redeems an activation or password-reset link. Public — no session exists yet, which is the
    * whole point: the token is the credential.
    */

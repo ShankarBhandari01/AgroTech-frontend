@@ -230,7 +230,7 @@ export function useTenantsManageQuery(
 export function useCreateTenantMutation() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (data: { name: string; slug?: string; type: string }) => {
+    mutationFn: async (data: { name: string; slug?: string; type: string; email?: string; location?: string }) => {
       const api = getDashboardApiService();
       return await api.createTenant(data);
     },
@@ -244,7 +244,7 @@ export function useCreateTenantMutation() {
 export function useUpdateTenantMutation() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, data }: { id: string; data: { name?: string; slug?: string; type?: string } }) => {
+    mutationFn: async ({ id, data }: { id: string; data: { name?: string; slug?: string; type?: string; email?: string; location?: string } }) => {
       const api = getDashboardApiService();
       return await api.updateTenant(id, data);
     },

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { MapContainer, TileLayer, Marker, Polygon, useMapEvents, useMap } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Polygon, Circle, ZoomControl, useMapEvents, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { calculatePolygonArea, isPointInPolygon } from '@/lib/utils/geo-calculator';
@@ -24,6 +24,19 @@ interface FarmMapperProps {
   focus?: Coordinate | null;
   /** When true, disables adding/removing points and hides map editing controls. */
   readOnly?: boolean;
+  /**
+   * The surveyor's own live position, with GPS accuracy in metres. Drawn as a distinct blue dot
+   * with an accuracy halo — deliberately unlike the plot markers, because it is a reference point
+   * for where the person is standing, NOT part of the farm boundary being recorded.
+   */
+  livePosition?: { lat: number; lng: number; accuracy?: number } | null;
+  /**
+   * Controls floated over the map tile itself. Taken as a slot rather than built here because the
+   * GPS state belongs to the caller — but the POSITION has to be decided here, since only this
+   * component knows where the tile actually starts. Placing it in the caller put the toolbar over
+   * this component's header instead of over the map.
+   */
+  mapOverlay?: React.ReactNode;
   /** Tailwind height classes for the map container. Defaults to a compact stacked height; the
    *  side-by-side (desktop) layout passes a taller class so the map fills its column. */
   mapHeightClass?: string;
@@ -55,6 +68,45 @@ const customIcon = new L.Icon({
   shadowSize: [41, 41]
 });
 
+/**
+ * The surveyor's own position. Deliberately NOT the plot pin: a pulsing blue dot is the convention
+ * every mapping app uses for "you are here", so it reads as a reference point rather than as
+ * another boundary vertex somebody might think they placed.
+ */
+const liveIcon = new L.DivIcon({
+  className: '',
+  html: `<span style="display:block;width:16px;height:16px;border-radius:9999px;background:#3b82f6;border:3px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25)"></span>`,
+  iconSize: [16, 16],
+  iconAnchor: [8, 8],
+});
+
+/**
+ * Basemaps, all key-free. Satellite is the one that earns its place: field boundaries are visible
+ * from imagery and invisible on a street map, so tracing a plot is guesswork without it.
+ */
+const MAP_STYLES = [
+  {
+    id: 'map', label: 'Map',
+    url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+    swatch: 'linear-gradient(135deg,#e8eadf,#cfd8c3)',
+  },
+  {
+    id: 'satellite', label: 'Satellite',
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    attribution: 'Tiles &copy; Esri, Maxar, Earthstar Geographics',
+    swatch: 'linear-gradient(135deg,#2f4f2f,#1c3a1c)',
+  },
+  {
+    id: 'terrain', label: 'Terrain',
+    url: 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',
+    attribution: 'Map data: &copy; OpenStreetMap contributors, SRTM | Style: &copy; OpenTopoMap (CC-BY-SA)',
+    swatch: 'linear-gradient(135deg,#d9cfa8,#a89b6a)',
+  },
+] as const;
+
+const STYLE_KEY = 'farm-map-style';
+
 function MapEvents({ onAddPoint, readOnly }: { onAddPoint: (pt: Coordinate) => void, readOnly?: boolean }) {
   useMapEvents({
     click(e) {
@@ -65,10 +117,23 @@ function MapEvents({ onAddPoint, readOnly }: { onAddPoint: (pt: Coordinate) => v
   return null;
 }
 
-export const FarmMapper = React.memo(function FarmMapper({ initialCoordinates = [], onCoordinatesChange, onAreaCalculated, farmPhotoUrl, externalPhotoCoords, focus, readOnly, mapHeightClass = 'h-56 sm:h-64' }: FarmMapperProps) {
+export const FarmMapper = React.memo(function FarmMapper({ initialCoordinates = [], onCoordinatesChange, onAreaCalculated, farmPhotoUrl, externalPhotoCoords, focus, readOnly, livePosition, mapOverlay, mapHeightClass = 'h-56 sm:h-64' }: FarmMapperProps) {
   const [points, setPoints] = useState<Coordinate[]>(initialCoordinates);
   const [area, setArea] = useState<number>(0);
   const [photoCoords, setPhotoCoords] = useState<Coordinate | null>(null);
+  // Remembered across plots and sessions: someone mapping farms all day picks satellite once, not
+  // once per plot card.
+  const [styleId, setStyleId] = useState<string>(() => {
+    if (typeof window === 'undefined') return 'satellite';
+    return window.localStorage.getItem(STYLE_KEY) || 'satellite';
+  });
+  const [layersOpen, setLayersOpen] = useState(false);
+  const mapStyle = MAP_STYLES.find((m) => m.id === styleId) ?? MAP_STYLES[1];
+  const pickStyle = (id: string) => {
+    setStyleId(id);
+    setLayersOpen(false);
+    if (typeof window !== 'undefined') window.localStorage.setItem(STYLE_KEY, id);
+  };
   const [isPhotoValid, setIsPhotoValid] = useState<boolean | null>(null);
 
   // Keep the latest area callback in a ref so the effect below can depend ONLY on `points`. Callers
@@ -221,10 +286,51 @@ export const FarmMapper = React.memo(function FarmMapper({ initialCoordinates = 
       )}
 
       <div className={`${mapHeightClass} w-full rounded-2xl overflow-hidden border border-line shadow-inner relative z-0`}>
-        <MapContainer center={center} zoom={13} style={{ height: '100%', width: '100%' }}>
+        {/* Above Leaflet's panes, which top out at z-index 800 — anything lower draws UNDER the
+            tiles and cannot be clicked. pointer-events-none on the rail so its transparent gutter
+            does not swallow map clicks; the controls themselves re-enable it. */}
+        {/* Google's arrangement: basemap picker bottom-LEFT, locate bottom-RIGHT sitting above the
+            zoom buttons. Nothing sits over the middle of the tile, which is the part being worked
+            on — the previous top-centre stack covered exactly what the surveyor was tracing. */}
+        <div className="pointer-events-none absolute bottom-3 left-3 z-[1000]">
+          {layersOpen && (
+            <div className="pointer-events-auto mb-2 flex gap-2 rounded-xl border border-line bg-surface/95 p-2 shadow-lg backdrop-blur">
+              {MAP_STYLES.map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => pickStyle(m.id)}
+                  className={`flex flex-col items-center gap-1 rounded-lg p-1 transition-colors ${m.id === styleId ? 'ring-2 ring-primary' : 'hover:bg-subtle'}`}
+                >
+                  <span className="h-9 w-12 rounded-md border border-line" style={{ background: m.swatch }} />
+                  <span className="text-[10px] font-semibold text-content">{m.label}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={() => setLayersOpen((o) => !o)}
+            title="Change map style"
+            aria-expanded={layersOpen}
+            className="pointer-events-auto flex items-center gap-1.5 rounded-lg border border-line bg-surface/95 px-2.5 py-1.5 text-[11px] font-semibold text-content shadow-lg backdrop-blur hover:bg-subtle transition-colors"
+          >
+            <span className="h-4 w-6 rounded border border-line" style={{ background: mapStyle.swatch }} />
+            {mapStyle.label}
+          </button>
+        </div>
+
+        {mapOverlay && (
+          <div className="pointer-events-none absolute bottom-3 right-3 z-[1000] flex flex-col items-end gap-2 pb-20">
+            {mapOverlay}
+          </div>
+        )}
+        <MapContainer center={center} zoom={13} zoomControl={false} style={{ height: '100%', width: '100%' }}>
+          <ZoomControl position="bottomright" />
           <TileLayer
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+            key={mapStyle.id}
+            url={mapStyle.url}
+            attribution={mapStyle.attribution}
           />
           
           <MapEvents onAddPoint={handleAddPoint} readOnly={readOnly} />
@@ -246,6 +352,20 @@ export const FarmMapper = React.memo(function FarmMapper({ initialCoordinates = 
           {/* Render marker for photo EXIF location if available */}
           {photoCoords && (
              <Marker position={[photoCoords.lat, photoCoords.lng]} icon={customIcon} />
+          )}
+          {livePosition && (
+            <>
+              {/* The halo is the honest part: a 500 m accuracy circle makes it obvious the fix is
+                  too coarse to place a plot boundary, which a bare dot would hide. */}
+              {livePosition.accuracy ? (
+                <Circle
+                  center={[livePosition.lat, livePosition.lng]}
+                  radius={livePosition.accuracy}
+                  pathOptions={{ color: '#2563eb', fillColor: '#3b82f6', fillOpacity: 0.12, weight: 1 }}
+                />
+              ) : null}
+              <Marker position={[livePosition.lat, livePosition.lng]} icon={liveIcon} />
+            </>
           )}
         </MapContainer>
       </div>

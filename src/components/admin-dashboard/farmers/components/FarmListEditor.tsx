@@ -39,8 +39,8 @@ export function FarmListEditor({ value, onChange, wide, homeAddress }: FarmListE
 
   return (
     <div className="space-y-4">
-      <p className="text-xs text-stone-500 flex items-center gap-1.5">
-        <Sprout className="w-3.5 h-3.5 text-emerald-600" />
+      <p className="text-xs text-muted flex items-center gap-1.5">
+        <Sprout className="w-3.5 h-3.5 text-primary" />
         Add every plot this farmer cultivates — each is mapped and sized independently.
       </p>
       {farms.map((farm, index) => (
@@ -60,7 +60,7 @@ export function FarmListEditor({ value, onChange, wide, homeAddress }: FarmListE
       <button
         type="button"
         onClick={addFarm}
-        className="w-full inline-flex items-center justify-center gap-2 text-sm font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-4 py-3 rounded-xl border border-dashed border-emerald-300 transition-colors"
+        className="w-full inline-flex items-center justify-center gap-2 text-sm font-bold text-primary-strong bg-primary-soft hover:bg-primary/15 px-4 py-3 rounded-xl border border-dashed border-primary/40 transition-colors"
       >
         <Plus className="w-4 h-4" /> Add Another Farm
       </button>
