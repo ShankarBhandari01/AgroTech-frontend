@@ -2,7 +2,7 @@
 
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
-import { Sprout, Trash2, Loader2, CheckCircle2, AlertTriangle, Home } from 'lucide-react';
+import { Sprout, Trash2, Loader2, CheckCircle2, AlertTriangle, Home, Crosshair } from 'lucide-react';
 import { Field, Input, Select } from '@/components/ui/FormField';
 import { LgaSelect } from '@/components/ui/LgaSelect';
 import { FarmDraft, FarmErrors, LatLng, LAND_TENURES, NIGERIAN_STATES } from '../shared/farmer-form.model';
@@ -60,6 +60,69 @@ export const FarmDraftCard = memo(function FarmDraftCard({
       state: homeAddress?.state || farm.state,
       lga: homeAddress?.lga || farm.lga,
     });
+  // Live GPS capture. The person filling this in is usually STANDING on the plot, so their device
+  // knows the answer more precisely than any typed address a geocoder can resolve.
+  const [gps, setGps] = useState<{ state: 'off' | 'locating' | 'live' | 'error'; message?: string }>({ state: 'off' });
+  const [livePosition, setLivePosition] = useState<{ lat: number; lng: number; accuracy?: number } | null>(null);
+  const watchId = useRef<number | null>(null);
+
+  // watchPosition, not getCurrentPosition: the worker walks the plot while registering the farmer,
+  // so a single fix would freeze the dot at whatever point they first tapped. Started on demand
+  // rather than on mount — a permission prompt nobody asked for gets refused, and a refusal is
+  // sticky per origin.
+  const startTracking = () => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setGps({ state: 'error', message: 'This device cannot report a location.' });
+      return;
+    }
+    setGps({ state: 'locating' });
+    watchId.current = navigator.geolocation.watchPosition(
+      (pos) => {
+        const { latitude, longitude, accuracy } = pos.coords;
+        const next = { lat: latitude, lng: longitude, accuracy: Math.round(accuracy) };
+        setLivePosition(next);
+        // Pan only on the FIRST fix. Recentring on every update would fight the surveyor for
+        // control of the map while they are trying to place points.
+        setFocus((prev) => prev ?? { lat: latitude, lng: longitude });
+        setGps({ state: 'live' });
+      },
+      (err) => {
+        const message =
+          err.code === err.PERMISSION_DENIED ? 'Location permission was refused. Allow it in your browser settings to track your position.'
+          : err.code === err.POSITION_UNAVAILABLE ? 'No location fix available — try again outdoors.'
+          : 'Timed out getting a location. Try again.';
+        setGps({ state: 'error', message });
+      },
+      { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }
+    );
+  };
+
+  const stopTracking = () => {
+    if (watchId.current !== null) navigator.geolocation.clearWatch(watchId.current);
+    watchId.current = null;
+    setGps({ state: 'off' });
+    setLivePosition(null);
+  };
+
+  // A watch left running keeps the GPS radio alive and drains the battery of a phone that is out
+  // in a field all day — releasing it when the card unmounts is not optional here.
+  useEffect(() => () => {
+    if (watchId.current !== null) navigator.geolocation.clearWatch(watchId.current);
+  }, []);
+
+  /** Pins THIS plot to where the surveyor is standing. Separate from tracking: seeing your position
+   *  and declaring it to be the farm are different decisions. */
+  const pinHere = () => {
+    if (!livePosition) return;
+    setFocus({ lat: livePosition.lat, lng: livePosition.lng });
+    onChange(farm.uid, {
+      latitude: livePosition.lat.toString(),
+      longitude: livePosition.lng.toString(),
+      // farmCoordinates left alone: a drawn boundary is more precise than one point, and throwing
+      // it away silently would lose real work.
+    });
+  };
+
   const { status, result, error, verify } = useAddressVerification();
   // The point the map should pan to (set from a verified address; seeded from existing coords).
   const [focus, setFocus] = useState<LatLng | null>(() => parseLatLng(farm.latitude, farm.longitude));
@@ -120,14 +183,44 @@ export const FarmDraftCard = memo(function FarmDraftCard({
       error={errors.location}
       hint="We verify the address automatically and fill in the state, LGA & map location."
     >
-      {canUseHome && (
+      <div className="mb-2 flex flex-wrap items-center gap-2">
+        {canUseHome && (
+          <button
+            type="button"
+            onClick={applyHomeAddress}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-primary/25 bg-primary-soft px-2.5 py-1 text-[11px] font-semibold text-primary-strong hover:bg-primary/15 transition-colors"
+          >
+            <Home className="w-3 h-3" /> Same as home address
+          </button>
+        )}
         <button
           type="button"
-          onClick={applyHomeAddress}
-          className="mb-2 inline-flex items-center gap-1.5 rounded-lg border border-primary/25 bg-primary-soft px-2.5 py-1 text-[11px] font-semibold text-primary-strong hover:bg-primary/15 transition-colors"
+          onClick={gps.state === 'off' || gps.state === 'error' ? startTracking : stopTracking}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-subtle px-2.5 py-1 text-[11px] font-semibold text-content hover:bg-line transition-colors"
         >
-          <Home className="w-3 h-3" /> Same as home address
+          {gps.state === 'locating'
+            ? <><Loader2 className="w-3 h-3 animate-spin" /> Finding you…</>
+            : gps.state === 'live'
+              ? <><Crosshair className="w-3 h-3 text-primary" /> Stop showing my location</>
+              : <><Crosshair className="w-3 h-3" /> Show my location</>}
         </button>
+        {gps.state === 'live' && livePosition && (
+          <>
+            <button
+              type="button"
+              onClick={pinHere}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-primary/25 bg-primary-soft px-2.5 py-1 text-[11px] font-semibold text-primary-strong hover:bg-primary/15 transition-colors"
+            >
+              Use this as the farm location
+            </button>
+            {/* Accuracy in words, because a 500 m fix and a 5 m fix look identical on the map at
+                low zoom and only one of them can identify a plot. */}
+            <span className="text-[11px] font-medium text-muted">±{livePosition.accuracy} m</span>
+          </>
+        )}
+      </div>
+      {gps.state === 'error' && (
+        <p role="alert" className="mb-2 text-[11px] font-medium text-critical">{gps.message}</p>
       )}
       <div className="relative">
         <Input
@@ -217,6 +310,7 @@ export const FarmDraftCard = memo(function FarmDraftCard({
         onAreaCalculated={handleAreaCalculated}
         farmPhotoUrl={farm.farmPhoto}
         externalPhotoCoords={farm.photoCoords ?? null}
+        livePosition={livePosition}
         mapHeightClass={wide ? 'h-64 lg:h-[30rem]' : 'h-56 sm:h-64'}
       />
     </Field>

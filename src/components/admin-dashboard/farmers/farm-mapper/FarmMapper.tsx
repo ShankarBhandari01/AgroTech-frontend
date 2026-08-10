@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { MapContainer, TileLayer, Marker, Polygon, useMapEvents, useMap } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Polygon, Circle, useMapEvents, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { calculatePolygonArea, isPointInPolygon } from '@/lib/utils/geo-calculator';
@@ -24,6 +24,12 @@ interface FarmMapperProps {
   focus?: Coordinate | null;
   /** When true, disables adding/removing points and hides map editing controls. */
   readOnly?: boolean;
+  /**
+   * The surveyor's own live position, with GPS accuracy in metres. Drawn as a distinct blue dot
+   * with an accuracy halo — deliberately unlike the plot markers, because it is a reference point
+   * for where the person is standing, NOT part of the farm boundary being recorded.
+   */
+  livePosition?: { lat: number; lng: number; accuracy?: number } | null;
   /** Tailwind height classes for the map container. Defaults to a compact stacked height; the
    *  side-by-side (desktop) layout passes a taller class so the map fills its column. */
   mapHeightClass?: string;
@@ -55,6 +61,18 @@ const customIcon = new L.Icon({
   shadowSize: [41, 41]
 });
 
+/**
+ * The surveyor's own position. Deliberately NOT the plot pin: a pulsing blue dot is the convention
+ * every mapping app uses for "you are here", so it reads as a reference point rather than as
+ * another boundary vertex somebody might think they placed.
+ */
+const liveIcon = new L.DivIcon({
+  className: '',
+  html: `<span style="display:block;width:16px;height:16px;border-radius:9999px;background:#3b82f6;border:3px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25)"></span>`,
+  iconSize: [16, 16],
+  iconAnchor: [8, 8],
+});
+
 function MapEvents({ onAddPoint, readOnly }: { onAddPoint: (pt: Coordinate) => void, readOnly?: boolean }) {
   useMapEvents({
     click(e) {
@@ -65,7 +83,7 @@ function MapEvents({ onAddPoint, readOnly }: { onAddPoint: (pt: Coordinate) => v
   return null;
 }
 
-export const FarmMapper = React.memo(function FarmMapper({ initialCoordinates = [], onCoordinatesChange, onAreaCalculated, farmPhotoUrl, externalPhotoCoords, focus, readOnly, mapHeightClass = 'h-56 sm:h-64' }: FarmMapperProps) {
+export const FarmMapper = React.memo(function FarmMapper({ initialCoordinates = [], onCoordinatesChange, onAreaCalculated, farmPhotoUrl, externalPhotoCoords, focus, readOnly, livePosition, mapHeightClass = 'h-56 sm:h-64' }: FarmMapperProps) {
   const [points, setPoints] = useState<Coordinate[]>(initialCoordinates);
   const [area, setArea] = useState<number>(0);
   const [photoCoords, setPhotoCoords] = useState<Coordinate | null>(null);
@@ -246,6 +264,20 @@ export const FarmMapper = React.memo(function FarmMapper({ initialCoordinates = 
           {/* Render marker for photo EXIF location if available */}
           {photoCoords && (
              <Marker position={[photoCoords.lat, photoCoords.lng]} icon={customIcon} />
+          )}
+          {livePosition && (
+            <>
+              {/* The halo is the honest part: a 500 m accuracy circle makes it obvious the fix is
+                  too coarse to place a plot boundary, which a bare dot would hide. */}
+              {livePosition.accuracy ? (
+                <Circle
+                  center={[livePosition.lat, livePosition.lng]}
+                  radius={livePosition.accuracy}
+                  pathOptions={{ color: '#2563eb', fillColor: '#3b82f6', fillOpacity: 0.12, weight: 1 }}
+                />
+              ) : null}
+              <Marker position={[livePosition.lat, livePosition.lng]} icon={liveIcon} />
+            </>
           )}
         </MapContainer>
       </div>
