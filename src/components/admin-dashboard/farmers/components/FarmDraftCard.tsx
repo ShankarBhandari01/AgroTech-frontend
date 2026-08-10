@@ -104,6 +104,22 @@ export const FarmDraftCard = memo(function FarmDraftCard({
     setLivePosition(null);
   };
 
+  // If this browser has ALREADY been granted location for this origin, start tracking without
+  // making the worker press anything — the consent exists, so a second manual step is just friction
+  // in a field. Only 'granted' auto-starts: 'prompt' would fire an unrequested permission dialog,
+  // which tends to get refused, and a refusal is sticky per origin. The Permissions API is absent in
+  // some browsers (Safari), where this silently does nothing and the button remains the way in.
+  useEffect(() => {
+    if (typeof navigator === 'undefined' || !navigator.permissions?.query) return;
+    let cancelled = false;
+    navigator.permissions.query({ name: 'geolocation' as PermissionName })
+      .then((status) => { if (!cancelled && status.state === 'granted') startTracking(); })
+      .catch(() => { /* unsupported — the button covers it */ });
+    return () => { cancelled = true; };
+    // Deliberately once per card: re-running on state changes would restart the watch mid-survey.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // A watch left running keeps the GPS radio alive and drains the battery of a phone that is out
   // in a field all day — releasing it when the card unmounts is not optional here.
   useEffect(() => () => {
@@ -183,44 +199,14 @@ export const FarmDraftCard = memo(function FarmDraftCard({
       error={errors.location}
       hint="We verify the address automatically and fill in the state, LGA & map location."
     >
-      <div className="mb-2 flex flex-wrap items-center gap-2">
-        {canUseHome && (
-          <button
-            type="button"
-            onClick={applyHomeAddress}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-primary/25 bg-primary-soft px-2.5 py-1 text-[11px] font-semibold text-primary-strong hover:bg-primary/15 transition-colors"
-          >
-            <Home className="w-3 h-3" /> Same as home address
-          </button>
-        )}
+      {canUseHome && (
         <button
           type="button"
-          onClick={gps.state === 'off' || gps.state === 'error' ? startTracking : stopTracking}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-subtle px-2.5 py-1 text-[11px] font-semibold text-content hover:bg-line transition-colors"
+          onClick={applyHomeAddress}
+          className="mb-2 inline-flex items-center gap-1.5 rounded-lg border border-primary/25 bg-primary-soft px-2.5 py-1 text-[11px] font-semibold text-primary-strong hover:bg-primary/15 transition-colors"
         >
-          {gps.state === 'locating'
-            ? <><Loader2 className="w-3 h-3 animate-spin" /> Finding you…</>
-            : gps.state === 'live'
-              ? <><Crosshair className="w-3 h-3 text-primary" /> Stop showing my location</>
-              : <><Crosshair className="w-3 h-3" /> Show my location</>}
+          <Home className="w-3 h-3" /> Same as home address
         </button>
-        {gps.state === 'live' && livePosition && (
-          <>
-            <button
-              type="button"
-              onClick={pinHere}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-primary/25 bg-primary-soft px-2.5 py-1 text-[11px] font-semibold text-primary-strong hover:bg-primary/15 transition-colors"
-            >
-              Use this as the farm location
-            </button>
-            {/* Accuracy in words, because a 500 m fix and a 5 m fix look identical on the map at
-                low zoom and only one of them can identify a plot. */}
-            <span className="text-[11px] font-medium text-muted">±{livePosition.accuracy} m</span>
-          </>
-        )}
-      </div>
-      {gps.state === 'error' && (
-        <p role="alert" className="mb-2 text-[11px] font-medium text-critical">{gps.message}</p>
       )}
       <div className="relative">
         <Input
@@ -303,6 +289,39 @@ export const FarmDraftCard = memo(function FarmDraftCard({
 
   const mapField = (
     <Field label="Plot Boundary" hint="The map centres on your address — click to drop pins; the size is calculated automatically.">
+      {/* Directly above the map, because that is where the blue dot appears. These lived beside the
+          address field and were a section away from the thing they affect, so the map looked as if
+          it simply had no location feature. */}
+      <div className="mb-2 flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={gps.state === 'off' || gps.state === 'error' ? startTracking : stopTracking}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-subtle px-2.5 py-1 text-[11px] font-semibold text-content hover:bg-line transition-colors"
+        >
+          {gps.state === 'locating'
+            ? <><Loader2 className="w-3 h-3 animate-spin" /> Finding you…</>
+            : gps.state === 'live'
+              ? <><Crosshair className="w-3 h-3 text-primary" /> Stop showing my location</>
+              : <><Crosshair className="w-3 h-3" /> Show my location on the map</>}
+        </button>
+        {gps.state === 'live' && livePosition && (
+          <>
+            <button
+              type="button"
+              onClick={pinHere}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-primary/25 bg-primary-soft px-2.5 py-1 text-[11px] font-semibold text-primary-strong hover:bg-primary/15 transition-colors"
+            >
+              Use this as the farm location
+            </button>
+            {/* A 500 m fix and a 5 m fix look identical at low zoom, and only one can identify a
+                plot — so the number is stated rather than left to the halo alone. */}
+            <span className="text-[11px] font-medium text-muted">accurate to ±{livePosition.accuracy} m</span>
+          </>
+        )}
+      </div>
+      {gps.state === 'error' && (
+        <p role="alert" className="mb-2 text-[11px] font-medium text-critical">{gps.message}</p>
+      )}
       <FarmMapper
         initialCoordinates={farm.farmCoordinates}
         focus={focus}
