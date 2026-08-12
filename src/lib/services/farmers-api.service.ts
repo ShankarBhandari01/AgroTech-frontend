@@ -165,11 +165,13 @@ export class FarmerService {
     }
   }
 
-  async runPrediction(farmerId: string, modelName: string, modelAlias: string): Promise<any> {
+  // No model name/alias: the ML service has one model now and ignores both. The backend still
+  // accepts the fields, so dropping them from the body is backward compatible.
+  async runPrediction(farmerId: string): Promise<any> {
     try {
       const response = await this.httpClient.post<ApiResponse<any>>(
         `/ml/farmers/${farmerId}/predict`,
-        { modelName, modelAlias }
+        {}
       );
       // Backend returns ApiResponse{ data: { jobId, status } }. The caller reads `res.jobId`, so
       // return the inner payload (was returning the whole envelope → jobId was always undefined).
