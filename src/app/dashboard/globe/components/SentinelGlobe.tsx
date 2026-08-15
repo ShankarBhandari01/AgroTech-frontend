@@ -435,10 +435,13 @@ export default function SentinelGlobe() {
 
           {job.status === 'completed' && job.result && (
             <div className="grid grid-cols-2 gap-2 text-xs">
-              <ResultStat label="NDVI" value={fmt(job.result.ndvi)} />
+              {/* These were read at the top level, where the service has never returned them:
+                  ndvi is nested under spatiotemporal_indices and yield_forecast does not exist in
+                  any version, so both tiles rendered an em-dash permanently. */}
+              <ResultStat label="NDVI" value={fmt(job.result.spatiotemporal_indices?.ndvi)} />
               <ResultStat label="Risk %" value={fmt(job.result.risk_score_percent)} />
-              <ResultStat label="Yield" value={job.result.yield_forecast ?? '—'} />
-              <ResultStat label="Disease" value={job.result.disease_type ?? '—'} />
+              <ResultStat label="Crop health" value={fmt(job.result.crop_health?.score)} />
+              <ResultStat label="Hazard" value={job.result.inference?.dominant_hazard ?? '—'} />
               {Array.isArray(job.result.top_risk_factors) && job.result.top_risk_factors.length > 0 && (
                 <div className="col-span-2 text-[11px] text-slate-400 pt-1 border-t border-slate-700">
                   {job.result.top_risk_factors.slice(0, 3).join(' · ')}

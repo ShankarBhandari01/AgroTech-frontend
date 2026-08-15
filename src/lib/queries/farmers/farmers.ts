@@ -65,12 +65,12 @@ export function useAddFarmerMutation(
 }
 
 export function useRunPredictionMutation(
-  config?: MutationConfig<any, Error, { farmerId?: string; modelName: string; modelAlias: string }>
+  config?: MutationConfig<any, Error, { farmerId?: string }>
 ) {
   return useMutation({
-    mutationFn: async ({ farmerId, modelName, modelAlias }) => {
+    mutationFn: async ({ farmerId }) => {
       const api = getFarmerService();
-      const response = await api.runPrediction(farmerId!, modelName, modelAlias);
+      const response = await api.runPrediction(farmerId!);
       return response;
     },
     onError: (error) => {
