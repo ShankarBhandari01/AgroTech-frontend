@@ -4,7 +4,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { calculatePolygonArea, isPointInPolygon } from '@/lib/utils/geo-calculator';
 import exifr from 'exifr';
-import { MapPin, XCircle, CheckCircle, Info, Image as ImageIcon } from 'lucide-react';
+import { MapPin, XCircle, CheckCircle, Info, Image as ImageIcon, Maximize2, Minimize2 } from 'lucide-react';
 
 interface Coordinate {
   lat: number;
@@ -54,6 +54,20 @@ function RecenterMap({ focus }: { focus?: Coordinate | null }) {
       map.setView([focus.lat, focus.lng], 15);
     }
   }, [focus?.lat, focus?.lng, map]);
+  return null;
+}
+
+/**
+ * Leaflet caches the container size at init and on resize events only — growing the container from
+ * CSS leaves it rendering tiles for the old box (grey gaps, clicks landing on the wrong latlng).
+ * The delay lets the CSS box settle before the measurement.
+ */
+function ResizeOnToggle({ expanded }: { expanded: boolean }) {
+  const map = useMap();
+  useEffect(() => {
+    const t = setTimeout(() => map.invalidateSize(), 220);
+    return () => clearTimeout(t);
+  }, [expanded, map]);
   return null;
 }
 
@@ -135,6 +149,22 @@ export const FarmMapper = React.memo(function FarmMapper({ initialCoordinates = 
     if (typeof window !== 'undefined') window.localStorage.setItem(STYLE_KEY, id);
   };
   const [isPhotoValid, setIsPhotoValid] = useState<boolean | null>(null);
+  // Tracing a plot boundary on a phone through a 14rem-tall strip means zooming out until the
+  // corners are pixels apart. Expanding hands the whole screen to the tile while the surveyor is
+  // dropping pins, then gives the form back.
+  const [expanded, setExpanded] = useState(false);
+
+  useEffect(() => {
+    if (!expanded) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setExpanded(false); };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [expanded]);
 
   // Keep the latest area callback in a ref so the effect below can depend ONLY on `points`. Callers
   // (e.g. FarmDraftCard) pass a fresh inline closure every render; if the effect depended on the
@@ -285,7 +315,61 @@ export const FarmMapper = React.memo(function FarmMapper({ initialCoordinates = 
         </div>
       )}
 
-      <div className={`${mapHeightClass} w-full rounded-2xl overflow-hidden border border-line shadow-inner relative z-0`}>
+      {/* Expanded pins the tile to `inset-0`. Inside a SlideOverPanel that resolves against the
+          panel (framer-motion leaves a transform on it, which makes it the containing block) rather
+          than the viewport — which is the same thing on a phone, where the drawer IS the screen,
+          and still the largest available box on desktop. */}
+      <div className={`w-full overflow-hidden ${expanded
+        ? 'fixed inset-0 z-[2000] rounded-none border-0'
+        : `${mapHeightClass} relative z-0 rounded-2xl border border-line shadow-inner`}`}>
+        {/* Expanded covers the card's own header, so the pin controls and the running area have to
+            come along — otherwise the surveyor has to collapse the map to undo a misplaced pin.
+            Top inset respects the notch; the phone's status bar sits over a fixed element. */}
+        {expanded ? (
+          <div className="absolute inset-x-0 top-0 z-[1000] flex items-center gap-2 border-b border-line bg-surface/95 px-3 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] shadow backdrop-blur">
+            <span className="text-xs font-semibold text-content">
+              {points.length >= 3 ? `${area} ha` : `${points.length} pin${points.length === 1 ? '' : 's'}`}
+            </span>
+            {!readOnly && (
+              <>
+                <button
+                  type="button"
+                  onClick={handleRemoveLast}
+                  disabled={points.length === 0}
+                  className="rounded-lg border border-line px-2.5 py-1 text-[11px] font-semibold text-muted disabled:opacity-40"
+                >
+                  Undo
+                </button>
+                <button
+                  type="button"
+                  onClick={handleClear}
+                  disabled={points.length === 0}
+                  className="rounded-lg border border-rose-200 px-2.5 py-1 text-[11px] font-semibold text-rose-600 disabled:opacity-40"
+                >
+                  Clear
+                </button>
+              </>
+            )}
+            <button
+              type="button"
+              onClick={() => setExpanded(false)}
+              className="ml-auto inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-[11px] font-semibold text-white"
+            >
+              <Minimize2 className="h-3.5 w-3.5" aria-hidden="true" /> Done
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setExpanded(true)}
+            title="Expand map"
+            aria-label="Expand map"
+            className="absolute right-3 top-3 z-[1000] flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-surface/95 text-content shadow-lg backdrop-blur hover:bg-subtle transition-colors"
+          >
+            <Maximize2 className="h-4 w-4" aria-hidden="true" />
+          </button>
+        )}
+
         {/* Above Leaflet's panes, which top out at z-index 800 — anything lower draws UNDER the
             tiles and cannot be clicked. pointer-events-none on the rail so its transparent gutter
             does not swallow map clicks; the controls themselves re-enable it. */}
@@ -335,6 +419,7 @@ export const FarmMapper = React.memo(function FarmMapper({ initialCoordinates = 
           
           <MapEvents onAddPoint={handleAddPoint} readOnly={readOnly} />
           <RecenterMap focus={focus} />
+          <ResizeOnToggle expanded={expanded} />
 
           {/* Render markers for each clicked point */}
           {points.map((pt, idx) => (

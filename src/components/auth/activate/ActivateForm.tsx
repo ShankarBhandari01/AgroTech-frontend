@@ -31,6 +31,12 @@ const ActivateForm: React.FC = () => {
   const activateMutation = useActivateMutation();
 
   const [done, setDone] = React.useState(false);
+  // The backend already spends a token on redemption, so a second visit to the same link is
+  // genuinely dead — but a toast over a still-usable-looking form reads as "try again", and the
+  // person retypes a password that can never be accepted. 400 is the one status that means the
+  // link itself is finished (unknown, expired or already used); anything else is transient and
+  // stays a toast.
+  const [spent, setSpent] = React.useState(false);
 
   const handleSubmit = async (values: ActivateFormValues, { setSubmitting }: any) => {
     try {
@@ -43,8 +49,12 @@ const ActivateForm: React.FC = () => {
       // flash of green on the way to a login screen.
       setTimeout(() => router.push('/login'), 1800);
     } catch (error: any) {
+      if (error?.status === 400) {
+        setSpent(true);
+        return;
+      }
       enqueueSnackbar(
-        error?.message || 'This link is no longer valid. Ask an administrator to send a new one.',
+        error?.message || 'Something went wrong. Please try again.',
         { variant: 'error' },
       );
     } finally {
@@ -65,6 +75,27 @@ const ActivateForm: React.FC = () => {
           <p className="text-sm text-muted">
             It looks like part of the link was lost when it was copied. Open it directly from the
             message you received, or ask an administrator to send a new one.
+          </p>
+          <Link href="/login" className="inline-block text-sm font-semibold text-primary hover:underline pt-2">
+            Go to sign in
+          </Link>
+        </div>
+      </Shell>
+    );
+  }
+
+  if (spent) {
+    return (
+      <Shell>
+        <div className="text-center space-y-3" role="alert">
+          <div className="w-14 h-14 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center mx-auto border border-red-100">
+            <AlertCircle className="w-7 h-7" />
+          </div>
+          <h1 className="text-xl font-bold text-content">This link is no longer valid</h1>
+          <p className="text-sm text-muted">
+            {isReset
+              ? 'Reset links work once and then expire. If you have already set a new password, sign in with it — otherwise ask an administrator for a new link.'
+              : 'Activation links work once and then expire. If your account is already active, sign in — otherwise ask an administrator for a new link.'}
           </p>
           <Link href="/login" className="inline-block text-sm font-semibold text-primary hover:underline pt-2">
             Go to sign in
