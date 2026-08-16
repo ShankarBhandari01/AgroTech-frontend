@@ -1,19 +1,15 @@
-import { getServerDashboardApi } from '@/lib/server/api';
+import { getActiveAlerts } from '@/lib/server/api';
 import { AlertTriangle, ArrowRight, ShieldAlert } from 'lucide-react';
 import Link from 'next/link';
 
 export default async function DashboardCriticalAlerts() {
-  const api = await getServerDashboardApi();
-  let alertsReport;
-  try {
-    alertsReport = await api.getActiveAlerts();
-  } catch (e) {
-    return null;
-  }
+  // Shared (and shape-normalised) with the alerts section — one fetch per request. Reading
+  // `.activeAlerts` off what is actually a flat array is why this banner never rendered.
+  const alertsList = await getActiveAlerts();
 
-  const criticalAlerts = alertsReport?.activeAlerts?.filter(
+  const criticalAlerts = alertsList.filter(
     (a: any) => a.level === "critical" && a.status === "active"
-  ) || [];
+  );
 
   if (criticalAlerts.length === 0) return null;
 

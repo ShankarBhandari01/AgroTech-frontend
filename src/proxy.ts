@@ -1,12 +1,36 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { jwtVerify } from 'jose';
+import { rolesAllow, rolesFromAccessToken } from '@/lib/auth/roles';
 
-const secretKey = process.env.SESSION_SECRET || 'fallback-secret-for-development-only-do-not-use-in-production';
-const encodedKey = new TextEncoder().encode(secretKey);
+// Mirrors src/lib/session.ts — a missing secret in production is fatal rather than silently
+// falling back to a string that is committed to this repo (and would let anyone mint a session).
+function getKey(): Uint8Array {
+  const secret = process.env.SESSION_SECRET;
+  if (!secret) {
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('SESSION_SECRET is not set — refusing to verify sessions.');
+    }
+    return new TextEncoder().encode('dev-only-insecure-session-secret');
+  }
+  return new TextEncoder().encode(secret);
+}
 
 const SESSION_COOKIE = 'session';
 const CHUNK_MARKER_PREFIX = 'chunks:';
+
+/**
+ * Route prefixes that only privileged roles may even load. This is defence in depth, not the
+ * enforcement point — the backend's @PreAuthorize is — but without it any authenticated user could
+ * load these pages and have the server render (and fetch for) them before a client-side RoleGuard
+ * got a say.
+ */
+const ROLE_GATED_PREFIXES: { prefix: string; roles: string[] }[] = [
+  { prefix: '/dashboard/admin', roles: ['ADMIN', 'SUPER_ADMIN', 'OWNER'] },
+  { prefix: '/dashboard/tenants', roles: ['SUPER_ADMIN', 'OWNER'] },
+  { prefix: '/dashboard/settings', roles: ['ADMIN', 'SUPER_ADMIN', 'OWNER'] },
+];
+
 
 // Reassemble a possibly-chunked cookie value. Mirrors src/lib/cookie-chunks.ts
 // but kept inline because middleware runs on the Edge runtime and cannot import
@@ -65,13 +89,15 @@ export default async function proxy(request: NextRequest) {
     (name) => request.cookies.get(name)?.value,
   );
   let hasValidSession = false;
+  let roles: Set<string> | null = null;
 
   if (sessionToken) {
     try {
-      await jwtVerify(sessionToken, encodedKey, {
+      const { payload } = await jwtVerify(sessionToken, getKey(), {
         algorithms: ["HS256"],
       });
       hasValidSession = true;
+      roles = rolesFromAccessToken((payload as any)?.accessToken);
     } catch {
       // Invalid or expired session
       hasValidSession = false;
@@ -93,6 +119,16 @@ export default async function proxy(request: NextRequest) {
       return NextResponse.redirect(
         new URL(`/login?from=${encodeURIComponent(from)}`, request.url),
       );
+    }
+
+    // Authenticated is not authorized. Without this, any signed-in user could load the admin-only
+    // screens and the server would render them — fetching their data — before any client-side
+    // guard had a chance to hide anything.
+    const gate = ROLE_GATED_PREFIXES.find((g) =>
+      request.nextUrl.pathname.startsWith(g.prefix),
+    );
+    if (gate && !rolesAllow(roles, gate.roles)) {
+      return NextResponse.redirect(new URL("/dashboard", request.url));
     }
   }
 
