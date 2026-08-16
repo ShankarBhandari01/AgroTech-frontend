@@ -15,6 +15,7 @@ import {
 } from '@/lib/queries/notifications/notifications';
 import { queryKeys } from '@/lib/queries/query-keys';
 import { NotificationItem, NotificationSeverity } from '@/types';
+import { relativeTime } from '@/lib/utils/relative-time';
 
 const ICONS: Record<NotificationSeverity, React.ReactNode> = {
   critical: <ShieldAlert className="w-5 h-5 text-red-500" />,
@@ -22,18 +23,6 @@ const ICONS: Record<NotificationSeverity, React.ReactNode> = {
   success: <CheckCircle2 className="w-5 h-5 text-emerald-500" />,
   info: <Info className="w-5 h-5 text-blue-500" />,
 };
-
-/** Server timestamps are ISO strings; this is the only place that turns one into "5m ago". */
-function relativeTime(iso: string): string {
-  const seconds = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
-  if (seconds < 60) return 'Just now';
-  const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes}m ago`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
-  const days = Math.floor(hours / 24);
-  return days < 7 ? `${days}d ago` : new Date(iso).toLocaleDateString();
-}
 
 export default function NotificationPopover() {
   const [isOpen, setIsOpen] = useState(false);
