@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { interventionLabel, interventionIcon } from '@/lib/utils';
-import { Download, FileText, Users, CheckCircle, Loader2, RefreshCw, Search, Filter, Shield, Briefcase, Eye, BarChart2 } from 'lucide-react';
+import { Download, FileText, Users, CheckCircle, Loader2, RefreshCw, Search, Filter, Shield, Briefcase, BarChart2 } from 'lucide-react';
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, Cell
 } from 'recharts';
@@ -28,17 +28,6 @@ const DYNAMIC_PALETTE = [
   '#16a34a', // Green
   '#9333ea', // Violet
   '#d97706', // Amber
-];
-
-const AVATAR_BG_STYLES = [
-  'bg-primary-soft text-primary-strong border border-primary/25',
-  'bg-blue-100 text-blue-800 border border-blue-200',
-  'bg-purple-100 text-purple-800 border border-purple-200',
-  'bg-orange-100 text-orange-800 border border-orange-200',
-  'bg-pink-100 text-pink-800 border border-pink-200',
-  'bg-yellow-100 text-yellow-800 border border-yellow-200',
-  'bg-indigo-100 text-indigo-800 border border-indigo-200',
-  'bg-rose-100 text-rose-800 border border-rose-200',
 ];
 
 export default function ReportsPage() {
@@ -98,28 +87,34 @@ export default function ReportsPage() {
   };
 
   // Filter Extension Workers
-  const filteredWorkers = extensionWorkers.filter((worker: any) => {
+  const filteredWorkers = extensionWorkers.filter((worker) => {
     const matchesSearch =
       (worker.name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
       (worker.email || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
       (worker.phone || '').includes(searchTerm);
 
-    const matchesRegion = !selectedRegion || worker.region_id === selectedRegion || worker.region_name === selectedRegion;
+    const matchesRegion = !selectedRegion || worker.regionId === selectedRegion;
 
-    const workerSpecialties = Array.isArray(worker.specialty) ? worker.specialty : [worker.specialty || 'Agronomy'];
-    const matchesSpecialty = !selectedSpecialty || workerSpecialties.includes(selectedSpecialty);
+    const matchesSpecialty = !selectedSpecialty || (worker.specialties || []).includes(selectedSpecialty);
 
     return matchesSearch && matchesRegion && matchesSpecialty;
   });
 
-  const workerPerformance = filteredWorkers.map((w: any) => ({
+  const workerPerformance = filteredWorkers.map((w) => ({
     name: (w.name || 'Agent').split(' ')[0],
-    cases: w.active_cases || 0,
-    region: w.region_name || regions.find((r: any) => r.id === w.region_id)?.name?.split(' ')[0] || '',
+    cases: w.activeCases || 0,
+    region: w.regionName || regions.find((r: any) => r.id === w.regionId)?.name?.split(' ')[0] || '',
   }));
 
-  const totalCaseload = extensionWorkers.reduce((acc: number, curr: any) => acc + (curr.active_cases || 0), 0);
-  const completedInterventions = interventions.filter((i: any) => i.status === 'completed').length;
+  const hasActiveFilters = Boolean(searchTerm || selectedRegion || selectedSpecialty);
+  const clearFilters = () => {
+    setSearchTerm('');
+    setSelectedRegion('');
+    setSelectedSpecialty('');
+  };
+
+  const totalCaseload = extensionWorkers.reduce((acc: number, curr) => acc + (curr.activeCases || 0), 0);
+  const completedInterventions = interventions.filter((i) => i.status === 'completed').length;
 
   if (isLoading) {
     return (
@@ -244,6 +239,63 @@ export default function ReportsPage() {
 
       {/* Tab 1: Reports Overview */}
       {activeTab === 'overview' && (
+        <>
+        {/*
+          These three filters had state and filter logic but no UI that ever set them, so
+          `filteredWorkers` was always the whole list. They shape the Extension Worker Caseload
+          chart below and nothing else — which is why they live on this tab rather than above the
+          tab bar. Specialty in particular has no meaning on an intervention row.
+        */}
+        <div className="bg-surface p-4 rounded-2xl border border-line shadow-sm flex flex-col lg:flex-row gap-3 lg:items-center">
+          <div className="relative flex-1">
+            <div className="pointer-events-none absolute inset-y-0 left-0 pl-3 flex items-center">
+              <Search className="h-4 w-4 text-faint" />
+            </div>
+            <input
+              type="text"
+              className="block w-full rounded-lg border border-line bg-surface py-2 pl-10 text-content placeholder-faint focus:ring-2 focus:ring-primary focus:border-primary focus:outline-none sm:text-sm"
+              placeholder="Search extension workers by name, email or phone..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+
+          <div className="flex flex-col sm:flex-row gap-3 w-full lg:w-auto">
+            <select
+              value={selectedRegion}
+              onChange={(e) => setSelectedRegion(e.target.value)}
+              className="block w-full sm:w-auto rounded-lg border border-line bg-surface py-2 pl-3 pr-10 text-content focus:ring-2 focus:ring-primary focus:border-primary focus:outline-none sm:text-sm"
+            >
+              <option value="">All Regions</option>
+              {regions.map((r: any) => (
+                <option key={r.id} value={r.id}>{r.name}</option>
+              ))}
+            </select>
+
+            <select
+              value={selectedSpecialty}
+              onChange={(e) => setSelectedSpecialty(e.target.value)}
+              className="block w-full sm:w-auto rounded-lg border border-line bg-surface py-2 pl-3 pr-10 text-content focus:ring-2 focus:ring-primary focus:border-primary focus:outline-none sm:text-sm"
+            >
+              <option value="">All Specialties</option>
+              {/* Matched by name: the worker report sends `specialties` as names, not ids. */}
+              {specialties.map((sp: any) => (
+                <option key={sp.id} value={sp.name}>{sp.name}</option>
+              ))}
+            </select>
+
+            {hasActiveFilters && (
+              <button
+                onClick={clearFilters}
+                className="flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-subtle px-3 py-2 text-xs font-semibold text-muted transition-colors hover:bg-line hover:text-content"
+              >
+                <Filter className="h-3.5 w-3.5" />
+                Clear ({filteredWorkers.length}/{extensionWorkers.length})
+              </button>
+            )}
+          </div>
+        </div>
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
         <div className="bg-surface rounded-2xl border border-line shadow-sm p-4 sm:p-5">
           <div className="flex items-center justify-between mb-4">
@@ -294,9 +346,10 @@ export default function ReportsPage() {
           </ResponsiveContainer>
         </div>
       </div>
+        </>
       )}
 
-      {/* Tab 3: Database Interventions Log Table */}
+      {/* Tab 2: Database Interventions Log Table */}
       {activeTab === 'interventions' && (
       <div className="bg-surface rounded-2xl border border-line shadow-sm overflow-hidden">
         <div className="p-4 sm:p-5 border-b border-line flex items-center justify-between">
@@ -322,22 +375,22 @@ export default function ReportsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
-              {interventions.map((iv: any) => (
+              {interventions.map((iv) => (
                 <tr key={iv.id} className="hover:bg-subtle/60 transition-colors">
                   <td className="px-5 py-4">
                     <div className="font-semibold text-content text-xs line-clamp-2 max-w-[200px]">
-                      {iv.title || iv.alert_id}
+                      {iv.title}
                     </div>
                   </td>
-                  <td className="px-5 py-4 text-muted font-medium whitespace-nowrap">{iv.region_name}</td>
+                  <td className="px-5 py-4 text-muted font-medium whitespace-nowrap">{iv.regionName || '—'}</td>
                   <td className="px-5 py-4">
                     <span className="whitespace-nowrap font-medium text-content">
-                      {interventionIcon(iv.type)} {interventionLabel(iv.type)}
+                      {interventionIcon(iv.interventionType)} {interventionLabel(iv.interventionType)}
                     </span>
                   </td>
-                  <td className="px-5 py-4 text-content font-semibold whitespace-nowrap">{iv.worker_name}</td>
+                  <td className="px-5 py-4 text-content font-semibold whitespace-nowrap">{iv.assignedTo}</td>
                   <td className="px-5 py-4 text-muted whitespace-nowrap font-mono text-xs hidden md:table-cell">
-                    {iv.scheduled_date || '2026-07-22'}
+                    {iv.scheduledDate || '—'}
                   </td>
                   <td className="px-5 py-4">
                     <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${
@@ -350,7 +403,7 @@ export default function ReportsPage() {
                     </span>
                   </td>
                   <td className="px-5 py-4 text-muted text-xs max-w-xs hidden lg:table-cell">
-                    {iv.outcome || iv.notes || 'Routine intervention check'}
+                    {iv.outcome || iv.notes || '—'}
                   </td>
                 </tr>
               ))}

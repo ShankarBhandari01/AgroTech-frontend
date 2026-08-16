@@ -204,27 +204,46 @@ export interface CropHealth {
     | "harvest";
 }
 
-export interface ExtensionWorker {
+
+export type InterventionStatus =
+  | "pending"
+  | "in_progress"
+  | "completed"
+  | "cancelled";
+
+/**
+ * One row of /admin-dashboard/reports/interventions, exactly as the backend sends it
+ * (dashboard/dto/response/InterventionItem.kt). camelCase, because nothing in this client
+ * converts case — the previous snake_case shape here was inherited from the retired Nest API,
+ * and the reports table silently rendered blank columns against it for months.
+ *
+ * `assignedTo` and `regionName` are resolved server-side; there are no ids to join on here.
+ */
+export interface InterventionItem {
   id: string;
-  name: string;
-  region_id: string;
-  phone: string;
-  email: string;
-  active_cases: number;
-  specialty: InterventionType[];
+  title: string;
+  assignedTo: string;
+  interventionType: string;
+  status: InterventionStatus;
+  /** The schedule if there is one, else when the row was created — always present. */
+  date: string;
+  regionName: string | null;
+  scheduledDate: string | null;
+  notes: string | null;
+  outcome: string | null;
 }
 
-export interface Intervention {
+/** One row of /admin-dashboard/reports/extension-workers (ExtensionWorkerReportItem.kt). */
+export interface ExtensionWorkerReportItem {
   id: string;
-  alert_id: string;
-  worker_id: string;
-  worker_name: string;
-  region_name: string;
-  type: InterventionType;
-  status: "pending" | "in_progress" | "completed";
-  scheduled_date: string;
-  notes: string;
-  outcome?: string;
+  userId: string;
+  name: string;
+  email: string;
+  phone: string;
+  regionId: string;
+  regionName: string;
+  activeCases: number;
+  specialties: string[];
 }
 
 export interface DashboardStats {
@@ -337,9 +356,6 @@ export interface ActiveAlertsView {
   critical: Alert[];
 }
 
-export interface CurrentInterventions {
-  currentInterventions: Intervention[];
-}
 export interface PaginationQueryParams {
   page?: number;
   limit?: number;
