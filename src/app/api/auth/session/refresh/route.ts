@@ -27,6 +27,11 @@ export async function POST() {
     const refreshTokenToUse: string | undefined = serverSession?.refreshToken;
 
     if (!refreshTokenToUse) {
+      // Clear whatever is there before giving up. Reaching this branch means the session cookies
+      // are unusable — absent, expired, or signed with a key we no longer hold — and leaving them
+      // in place means the browser presents them again on the very next request, so the client
+      // retries a refresh that cannot succeed, indefinitely.
+      await deleteSession();
       return NextResponse.json(
         { success: false, message: "No refresh token available" },
         { status: 401 },

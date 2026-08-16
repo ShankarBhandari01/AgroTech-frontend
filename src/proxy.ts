@@ -58,12 +58,17 @@ function readChunkedCookie(
   return value;
 }
 
-function deleteSessionCookies(response: NextResponse) {
-  const names = [SESSION_COOKIE, 'session_refresh'];
-  for (const base of names) {
-    response.cookies.delete(base);
-    for (let i = 0; i < 20; i += 1) {
-      response.cookies.delete(`${base}.${i}`);
+/**
+ * Expire every session cookie the request actually carried.
+ *
+ * Driven by the request rather than by probing 20 speculative chunk indices per name, which put 42
+ * Set-Cookie headers on a response to delete at most a handful of real cookies.
+ */
+function deleteSessionCookies(request: NextRequest, response: NextResponse) {
+  const bases = [SESSION_COOKIE, 'session_refresh'];
+  for (const { name } of request.cookies.getAll()) {
+    if (bases.some((base) => name === base || name.startsWith(`${base}.`))) {
+      response.cookies.delete(name);
     }
   }
 }
@@ -80,7 +85,7 @@ export default async function proxy(request: NextRequest) {
     request.nextUrl.searchParams.get("clear") === "1"
   ) {
     const response = NextResponse.redirect(new URL("/login", request.url));
-    deleteSessionCookies(response);
+    deleteSessionCookies(request, response);
     return response;
   }
 
@@ -104,6 +109,17 @@ export default async function proxy(request: NextRequest) {
     }
   }
 
+  // A cookie that is present but does not verify is dead weight the browser will keep presenting
+  // forever: every navigation bounces to /login and every API call fires a doomed token refresh,
+  // because nothing ever told the browser to drop it. Clear it on the way past, whatever the
+  // outcome of this request. Reachable by ordinary means — a session that outlived its 7-day
+  // expiry, or a rotated SESSION_SECRET — not just by tampering.
+  const hasStaleCookie = !!sessionToken && !hasValidSession;
+  const finish = (response: NextResponse) => {
+    if (hasStaleCookie) deleteSessionCookies(request, response);
+    return response;
+  };
+
   // Redirect authenticated users away from auth pages
   if (isAuthPage && hasValidSession) {
     return NextResponse.redirect(new URL("/dashboard", request.url));
@@ -116,9 +132,9 @@ export default async function proxy(request: NextRequest) {
       if (request.nextUrl.search) {
         from += request.nextUrl.search;
       }
-      return NextResponse.redirect(
+      return finish(NextResponse.redirect(
         new URL(`/login?from=${encodeURIComponent(from)}`, request.url),
-      );
+      ));
     }
 
     // Authenticated is not authorized. Without this, any signed-in user could load the admin-only
@@ -132,7 +148,7 @@ export default async function proxy(request: NextRequest) {
     }
   }
 
-  return NextResponse.next();
+  return finish(NextResponse.next());
 }
 
 export const config = {
