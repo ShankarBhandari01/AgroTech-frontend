@@ -244,9 +244,9 @@ There is **no** `.env.example` in the repo. The variables below are every one re
 | `NEXT_PUBLIC_API_URL` | public | `server/api.ts`, media URL fallback | Secondary fallback for the backend base URL. |
 | `API_URL` | server | `/api/proxy`, `/api/auth/logout`, `/api/auth/session/refresh`, `server/api.ts` | Server-only override, checked *before* the public vars. Use this to keep the real backend origin out of the client bundle. |
 | `NEXT_PUBLIC_SOCKET_URL_DEMO` | public | `socket.service.ts` | WebSocket base; `http`→`ws` is substituted and `/notifications` appended. |
-| `NEXT_PUBLIC_TENANT` | public | `AuthRepository.getTenantId()`, auth routes, `server/api.ts` | Tenant slug sent as the `X-Tenant` header (e.g. `farmerxential-org`). |
+| `NEXT_PUBLIC_TENANT` | public | `/api/proxy`, auth routes, `server/api.ts` | Tenant slug sent as the `X-Tenant` header (e.g. `farmerxential-org`). The proxy sets this server-side; a client-supplied value is ignored. |
 | `NEXT_PUBLIC_SITE_URL` | public | `HttpClient` URL-resolution fallback | Last-resort base when resolving a relative URL server-side. |
-| `SESSION_SECRET` | server | `src/lib/session.ts` | HS256 key for the encrypted `session` / `session_refresh` cookies. **Falls back to a hardcoded development string if unset — set it in production.** |
+| `SESSION_SECRET` | server | `src/lib/session.ts`, `src/proxy.ts` | HS256 key for the encrypted `session` / `session_refresh` cookies. **Required in production — the app now throws rather than sign or verify a session without it.** In development it falls back to a fixed dev-only string. See the note below. |
 | `NODE_ENV` | both | `src/lib/session.ts` | Drives the `secure` cookie flag. |
 
 Minimal `.env.local` for local development:
@@ -260,6 +260,14 @@ SESSION_SECRET=<a-long-random-string>
 ```
 
 To point at a local backend instead, swap all three URLs to `http://127.0.0.1:8080/api/v1`.
+
+> **`SESSION_SECRET` is now a hard requirement in production.** It previously defaulted to a
+> placeholder string that is committed to this repository, which means anyone who has read the
+> source could forge a session cookie for any user — so any environment that has been running
+> without it has been signing sessions with a public key. Generate one per environment
+> (`openssl rand -base64 48`) and set it before the next deploy; a production build without it
+> will fail every login with *"SESSION_SECRET is not set"* rather than silently accepting forged
+> cookies. Rotating it invalidates every existing session, which is the desired effect here.
 
 ### Install and run
 

@@ -103,13 +103,21 @@ describe("rolesFromAccessToken — claim decoding", () => {
   });
 
   test("returns null when the claim exists but yields no usable names", () => {
-    // Separate from the case above because it reaches a different branch: the list is non-empty,
-    // so the early return doesn't fire and the final `size > 0 ? roles : null` is what decides.
-    // Returning an empty Set here would flip the gate to fail-CLOSED and lock everyone out of the
-    // admin routes the moment the backend changed a claim's element shape.
+    // Separate from the case above because it reaches a different branch: the list is non-empty, so
+    // the early return doesn't fire and the final `size > 0 ? roles : null` is what decides. Both
+    // paths must agree on null, because null is what rolesAllow turns into a denial.
     assert.equal(rolesFromAccessToken(tokenWith({ roles: [123, {}, null] })), null);
     assert.equal(rolesFromAccessToken(tokenWith({ authorities: [{ id: "no-name-key" }] })), null);
     assert.equal(rolesFromAccessToken(tokenWith({ roles: [""] })), null);
+  });
+
+  test("reads the shape this backend actually issues", () => {
+    // JwtTokenProviderImpl.kt: .claim("roles", roles.map { it.name }) — pinned against a live token
+    // from the running backend, which returns ["SUPER_ADMIN"] for the platform admin.
+    assert.deepEqual(rolesFromAccessToken(tokenWith({
+      sub: "76508ca4", iss: "agri", tenantId: "t1", email: "admin@platform.com",
+      roles: ["SUPER_ADMIN"], sessionId: "s1",
+    })), new Set(["SUPER_ADMIN"]));
   });
 
   test("returns null for anything that is not a decodable JWT", () => {
@@ -120,8 +128,11 @@ describe("rolesFromAccessToken — claim decoding", () => {
 });
 
 describe("rolesAllow — the gate itself", () => {
-  test("allows when roles could not be determined (documented fail-open)", () => {
-    assert.equal(rolesAllow(null, ADMIN_ROLES), true);
+  test("denies when roles could not be determined (fail closed)", () => {
+    // The claim name is pinned against the live backend, so an unreadable token is a genuine
+    // anomaly rather than a shape we failed to anticipate — deny it.
+    assert.equal(rolesAllow(null, ADMIN_ROLES), false);
+    assert.equal(rolesAllow(rolesFromAccessToken("not-a-jwt"), ADMIN_ROLES), false);
   });
 
   test("allows when the user holds any one of the required roles", () => {

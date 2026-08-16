@@ -13,9 +13,11 @@
 export const ADMIN_ROLES = ["ADMIN", "SUPER_ADMIN", "OWNER"];
 
 /**
- * ponytail: returns null when no recognised claim is present, and callers then allow the request.
- * Failing closed on an unrecognised claim shape would lock every user out the moment the backend
- * renamed a claim. Tighten once the claim name is pinned against the real token.
+ * Returns null when no recognised claim is present. Callers treat null as "deny" — see rolesAllow.
+ *
+ * The claim name is pinned against the real backend: JwtTokenProviderImpl.kt issues
+ * `.claim("roles", roles.map { it.name })` unconditionally, as a plain array of role-name strings,
+ * verified against a live token. The other shapes below are tolerated in case that changes.
  */
 export function rolesFromAccessToken(accessToken: unknown): Set<string> | null {
   if (typeof accessToken !== "string") return null;
@@ -48,8 +50,16 @@ export function rolesFromAccessToken(accessToken: unknown): Set<string> | null {
   return roles.size > 0 ? roles : null;
 }
 
-/** True unless we positively know the user lacks every one of `allowed` (see the note above). */
+/**
+ * True only when the user positively holds one of `allowed`.
+ *
+ * Fails CLOSED: a token whose roles can't be read is denied, not waved through. This started as
+ * fail-open because the claim name was a guess and a wrong guess would have locked every user out
+ * of these pages; it isn't a guess any more. The blast radius of the strict version is small and
+ * self-correcting — an unreadable token redirects to /dashboard, it does not sign anyone out — and
+ * the backend re-checks every request regardless.
+ */
 export function rolesAllow(roles: Set<string> | null, allowed: string[]): boolean {
-  if (!roles) return true;
+  if (!roles) return false;
   return allowed.some((r) => roles.has(r));
 }
