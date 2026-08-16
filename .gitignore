@@ -26,6 +26,10 @@ yarn-error.log*
 # local env files
 .env*.local
 .env
+# ...and any hand-kept copy of one. `.env*.local` does not match a name that
+# ends in something else (.env.local.remote-backup), so it showed up as
+# untracked and was one `git add .` away from being published.
+.env.local.*
 
 # typescript
 *.tsbuildinfo
