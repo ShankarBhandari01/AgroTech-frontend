@@ -41,15 +41,6 @@ export default function UsersPage() {
   const { hasPermission, hasRole } = useRBAC();
   const queryClient = useQueryClient();
 
-  // A farmers:read-only viewer (e.g. an extension worker) is farmer-scoped server-side; lock the UI
-  // type filter to FARMER so it matches (and so the type dropdown, which we hide for them, can't drift).
-  React.useEffect(() => {
-    const canDir = hasPermission('users', 'read') || hasPermission('farmers', 'read');
-    const privileged = hasPermission('users', 'read') || hasPermission('users', 'manage');
-    if (canDir && !privileged) setRoleFilter('FARMER');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hasPermission]);
-
   // Directory State
   const [searchTerm, setSearchTerm] = useState("");
   const [debouncedSearchTerm, setDebouncedSearchTerm] = useState("");
@@ -60,7 +51,10 @@ export default function UsersPage() {
   const [sortByRisk, setSortByRisk] = useState(false);
   const [highRiskOnly, setHighRiskOnly] = useState(false);
   const [pendingOnly, setPendingOnly] = useState(false); // farmer review queue (verificationStatus=PENDING)
-  const [page, setPage] = useState(1);
+  // Page is stored together with the filter combination it belongs to, so changing a filter
+  // implicitly resets to page 1 (see `page` below). The previous effect-based reset rendered — and
+  // fetched — one pass at the stale page number before correcting itself.
+  const [pageState, setPageState] = useState<{ key: string; page: number }>({ key: '', page: 1 });
   const [limit, setLimit] = useState(10);
   const [isUserModalOpen, setIsUserModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<any>(null);
@@ -80,16 +74,13 @@ export default function UsersPage() {
   const [newModuleName, setNewModuleName] = useState('');
   const [newModuleDesc, setNewModuleDesc] = useState('');
 
-  const [selectedRoleId, setSelectedRoleId] = useState<string | null>(null);
+  // null = "nothing picked yet", which resolves to the first role during render (see below).
+  const [selectedRoleIdState, setSelectedRoleId] = useState<string | null>(null);
 
   React.useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearchTerm(searchTerm), 500);
     return () => clearTimeout(timer);
   }, [searchTerm]);
-
-  React.useEffect(() => {
-    setPage(1);
-  }, [debouncedSearchTerm, statusFilter, roleFilter, sortByRisk, highRiskOnly, pendingOnly]);
 
   const { confirm } = useConfirm();
   const { enqueueSnackbar } = useSnackbar();
@@ -111,9 +102,25 @@ export default function UsersPage() {
   const canReadDirectory = canReadUsers || hasPermission('farmers', 'read');
   const directoryPrivileged = canReadUsers || hasPermission('users', 'manage');
 
+  // A farmers:read-only viewer (e.g. an extension worker) is farmer-scoped server-side, so the UI
+  // type filter is pinned to FARMER to match — derived during render rather than pushed into state
+  // from an effect, which rendered one throwaway pass with the wrong filter (and fired a query for
+  // it) before correcting itself.
+  const effectiveRoleFilter =
+    canReadDirectory && !directoryPrivileged ? 'FARMER' : roleFilter;
+
+  const filterKey = [
+    debouncedSearchTerm, statusFilter, effectiveRoleFilter, sortByRisk, highRiskOnly, pendingOnly,
+  ].join('|');
+  const page = pageState.key === filterKey ? pageState.page : 1;
+  const setPage = useCallback(
+    (next: number) => setPageState({ key: filterKey, page: next }),
+    [filterKey],
+  );
+
   // Queries
   const { data: usersData, isLoading: isLoadingUsers } = useUsersQuery(
-    statusFilter, roleFilter, page, limit, debouncedSearchTerm,
+    statusFilter, effectiveRoleFilter, page, limit, debouncedSearchTerm,
     sortByRisk ? 'risk' : undefined,
     highRiskOnly ? 70 : undefined,
     pendingOnly ? 'PENDING' : undefined,
@@ -122,10 +129,20 @@ export default function UsersPage() {
   const users = usersData?.data || [];
   const pagination = usersData?.pagination || { total: 0, totalPages: 1, page: 1, limit: 10 };
 
+  // Roles are needed by the directory rows and the user composer, so they load on any tab. The
+  // permission/module catalogues are only ever rendered by the Roles tab, and the session list only
+  // by the directory's presence column — loading all of them up front meant every visitor to this
+  // hub paid for five tabs' worth of data (one of them on a 15s poll) to look at one.
   const { data: roles = [], isLoading: isLoadingRoles } = useRolesQuery({ enabled: canReadRoles });
-  const { data: permissions = [], isLoading: isLoadingPermissions } = usePermissionsQuery({ enabled: canReadRoles });
-  const { data: modules = [], isLoading: isLoadingModules } = useModulesQuery({ enabled: canReadRoles });
-  const { data: sessions = [] } = useActiveSessionsQuery({ enabled: canReadUsers });
+  const { data: permissions = [], isLoading: isLoadingPermissions } = usePermissionsQuery({
+    enabled: canReadRoles && activeTab === 'roles',
+  });
+  const { data: modules = [], isLoading: isLoadingModules } = useModulesQuery({
+    enabled: canReadRoles && activeTab === 'roles',
+  });
+  const { data: sessions = [] } = useActiveSessionsQuery({
+    enabled: canReadUsers && activeTab === 'directory',
+  });
   // Tenant-wide stat-card counts — only for privileged viewers (endpoint is users:read gated); it
   // refreshes on the same cadence as the list so cards and rows stay in sync.
   const { data: userStats } = useUserStatsQuery({ enabled: directoryPrivileged });
@@ -182,12 +199,9 @@ export default function UsersPage() {
   const assignPermission = useAssignPermissionMutation();
   const revokePermission = useRevokePermissionMutation();
 
-  React.useEffect(() => {
-    if (roles?.length > 0 && !selectedRoleId) {
-      setSelectedRoleId(roles[0].id);
-    }
-  }, [roles, selectedRoleId]);
-
+  // Default to the first role once they load, derived rather than written back into state from an
+  // effect — the effect version rendered the panel empty for a frame before selecting anything.
+  const selectedRoleId = selectedRoleIdState ?? roles?.[0]?.id ?? null;
   const selectedRole = roles?.find((r: any) => r.id === selectedRoleId);
 
   const activeSessionsCount = sessions.length;
@@ -359,7 +373,7 @@ export default function UsersPage() {
             setSearchTerm={setSearchTerm}
             statusFilter={statusFilter}
             setStatusFilter={setStatusFilter}
-            roleFilter={roleFilter}
+            roleFilter={effectiveRoleFilter}
             setRoleFilter={setRoleFilter}
             sortByRisk={sortByRisk}
             setSortByRisk={setSortByRisk}

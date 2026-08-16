@@ -73,6 +73,17 @@ interface NigeriaRiskMapProps {
   cropHealth: CropHealthReport[];
 }
 
+/** Stable ±2° offset derived from a name, so the same region always lands in the same spot. */
+function jitterFromName(name: string): [number, number] {
+  let hash = 0;
+  for (let i = 0; i < name.length; i += 1) {
+    hash = (hash * 31 + name.charCodeAt(i)) | 0;
+  }
+  const a = ((hash >>> 0) % 1000) / 1000;
+  const b = ((hash >>> 10) % 1000) / 1000;
+  return [a * 4 - 2, b * 4 - 2];
+}
+
 export default function NigeriaRiskMap({ regions, alerts, weather, cropHealth }: NigeriaRiskMapProps) {
   const [selected, setSelected] = useState<string | null>(null);
 
@@ -98,8 +109,12 @@ export default function NigeriaRiskMap({ regions, alerts, weather, cropHealth }:
         lat = stateCoords.lat;
         lng = stateCoords.lng;
       } else {
-        lat = 8.5 + (Math.random() * 4 - 2);
-        lng = 7.5 + (Math.random() * 4 - 2);
+        // Scattered deterministically from the region's own name, not Math.random(): a random
+        // fallback re-rolls on every render, so an unmapped region's marker physically jumped
+        // around the map each time anything on the page changed.
+        const [dLat, dLng] = jitterFromName(rName);
+        lat = 8.5 + dLat;
+        lng = 7.5 + dLng;
       }
     }
 

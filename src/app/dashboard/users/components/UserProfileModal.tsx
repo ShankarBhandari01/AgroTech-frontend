@@ -112,13 +112,19 @@ export function UserProfileModal({
     setRejectReason('');
   };
 
-  useEffect(() => {
+  // Reset the panel when it switches to a different user. Done by comparing during render (React's
+  // documented pattern for resetting state on a prop change) rather than in an effect: the effect
+  // version painted the *previous* user's open tab, half-typed password and rejection reason for a
+  // frame before clearing them.
+  const [lastUserId, setLastUserId] = useState(user?.id);
+  if (user?.id !== lastUserId) {
+    setLastUserId(user?.id);
     setActive('Overview');
     setIsResettingPassword(false);
     setNewPassword('');
     setIsRejecting(false);
     setRejectReason('');
-  }, [user?.id]);
+  }
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
@@ -198,7 +204,9 @@ export function UserProfileModal({
                       {String(user.status || '').charAt(0).toUpperCase() + String(user.status || '').slice(1)}
                     </span>
                     <span className="text-faint text-[11px] flex items-center gap-1 font-medium">
-                      <Calendar className="w-3 h-3" /> Joined {new Date(user.createdAt || Date.now()).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}
+                      {/* No Date.now() fallback: it's impure in render, and it displayed *today*
+                          as the join date whenever createdAt was missing — a plausible-looking lie. */}
+                      <Calendar className="w-3 h-3" /> Joined {user.createdAt ? new Date(user.createdAt).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : '—'}
                     </span>
                   </div>
                   <h2 className="text-lg font-bold text-content leading-tight truncate">{user.firstName} {user.lastName}</h2>

@@ -89,15 +89,15 @@ export class RetryInterceptor implements Interceptor {
       throw error;
     }
 
-    // Use a custom property on the config to track attempts
-    const configAny = error.config as any;
-    const attempts = (configAny._retryCount ?? 0) + 1;
-    configAny._retryCount = attempts;
+    // Attempt count rides on a COPY of the config, never the caller's object. Stamping it on the
+    // original leaks state into any later reuse of that config (and is what made the url-doubling
+    // guard in HttpClient necessary in the first place).
+    const attempts = ((error.config as any)._retryCount ?? 0) + 1;
 
     if (attempts <= this.maxRetries && this.shouldRetry(error, attempts)) {
       const delay = this.calculateDelay(attempts);
       await this.sleep(delay);
-      return this.httpClient.request(error.config);
+      return this.httpClient.request({ ...error.config, _retryCount: attempts } as RequestConfig);
     }
 
     throw error;

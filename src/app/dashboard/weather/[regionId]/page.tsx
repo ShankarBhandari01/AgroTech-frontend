@@ -62,7 +62,7 @@ export default async function RegionWeatherDetailPage({ params }: { params: { re
   const finalRegion = matchedRegion || weatherList[0] || null;
 
   // Guarantee that the selected region is present in allRegionsWeather array
-  let fullWeatherList = [...weatherList];
+  const fullWeatherList = [...weatherList];
   if (
     finalRegion &&
     !fullWeatherList.some(

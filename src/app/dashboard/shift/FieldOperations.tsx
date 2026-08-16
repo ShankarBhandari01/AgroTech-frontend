@@ -31,7 +31,9 @@ export function FieldOperations() {
   const [minMinutes, setMinMinutes] = useState<string>('');
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [page, setPage] = useState(1);
+  // Page stored with the filter combination it belongs to, so changing a filter resets to page 1
+  // without an effect — which used to fetch the old page number once before correcting itself.
+  const [pageState, setPageState] = useState<{ key: string; page: number }>({ key: '', page: 1 });
   const limit = 20;
 
   // Debounced so a filter change is one request per pause, not one per keystroke — each call is a
@@ -41,7 +43,10 @@ export function FieldOperations() {
     return () => clearTimeout(t);
   }, [search]);
 
-  React.useEffect(() => setPage(1), [from, to, openOnly, minMinutes, debouncedSearch]);
+  const filterKey = [from, to, openOnly, minMinutes, debouncedSearch].join('|');
+  const page = pageState.key === filterKey ? pageState.page : 1;
+  const setPage = (next: number | ((p: number) => number)) =>
+    setPageState({ key: filterKey, page: typeof next === 'function' ? next(page) : next });
 
   const { data, isLoading, isError } = useFieldShiftsQuery({
     // Dates come from <input type="date"> as YYYY-MM-DD; widen to the full day so "to = today"

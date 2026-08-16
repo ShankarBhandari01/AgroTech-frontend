@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
+import { useIsClient } from '@/lib/hooks/useIsClient';
 import { MapContainer, TileLayer, Marker, Popup, CircleMarker, useMap } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
@@ -77,12 +78,8 @@ interface MapWidgetProps {
 
 export default function MapWidget({ regions, onSelectRegion }: MapWidgetProps) {
   const [activeLayer, setActiveLayer] = useState<keyof typeof MAP_LAYERS>('voyager');
-  const [isMounted, setIsMounted] = useState(false);
+  const isMounted = useIsClient();
   const defaultCenter: [number, number] = [9.082, 8.6753];
-
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
 
   if (!isMounted) {
     return (

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Play, Square, MapPin, AlertTriangle, Wifi, WifiOff } from 'lucide-react';
 import { useCurrentShiftQuery, useShiftMutation } from '@/lib/queries/dashboard/dashboard';
 import { getDashboardApiService } from '@/lib/services';
@@ -66,6 +66,17 @@ function MyShift() {
   const [sentCount, setSentCount] = useState(0);
   const [lastFix, setLastFix] = useState<BufferedFix | null>(null);
   const [online, setOnline] = useState(true);
+  // Mirrors bufferRef's length for display. A ref's contents can't be read during render — React
+  // doesn't re-render when they change, so the "waiting to send" figure silently went stale.
+  const [pendingCount, setPendingCount] = useState(0);
+
+  // Capability check as an external store rather than a setState-in-effect: the server snapshot
+  // says "supported" so no error flashes during hydration on a browser that does support it.
+  const geoSupported = useSyncExternalStore(
+    () => () => {},
+    () => 'geolocation' in navigator,
+    () => true,
+  );
 
   // Refs, not state: the watch callback and the flush timer must see the current buffer without
   // re-subscribing on every fix, and re-registering watchPosition would restart the GPS session.
@@ -75,12 +86,18 @@ function MyShift() {
 
   const isActive = !!shift?.open;
 
+  /** Single writer for the buffer, so the displayed count can never drift from its contents. */
+  const setBuffer = useCallback((next: BufferedFix[]) => {
+    bufferRef.current = next;
+    setPendingCount(next.length);
+  }, []);
+
   const flush = useCallback(async () => {
     const batch = bufferRef.current;
     if (batch.length === 0) return;
     // Take the buffer before awaiting: fixes arriving mid-request must queue for the NEXT flush
     // rather than be dropped when this one clears it.
-    bufferRef.current = [];
+    setBuffer([]);
     try {
       const api = getDashboardApiService();
       const result = await api.reportLocations(batch);
@@ -89,10 +106,10 @@ function MyShift() {
     } catch (e: any) {
       // Put them back at the front. This is the offline case the real client handles with a local
       // SQLite queue; in a browser the best we can do is hold them in memory and retry.
-      bufferRef.current = [...batch, ...bufferRef.current].slice(-MAX_BUFFER);
+      setBuffer([...batch, ...bufferRef.current].slice(-MAX_BUFFER));
       setOnline(false);
     }
-  }, []);
+  }, [setBuffer]);
 
   const stopWatching = useCallback(() => {
     if (watchIdRef.current !== null) {
@@ -108,12 +125,8 @@ function MyShift() {
   // Start/stop the GPS watch in step with the shift. Every path out of this effect clears both the
   // watch and the timer — a geolocation watch left running is a battery drain the user cannot see.
   useEffect(() => {
-    if (!isActive) {
+    if (!isActive || !geoSupported) {
       stopWatching();
-      return;
-    }
-    if (!('geolocation' in navigator)) {
-      setError('This browser cannot report location.');
       return;
     }
 
@@ -129,7 +142,7 @@ function MyShift() {
         };
         // Bounded: a long offline stretch must not grow the buffer without limit. Oldest fixes go
         // first — the recent ones matter more for a live map.
-        bufferRef.current = [...bufferRef.current, fix].slice(-MAX_BUFFER);
+        setBuffer([...bufferRef.current, fix].slice(-MAX_BUFFER));
         setLastFix(fix);
         setFixCount((n) => n + 1);
         setError(null);
@@ -142,7 +155,7 @@ function MyShift() {
 
     timerRef.current = setInterval(flush, FLUSH_INTERVAL_MS);
     return stopWatching;
-  }, [isActive, flush, stopWatching]);
+  }, [isActive, geoSupported, flush, stopWatching, setBuffer]);
 
   // Belt and braces on unmount: flush whatever is buffered and make certain nothing is left
   // running. React 18 runs cleanups on unmount, but a navigation away mid-shift should not lose
@@ -224,7 +237,7 @@ function MyShift() {
             </div>
             <div className="flex items-center justify-between text-xs">
               <span className="text-muted">Waiting to send</span>
-              <span className="tabular-nums font-semibold text-content">{bufferRef.current.length}</span>
+              <span className="tabular-nums font-semibold text-content">{pendingCount}</span>
             </div>
             {lastFix && (
               <div className="flex items-center justify-between text-xs">
@@ -247,9 +260,9 @@ function MyShift() {
           </div>
         )}
 
-        {error && (
+        {(!geoSupported || error) && (
           <div role="alert" className="p-4 rounded-2xl border border-red-200 bg-red-50 text-xs text-red-800">
-            {error}
+            {geoSupported ? error : 'This browser cannot report location.'}
           </div>
         )}
       </div>

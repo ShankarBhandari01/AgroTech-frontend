@@ -133,8 +133,19 @@ function MapEvents({ onAddPoint, readOnly }: { onAddPoint: (pt: Coordinate) => v
 
 export const FarmMapper = React.memo(function FarmMapper({ initialCoordinates = [], onCoordinatesChange, onAreaCalculated, farmPhotoUrl, externalPhotoCoords, focus, readOnly, livePosition, mapOverlay, mapHeightClass = 'h-56 sm:h-64' }: FarmMapperProps) {
   const [points, setPoints] = useState<Coordinate[]>(initialCoordinates);
-  const [area, setArea] = useState<number>(0);
-  const [photoCoords, setPhotoCoords] = useState<Coordinate | null>(null);
+  // Only what can't be computed is stored: the EXIF coords read out of the photo file. Area,
+  // effective photo coords and the inside/outside verdict are all pure functions of the polygon and
+  // the props, so they are derived during render instead of being copied into state by effects that
+  // each cost an extra render pass (and briefly showed a stale verdict for the previous plot).
+  const [exifCoords, setExifCoords] = useState<Coordinate | null>(null);
+
+  const area = points.length >= 3 ? calculatePolygonArea(points) : 0;
+  const photoCoords: Coordinate | null =
+    externalPhotoCoords && Number.isFinite(externalPhotoCoords.lat) && Number.isFinite(externalPhotoCoords.lng)
+      ? { lat: externalPhotoCoords.lat, lng: externalPhotoCoords.lng }
+      : exifCoords;
+  const isPhotoValid: boolean | null =
+    photoCoords && points.length >= 3 ? isPointInPolygon(photoCoords, points) : null;
   // Remembered across plots and sessions: someone mapping farms all day picks satellite once, not
   // once per plot card.
   const [styleId, setStyleId] = useState<string>(() => {
@@ -148,7 +159,6 @@ export const FarmMapper = React.memo(function FarmMapper({ initialCoordinates = 
     setLayersOpen(false);
     if (typeof window !== 'undefined') window.localStorage.setItem(STYLE_KEY, id);
   };
-  const [isPhotoValid, setIsPhotoValid] = useState<boolean | null>(null);
   // Tracing a plot boundary on a phone through a 14rem-tall strip means zooming out until the
   // corners are pixels apart. Expanding hands the whole screen to the tile while the surveyor is
   // dropping pins, then gives the form back.
@@ -176,50 +186,37 @@ export const FarmMapper = React.memo(function FarmMapper({ initialCoordinates = 
     onAreaCalculatedRef.current = onAreaCalculated;
   });
 
-  // Recompute area only when the polygon actually changes.
+  // Tell the parent when the area changes. The value itself is derived above, not stored — an
+  // effect that only reports outward is exactly what effects are for.
   useEffect(() => {
-    const calculatedArea = points.length >= 3 ? calculatePolygonArea(points) : 0;
-    setArea(calculatedArea);
-    onAreaCalculatedRef.current(calculatedArea);
-  }, [points]);
+    onAreaCalculatedRef.current(area);
+  }, [area]);
 
-  // Photo GPS: prefer the server-extracted coords (authoritative, and works for auth-served photos);
-  // fall back to legacy client-side exifr on a raw URL only when no server coords were supplied.
+  // Photo GPS from legacy client-side exifr, used ONLY when the server didn't supply coords
+  // (see `photoCoords` above, which prefers the authoritative server values). The setState here is
+  // after an await — it reports the result of an async external read, not a synchronous cascade.
   useEffect(() => {
     if (externalPhotoCoords && Number.isFinite(externalPhotoCoords.lat) && Number.isFinite(externalPhotoCoords.lng)) {
-      setPhotoCoords({ lat: externalPhotoCoords.lat, lng: externalPhotoCoords.lng });
-      return;
+      return; // server coords win; nothing to extract
     }
+    let cancelled = false;
     async function extractExif() {
       if (!farmPhotoUrl) {
-        setPhotoCoords(null);
-        setIsPhotoValid(null);
+        if (!cancelled) setExifCoords(null);
         return;
       }
       try {
         const gps = await exifr.gps(farmPhotoUrl);
-        if (gps && gps.latitude && gps.longitude) {
-          setPhotoCoords({ lat: gps.latitude, lng: gps.longitude });
-        } else {
-          setPhotoCoords(null);
-        }
+        if (cancelled) return;
+        setExifCoords(gps?.latitude && gps?.longitude ? { lat: gps.latitude, lng: gps.longitude } : null);
       } catch (err) {
         console.error("Error extracting EXIF data from photo", err);
-        setPhotoCoords(null);
+        if (!cancelled) setExifCoords(null);
       }
     }
     extractExif();
+    return () => { cancelled = true; };
   }, [farmPhotoUrl, externalPhotoCoords?.lat, externalPhotoCoords?.lng]);
-
-  // Validate if photo was taken inside polygon
-  useEffect(() => {
-    if (photoCoords && points.length >= 3) {
-      const isValid = isPointInPolygon(photoCoords, points);
-      setIsPhotoValid(isValid);
-    } else {
-      setIsPhotoValid(null);
-    }
-  }, [photoCoords, points]);
 
   const handleAddPoint = (point: Coordinate) => {
     const newPoints = [...points, point];

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   Users, MapPin, ChevronDown, Search, Plus, MoreVertical, 
   ChevronLeft, ChevronRight, Sprout, AlertTriangle, ClipboardList, 
@@ -252,7 +252,7 @@ const PAGE_SIZE = 5;
 
 export default function FarmerPage() {
   const [page, setPage] = useState(1);
-  const [selected, setSelected] = useState<Farmer | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
 
@@ -261,19 +261,14 @@ export default function FarmerPage() {
   const farmers = data?.data ?? [];
   const pagination = data?.meta;
 
-  useEffect(() => {
-    if (!farmers.length) {
-      setSelected(null);
-      return;
-    }
-    setSelected((current) => {
-      if (!current) return farmers[0];
-      return farmers.find((farmer: Farmer) => farmer.id === current.id) ?? current;
-    });
-  }, [farmers]);
+  // Selection is derived from the current page: the row matching the selected id, falling back to
+  // the first farmer. Storing the whole farmer object in state via an effect meant the detail pane
+  // kept rendering a stale copy (from before a refetch) until the effect caught up.
+  const selected: Farmer | null =
+    farmers.find((farmer: Farmer) => farmer.id === selectedId) ?? farmers[0] ?? null;
 
   function handleSelectFarmer(farmer: Farmer) {
-    setSelected(farmer);
+    setSelectedId(farmer.id ?? null);
     setIsProfileOpen(true);
   }
 

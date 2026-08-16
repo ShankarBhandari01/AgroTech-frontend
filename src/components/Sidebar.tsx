@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useSyncExternalStore } from 'react';
 import {
   LayoutDashboard,
   Bell,
@@ -35,6 +35,40 @@ import { useConfirm } from './dialog-box/ConfirmDialogProvider';
 import { motion, AnimatePresence } from 'framer-motion';
 
 import { useRBAC } from '@/lib/core/useRBAC';
+
+/**
+ * The desktop collapse preference, stored in localStorage and exposed as an external store so it
+ * can be read during render without an effect. Same-tab writes notify subscribers directly (the
+ * `storage` event only fires in *other* tabs), which also keeps two open tabs in sync for free.
+ */
+const COLLAPSE_KEY = 'agri_sidebar_collapsed';
+const collapseListeners = new Set<() => void>();
+
+function readCollapsed(): boolean {
+  try {
+    return localStorage.getItem(COLLAPSE_KEY) === 'true';
+  } catch {
+    return false; // storage unavailable (private mode)
+  }
+}
+
+function writeCollapsed(next: boolean): void {
+  try {
+    localStorage.setItem(COLLAPSE_KEY, String(next));
+  } catch {
+    /* ignore */
+  }
+  collapseListeners.forEach((l) => l());
+}
+
+function subscribeCollapsed(onChange: () => void): () => void {
+  collapseListeners.add(onChange);
+  window.addEventListener('storage', onChange);
+  return () => {
+    collapseListeners.delete(onChange);
+    window.removeEventListener('storage', onChange);
+  };
+}
 
 interface NavItem {
   href: string;
@@ -185,29 +219,17 @@ export default function Sidebar() {
   const accountRef = useRef<HTMLDivElement>(null);
 
   const [isOpen, setIsOpen] = useState(false);
-  const [isDesktopCollapsed, setIsDesktopCollapsed] = useState(false);
 
-  // Load saved sidebar collapse preference
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem('agri_sidebar_collapsed');
-      if (saved !== null) {
-        setIsDesktopCollapsed(saved === 'true');
-      }
-    } catch (e) {
-      // Ignore localStorage errors
-    }
-  }, []);
+  // The stored preference IS the state — read straight from localStorage instead of copying it
+  // into React state inside an effect, which rendered the sidebar expanded for one frame before
+  // snapping shut. The server snapshot is `false`, so hydration matches the pre-JS markup.
+  const isDesktopCollapsed = useSyncExternalStore(
+    subscribeCollapsed,
+    readCollapsed,
+    () => false,
+  );
 
-  const toggleDesktopCollapse = () => {
-    setIsDesktopCollapsed((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem('agri_sidebar_collapsed', String(next));
-      } catch (e) { }
-      return next;
-    });
-  };
+  const toggleDesktopCollapse = () => writeCollapsed(!isDesktopCollapsed);
 
   // State to track expanded/collapsed section groups
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({

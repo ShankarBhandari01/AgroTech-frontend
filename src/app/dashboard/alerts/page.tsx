@@ -1,28 +1,35 @@
 'use client';
 
-import { useState } from 'react';
-import Header from '@/components/Header';
+import { useMemo, useState } from 'react';
 import AlertCard from '@/components/AlertCard';
-import { alerts } from '@/lib/data';
-import { AlertLevel, InterventionType } from '@/types';
+import { useActiveAlerts } from '@/lib/queries/dashboard/dashboard';
+import { AlertLevel } from '@/types';
 import { Filter, SortAsc } from 'lucide-react';
 
 const allLevels: AlertLevel[] = ['critical', 'high', 'medium', 'low'];
-const allTypes: InterventionType[] = ['pest_control', 'irrigation', 'fertilizer', 'disease_management', 'harvest_advisory', 'credit_support'];
 
 export default function AlertsPage() {
   const [filterLevel, setFilterLevel] = useState<AlertLevel | 'all'>('all');
   const [filterStatus, setFilterStatus] = useState<string>('all');
   const [sortBy, setSortBy] = useState<'risk' | 'date' | 'farmers'>('risk');
 
-  const filtered = alerts
-    .filter(a => filterLevel === 'all' || a.level === filterLevel)
-    .filter(a => filterStatus === 'all' || a.status === filterStatus)
-    .sort((a, b) => {
-      if (sortBy === 'risk') return b.risk_score - a.risk_score;
-      if (sortBy === 'farmers') return b.affected_farmers - a.affected_farmers;
-      return new Date(b.issued_at).getTime() - new Date(a.issued_at).getTime();
-    });
+  // Real alerts. This page was rendering the hardcoded demo array from lib/data, so it showed the
+  // same six fake alerts to everyone regardless of what the backend actually reported.
+  const { data, isLoading } = useActiveAlerts();
+  const alerts: any[] = data?.all ?? [];
+
+  const filtered = useMemo(
+    () =>
+      alerts
+        .filter((a) => filterLevel === 'all' || a.level === filterLevel)
+        .filter((a) => filterStatus === 'all' || a.status === filterStatus)
+        .sort((a, b) => {
+          if (sortBy === 'risk') return (b.risk_score ?? 0) - (a.risk_score ?? 0);
+          if (sortBy === 'farmers') return (b.affected_farmers ?? 0) - (a.affected_farmers ?? 0);
+          return new Date(b.issued_at ?? 0).getTime() - new Date(a.issued_at ?? 0).getTime();
+        }),
+    [alerts, filterLevel, filterStatus, sortBy],
+  );
 
   return (
     <div className="min-h-screen bg-subtle">
@@ -106,7 +113,11 @@ export default function AlertsPage() {
         </div>
 
         {/* Alert list */}
-        {filtered.length === 0 ? (
+        {isLoading ? (
+          <div className="bg-surface rounded-lg md:rounded-xl border border-line p-6 md:p-12 text-center text-faint">
+            Loading alerts…
+          </div>
+        ) : filtered.length === 0 ? (
           <div className="bg-surface rounded-lg md:rounded-xl border border-line p-6 md:p-12 text-center text-faint">
             No alerts match your current filters.
           </div>

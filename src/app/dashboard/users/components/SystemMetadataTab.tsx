@@ -359,7 +359,7 @@ export function SystemMetadataTab() {
             {isLoadingRegions ? (
               <div className="col-span-full py-12 text-center text-muted font-medium">Loading registered regions...</div>
             ) : filteredRegions.length === 0 ? (
-              <div className="col-span-full py-12 text-center text-muted font-medium bg-surface rounded-2xl border border-line">No regions found. Click "+ Add Region" to create one.</div>
+              <div className="col-span-full py-12 text-center text-muted font-medium bg-surface rounded-2xl border border-line">No regions found. Click &quot;+ Add Region&quot; to create one.</div>
             ) : (
               paginatedRegions.map((reg: any) => {
                 const assignedWorkersCount = users.filter((u: any) => 
@@ -550,7 +550,7 @@ export function SystemMetadataTab() {
             {isLoadingSpecialties ? (
               <div className="col-span-full py-12 text-center text-muted font-medium">Loading specialties...</div>
             ) : filteredSpecialties.length === 0 ? (
-              <div className="col-span-full py-12 text-center text-muted font-medium bg-surface rounded-2xl border border-line">No specialties found. Click "+ Add Specialty" to create one.</div>
+              <div className="col-span-full py-12 text-center text-muted font-medium bg-surface rounded-2xl border border-line">No specialties found. Click &quot;+ Add Specialty&quot; to create one.</div>
             ) : (
               paginatedSpecialties.map((spec: any) => {
                 const isEditing = inlineEditingSpecialtyId === spec.id;

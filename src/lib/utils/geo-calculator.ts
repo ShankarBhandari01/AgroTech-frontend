@@ -35,14 +35,14 @@ export function calculatePolygonArea(coordinates: { lat: number; lng: number }[]
 export function isPointInPolygon(point: { lat: number; lng: number }, polygon: { lat: number; lng: number }[]): boolean {
   if (!polygon || polygon.length < 3) return false;
   
-  let x = point.lng, y = point.lat;
+  const x = point.lng, y = point.lat;
   let inside = false;
   
   for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
-    let xi = polygon[i].lng, yi = polygon[i].lat;
-    let xj = polygon[j].lng, yj = polygon[j].lat;
+    const xi = polygon[i].lng, yi = polygon[i].lat;
+    const xj = polygon[j].lng, yj = polygon[j].lat;
     
-    let intersect = ((yi > y) != (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi);
+    const intersect = ((yi > y) != (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi);
     if (intersect) inside = !inside;
   }
   

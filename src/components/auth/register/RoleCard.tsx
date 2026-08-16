@@ -41,8 +41,10 @@ const RoleCard: React.FC<RoleCardProps> = ({
         }
         ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}
       `}
-      aria-pressed={selected}
+      // A radio announces its state through aria-checked; aria-pressed is for toggle buttons and is
+      // ignored on this role, so a screen reader was told nothing about which role was selected.
       role="radio"
+      aria-checked={selected}
     >
       <div className="flex items-start gap-3">
         <div
