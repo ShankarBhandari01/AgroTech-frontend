@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { socketService, getAuthRepository } from '@/lib/services';
+import { socketService } from '@/lib/services';
 import { useSession } from '@/components/providers/SessionProvider';
 
 export function useHighRiskAlerts(activeTab: string, refetch: () => void) {
@@ -9,10 +9,7 @@ export function useHighRiskAlerts(activeTab: string, refetch: () => void) {
   useEffect(() => {
     if (!isAuthenticated) return;
 
-    const token = getAuthRepository().getToken();
-    if (!token) return;
-
-    socketService.connect(token);
+    socketService.connect();
 
     const handleAlert = (data: { farmerId?: string; riskScore?: number; tenantId?: string; farmerName?: string }) => {
       setRecentAlert({

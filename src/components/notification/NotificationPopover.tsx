@@ -53,9 +53,8 @@ export default function NotificationPopover() {
 
   // Real-time WebSocket listener for high risk alerts
   useEffect(() => {
-    import('@/lib/services').then(({ socketService, getAuthRepository }) => {
-      const token = getAuthRepository().getToken();
-      socketService.connect(token || undefined);
+    import('@/lib/services').then(({ socketService }) => {
+      socketService.connect();
 
       const handleHighRiskAlert = (data: any) => {
         const newNotif = {
@@ -160,7 +159,7 @@ export default function NotificationPopover() {
                     <div className="w-12 h-12 bg-subtle rounded-full flex items-center justify-center mx-auto mb-3">
                       <Bell className="w-5 h-5 text-faint" />
                     </div>
-                    <p className="text-sm">You're all caught up!</p>
+                    <p className="text-sm">You&apos;re all caught up!</p>
                   </motion.div>
                 ) : (
                   notifications.map((notif) => (

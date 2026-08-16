@@ -1,7 +1,7 @@
 import { HttpClient } from "../core/http-client";
 import { ErrorHandler } from "../core/error-handler";
 import { ApiResponse } from "@/types";
-import { getFarmerService, getAuthRepository } from "./index";
+import { getFarmerService } from "./index";
 import { normalizeFarm } from "./farmers-api.service";
 
 /**
@@ -81,18 +81,13 @@ export function resolveMediaSrc(value?: string | null): string | undefined {
   if (!value) return undefined;
   if (/^(https?:|data:|blob:)/i.test(value)) return value;
 
-  // The token rides the query string because an <img src> cannot set an Authorization header, and
-  // the backend's access cookie is SameSite=Lax so the browser will not send it cross-origin from
-  // this domain to the API. Without it every uploaded photo 401s and renders broken as soon as its
-  // local blob preview is gone — which is why images vanished when navigating back through the form.
-  //
-  // The backend allows ?access_token= for /files/ specifically, exactly as it already does for the
-  // Sentinel tile route, which has the same "an image tag cannot set headers" constraint. The
-  // trade-off is that the token appears in browser history and any access log that records query
-  // strings; the app's own request logging records the path only.
-  const token = typeof window !== 'undefined' ? getAuthRepository()?.getToken?.() : null;
-  const base = `${MEDIA_API_BASE}/files/${value}`;
-  return token ? `${base}?access_token=${encodeURIComponent(token)}` : base;
+  // Served through our own same-origin proxy, which attaches the Authorization header from the
+  // httpOnly session cookie. An <img src> can't set headers — that's what used to force
+  // `?access_token=` into the URL, putting a live bearer token into browser history, the Referer
+  // header, the disk cache and every access log that records query strings. Same-origin means the
+  // session cookie is sent automatically, so the image just loads.
+  const base = typeof window !== 'undefined' ? '/api/proxy' : MEDIA_API_BASE;
+  return `${base}/files/${encodeURIComponent(value)}`;
 }
 
 /** Directory stat-card counts. `byRole` is keyed by role name (FARMER, EXTENSION_WORKER, …). */

@@ -15,24 +15,21 @@ import { ConfirmDialogProvider } from '@/components/dialog-box/ConfirmDialogProv
 import { GlobalLoader } from '@/components/ui/GlobalLoader';
 import { ErrorHandler } from '@/lib';
 
-export function Providers({
-  children,
-  accessToken,
-  refreshToken,
-}: {
-  children: ReactNode;
-  accessToken?: string;
-  refreshToken?: string;
-}) {
+export function Providers({ children }: { children: ReactNode }) {
   const [queryClient] = useState(
     () =>
       new QueryClient({
         queryCache: new QueryCache({
-          onError: (error: any) => {
+          onError: (error: any, query) => {
             const apiError = ErrorHandler.handle(error);
-            enqueueSnackbar(apiError.message, {
-              variant: 'error',
-            });
+            // 401/403 are routine here — a non-admin loading a hub that also fires admin-only
+            // queries hits them by design, and AuthGuard already handles a dead session. Toasting
+            // every one of them buried real errors under a wall of snackbars.
+            if (apiError.status === 401 || apiError.status === 403) return;
+            // Only surface a failure the user is actually waiting on. A background refetch that
+            // fails while cached data is still on screen doesn't need to interrupt anyone.
+            if (query.state.data !== undefined) return;
+            enqueueSnackbar(apiError.message, { variant: 'error' });
           },
         }),
 
@@ -63,7 +60,7 @@ export function Providers({
       <QueryClientProvider client={queryClient}>
         <ThemeProvider>
           <GlobalLoader />
-          <SessionProvider accessToken={accessToken} refreshToken={refreshToken}>
+          <SessionProvider>
             <ConfirmDialogProvider>
               <AuthGuard>{children}</AuthGuard>
             </ConfirmDialogProvider>

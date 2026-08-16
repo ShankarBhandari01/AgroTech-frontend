@@ -5,7 +5,7 @@
  */
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { getAuthApiService, getAuthRepository } from "@/lib/services";
+import { getAuthApiService } from "@/lib/services";
 import { AuthResponse, LoginType, RegisterUserType, User } from "@/types";
 import { QueryConfig, MutationConfig } from "../types";
 import { queryKeys } from "../query-keys";
@@ -54,10 +54,9 @@ export function useLoginMutation(
 
       return data;
     },
-    onSuccess: async (data) => {
-      // Both tokens matter — the refresh token is what lets THIS tab silently refresh its own
-      // access token later without ever touching another tab's session.
-      getAuthRepository().setTokens(data.accessToken, data.refreshToken);
+    onSuccess: async () => {
+      // Nothing to store client-side: /api/auth/login set the httpOnly session cookie, and every
+      // subsequent request is authenticated by the proxy from that cookie.
       await queryClient.fetchQuery({
         queryKey: queryKeys.auth.me(),
         queryFn: () => getAuthApiService().me(),
@@ -70,8 +69,6 @@ export function useLoginMutation(
 export function useRegisterMutation(
   config?: MutationConfig<AuthResponse, Error, RegisterUserType>,
 ) {
-  const queryClient = useQueryClient();
-
   return useMutation({
     mutationFn: async ({
       firstName,
@@ -94,10 +91,6 @@ export function useRegisterMutation(
         password,
         userProfile,
       });
-    },
-    onSuccess:  (data) => {
-      // getAuthRepository().setUser(data.user);
-      // queryClient.setQueryData(queryKeys.auth.me(), data.user);
     },
     ...config,
   });
@@ -141,15 +134,10 @@ export function useLogoutMutation(config?: MutationConfig<void, Error, void>) {
 
   return useMutation({
     mutationFn: async () => {
-      // Was calling the logoutUser() Server Action, which uses the stateless server-side auth
-      // client (no Authorization header, no cookie) — the backend's /auth/logout couldn't
-      // identify whose session to revoke and silently no-op'd. This tab's own refresh token
-      // (sessionStorage) is what the backend actually needs to revoke the right session.
-      const response = await fetch("/api/auth/logout", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ refreshToken: getAuthRepository().getRefreshToken() }),
-      });
+      // The route reads the refresh token from the httpOnly session cookie and rebuilds the
+      // `refreshToken` cookie the backend's /auth/logout actually looks for, so the session is
+      // genuinely revoked server-side rather than silently no-op'd.
+      const response = await fetch("/api/auth/logout", { method: "POST" });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.success) {
         throw new Error("Logout failed");
@@ -157,12 +145,9 @@ export function useLogoutMutation(config?: MutationConfig<void, Error, void>) {
     },
 
     onSuccess: () => {
-      getAuthRepository().clearTokens();
-      // Session-global realtime socket is now torn down here (on real logout) instead of on every
+      // Session-global realtime socket is torn down here (on real logout) instead of on every
       // AuthGuard re-render — see AuthGuard's presence effect for why.
       import("@/lib/services").then(({ socketService }) => socketService.disconnect());
-      queryClient.removeQueries({ queryKey: queryKeys.auth.all });
-      queryClient.removeQueries({ queryKey: queryKeys.auth.me() });
       queryClient.clear();
     },
 

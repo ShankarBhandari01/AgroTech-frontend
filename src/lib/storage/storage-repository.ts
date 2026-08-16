@@ -62,13 +62,12 @@ export class StorageRepository {
     }
 
     try {
+      // Reads only the storage it was asked for. It used to fall back to the *other* one, which
+      // quietly defeats the entire point of choosing session vs local: a value written per-tab
+      // could be read back from the browser-wide store, and vice versa.
       const storage = storageType === "session" ? sessionStorage : localStorage;
-      const value = storage.getItem(fullKey);
-      
-      // Fallback: if not in requested storage, check the other one
-      const fallbackStorage = storageType === "session" ? localStorage : sessionStorage;
-      const finalValue = value ?? fallbackStorage.getItem(fullKey);
-      
+      const finalValue = storage.getItem(fullKey);
+
       if (finalValue === null) return defaultValue ?? null;
 
       const parsed = JSON.parse(finalValue) as T;

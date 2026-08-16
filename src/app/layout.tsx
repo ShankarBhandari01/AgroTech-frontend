@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { Providers } from './providers';
 import NotificationContainer from '../components/notification/NotificationContainer';
-import { getSession } from '@/lib/session';
 
 const SITE_URL = 'https://farmerxential.com';
 const SITE_DESCRIPTION =
@@ -66,9 +65,12 @@ export const viewport: Viewport = {
   ],
 };
 
-export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const session = await getSession();
-  
+// Deliberately NOT async and deliberately not reading the session. Touching cookies() here opted
+// every route in the app — including the public landing page — into dynamic rendering, and it
+// serialised the access token into the RSC payload of every HTML response, where any CDN, proxy
+// cache or logger could pick it up. The session is read where it is actually used: /api/proxy and
+// the middleware.
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
@@ -80,10 +82,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         />
       </head>
       <body className="flex flex-col h-screen overflow-hidden bg-app">
-        <Providers
-          accessToken={session?.accessToken as string | undefined}
-          refreshToken={session?.refreshToken as string | undefined}
-        >
+        <Providers>
           <main className="flex-1 overflow-y-auto">
             {children}
             <NotificationContainer />

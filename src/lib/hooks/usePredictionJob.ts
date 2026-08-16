@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePredictColdstartMutation } from '@/lib/queries/dashboard/dashboard';
-import { socketService, getAuthRepository } from '@/lib/services';
+import { socketService } from '@/lib/services';
 
 export type PredictionJobStatus = 'idle' | 'initializing' | 'processing' | 'completed' | 'failed';
 
@@ -55,8 +55,7 @@ export function usePredictionJob() {
       setError(null);
       setResult(null);
 
-      const token = getAuthRepository().getToken();
-      socketService.connect(token || undefined, '/notifications');
+      socketService.connect('/notifications');
 
       let jobId: string | null = null;
       let settled = false;
