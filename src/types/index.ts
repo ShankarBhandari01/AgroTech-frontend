@@ -233,6 +233,43 @@ export interface InterventionItem {
   outcome: string | null;
 }
 
+/**
+ * The four severities the backend stores, mirroring contracts/notification/InboxSeverity.kt.
+ * The column carries a CHECK constraint on exactly these lowercase strings, so this union is
+ * the whole domain — an unknown value means the backend added one and this file is stale.
+ */
+export type NotificationSeverity = "info" | "success" | "warning" | "critical";
+
+/**
+ * One row of GET /notifications, mirroring
+ * modules/notifications/dto/response/NotificationResponse.kt field for field.
+ *
+ * No tenantId or userId: the caller's token decided both, so the server drops them rather than
+ * echoing them back. `read` is a derived boolean the server sends alongside `readAt` — use it
+ * rather than re-deriving `readAt !== null` at each call site.
+ */
+export interface NotificationItem {
+  id: string;
+  eventType: string;
+  severity: NotificationSeverity;
+  title: string;
+  body: string;
+  link: string | null;
+  read: boolean;
+  readAt: string | null;
+  createdAt: string;
+}
+
+/** GET /notifications/unread-count. An object, not a bare number, so per-severity counts can be added without a breaking change. */
+export interface UnreadCountResponse {
+  count: number;
+}
+
+/** PATCH /notifications/read-all. */
+export interface MarkedCountResponse {
+  marked: number;
+}
+
 /** One row of /admin-dashboard/reports/extension-workers (ExtensionWorkerReportItem.kt). */
 export interface ExtensionWorkerReportItem {
   id: string;

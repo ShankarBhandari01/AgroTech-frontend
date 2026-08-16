@@ -28,4 +28,14 @@ export const queryKeys = {
   farmers: {
     all: ["farmers"] as const,
   },
+
+  // The signed-in user's own inbox. `all` is the invalidation handle: a socket
+  // message says only "something changed", so both the list and the badge are
+  // refetched from the server rather than patched locally.
+  notifications: {
+    all: ["notifications"] as const,
+    list: (unreadOnly: boolean, page: number) =>
+      [...queryKeys.notifications.all, "list", { unreadOnly, page }] as const,
+    unreadCount: () => [...queryKeys.notifications.all, "unreadCount"] as const,
+  },
 };
