@@ -1,31 +1,30 @@
 import { Suspense } from 'react';
-import { getServerDashboardApi } from '@/lib/server/api';
-import { regions as mockRegions } from '@/lib/data';
+import { getActiveAlerts, getServerDashboardApi } from '@/lib/server/api';
 import NigeriaRiskMap from './components/NigeriaRiskMap';
 
 export default async function MapPage() {
   const api = await getServerDashboardApi();
   
   // Fetch all map-related data concurrently
-  let regions = [], alertsReport = null, weatherReport = null, cropHealthReport = null;
+  let regions = [], alertsList: any[] = [], weatherReport = null, cropHealthReport = null;
   try {
     const data = await Promise.all([
       api.getRegions(),
-      api.getActiveAlerts(),
+      getActiveAlerts(),
       api.getWeatherData(),
       api.getCropHealth()
     ]);
     regions = data[0];
-    alertsReport = data[1];
+    alertsList = data[1];
     weatherReport = data[2];
     cropHealthReport = data[3];
   } catch (e: any) {
     console.warn("Could not load map data (likely permission denied):", e.message);
   }
 
-  const activeAlerts = alertsReport?.activeAlerts?.filter(
+  const activeAlerts = alertsList.filter(
     (a: any) => a.status === "active" || a.status === "acknowledged"
-  ) || [];
+  );
 
   return (
     <div className="min-h-screen bg-subtle p-6">
@@ -38,7 +37,7 @@ export default async function MapPage() {
         </div>
       }>
         <NigeriaRiskMap 
-          regions={regions && regions.length > 0 ? regions : mockRegions}
+          regions={regions ?? []}
           alerts={activeAlerts}
           weather={weatherReport?.weather || []}
           cropHealth={cropHealthReport?.cropHealth || []}

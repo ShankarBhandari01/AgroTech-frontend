@@ -10,7 +10,7 @@ export default function ContactSection() {
         </h2>
 
         <p className="text-base sm:text-lg text-muted dark:text-faint mb-10 sm:mb-12">
-          Have questions or need assistance? We're here to help.
+          Have questions or need assistance? We&apos;re here to help.
         </p>
 
         {/* GRID */}

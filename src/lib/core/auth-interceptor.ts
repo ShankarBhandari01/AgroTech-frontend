@@ -7,19 +7,48 @@
 import { Interceptor, HttpError, RequestConfig, HttpClient, HttpResponse } from "./http-client";
 
 export interface AuthInterceptorConfig {
-  getTenantId: () => string | null;
-  getToken: () => string | null;
+  getTenantId?: () => string | null;
+  // Only server-side clients still carry a token: in the browser, /api/proxy attaches it from the
+  // httpOnly session cookie, so there is nothing to inject here.
+  getToken?: () => string | null;
   onUnauthorized?: () => boolean | Promise<boolean>;
   httpClient?: HttpClient;
 }
 
 export class AuthInterceptor implements Interceptor {
-  private isRefreshing = false;
   private refreshPromise: Promise<boolean> | null = null;
   private isSessionDead = false;
 
   constructor(private config: AuthInterceptorConfig) {}
-  
+
+  /**
+   * One refresh at a time, shared by every waiter, cleared by the refresh itself.
+   *
+   * The previous version set `isRefreshing = false` in whichever *waiter* resumed first, so a
+   * second concurrent 401 could see the flag already cleared and start its own refresh. With a
+   * rotating refresh token the second call presents an already-consumed token, the backend
+   * rejects it, and the whole session is torn down — a spurious logout under nothing worse than
+   * two parallel requests.
+   */
+  private refresh(): Promise<boolean> {
+    if (!this.refreshPromise) {
+      this.refreshPromise = Promise.resolve()
+        .then(() => this.config.onUnauthorized!())
+        .then((ok) => {
+          if (!ok) this.isSessionDead = true;
+          return ok;
+        })
+        .catch(() => {
+          this.isSessionDead = true;
+          return false;
+        })
+        .finally(() => {
+          this.refreshPromise = null;
+        });
+    }
+    return this.refreshPromise;
+  }
+
   request = async (config: RequestConfig): Promise<RequestConfig> => {
     // If a new login request is starting, reset the dead session flag
     if (config.url.includes("/auth/login")) {
@@ -32,7 +61,7 @@ export class AuthInterceptor implements Interceptor {
     }
 
     // If a token refresh is currently in progress, wait for it before proceeding
-    if (this.isRefreshing && this.refreshPromise && !config.url.includes("/auth/refresh") && !config.url.includes("/auth/login")) {
+    if (this.refreshPromise && !config.url.includes("/auth/refresh") && !config.url.includes("/auth/login")) {
       try {
         const refreshed = await this.refreshPromise;
         if (!refreshed) {
@@ -44,14 +73,13 @@ export class AuthInterceptor implements Interceptor {
       }
     }
 
-    const token = this.config.getToken();
-    const tenantId = this.config.getTenantId();
+    const token = this.config.getToken?.();
+    const tenantId = this.config.getTenantId?.();
 
-    config.headers = {
-      ...config.headers,
-      "X-Tenant": tenantId!,
-    };
-
+    config.headers = { ...config.headers };
+    if (tenantId) {
+      config.headers["X-Tenant"] = tenantId;
+    }
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -89,20 +117,7 @@ export class AuthInterceptor implements Interceptor {
         throw error;
       }
 
-      // Avoid parallel refresh calls
-      if (!this.isRefreshing) {
-        this.isRefreshing = true;
-        this.refreshPromise = Promise.resolve(this.config.onUnauthorized());
-      }
-      
-      const refreshed = await this.refreshPromise;
-      
-      if (!refreshed) {
-        this.isSessionDead = true;
-      }
-
-      this.isRefreshing = false;
-      this.refreshPromise = null;
+      const refreshed = await this.refresh();
 
       if (refreshed) {
         // Retry original request (marked so a second 401 won't trigger another refresh — see guard above)

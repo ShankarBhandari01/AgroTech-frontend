@@ -1,15 +1,10 @@
-import { getServerDashboardApi } from '@/lib/server/api';
+import { getDashboardStats } from '@/lib/server/api';
 import StatsCard from '@/components/StatsCard';
 import { AlertTriangle, Users, MapPin, Zap, Clock, CheckCircle2, TrendingDown } from 'lucide-react';
 
 export default async function DashboardStatsSection() {
-  const api = await getServerDashboardApi();
-  let dashboardStats;
-  try {
-    dashboardStats = await api.getDashboardStatsReports();
-  } catch (e) {
-    return null;
-  }
+  // Shared with the page itself — `cache()` makes this the same single request, not a second one.
+  const dashboardStats = await getDashboardStats();
 
   const stats = dashboardStats?.dashboardStats;
   if (!stats) return null;

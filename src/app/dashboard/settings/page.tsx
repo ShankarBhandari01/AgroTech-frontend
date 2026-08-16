@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { 
   Save, Bell, Shield, Database, Sliders,
   Building, Smartphone, Monitor, Loader2, LogOut
@@ -124,13 +124,25 @@ export default function SettingsPage() {
   const revokeSessionMutation = useRevokeSessionMutation();
   const revokeAllMutation = useRevokeAllOtherSessionsMutation();
 
-  const [localSettings, setLocalSettings] = useState<any>({});
+  // Edit buffer over the fetched settings. `edits` holds only what the user has changed; the
+  // fetched object supplies everything else, and a fresh fetch (identity change) drops the buffer.
+  // The previous version copied the whole server object into state from an effect, which rendered
+  // an empty form on first paint and silently discarded in-flight edits on any background refetch.
+  const [edits, setEdits] = useState<any>({});
+  const [loadedFrom, setLoadedFrom] = useState<any>(null);
 
-  useEffect(() => {
-    if (settingsData) {
-      setLocalSettings(settingsData);
-    }
-  }, [settingsData]);
+  if (settingsData && settingsData !== loadedFrom) {
+    setLoadedFrom(settingsData);
+    setEdits({});
+  }
+
+  const localSettings = { ...(settingsData ?? {}), ...edits };
+  const setLocalSettings = (updater: any) =>
+    setEdits((prev: any) =>
+      typeof updater === 'function'
+        ? { ...prev, ...updater({ ...(settingsData ?? {}), ...prev }) }
+        : updater,
+    );
 
   const handleRevoke = async (sessionId: string) => {
     const isConfirmed = await confirm({
@@ -455,7 +467,7 @@ export default function SettingsPage() {
                   </div>
                   <div className="pt-4 border-t border-line">
                     <label className="block text-sm font-medium text-content">CC Alert Emails</label>
-                    <p className="mt-1 text-sm text-muted mb-3">These addresses will be CC'd on all critical incident emails.</p>
+                    <p className="mt-1 text-sm text-muted mb-3">These addresses will be CC&apos;d on all critical incident emails.</p>
                     <textarea
                       value={localSettings.ccAlertEmails || ''}
                       onChange={(e) => handleChange('ccAlertEmails', e.target.value)}

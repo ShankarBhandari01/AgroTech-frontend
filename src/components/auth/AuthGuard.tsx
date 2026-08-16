@@ -1,45 +1,25 @@
 'use client';
 
 import { useEffect } from 'react';
-import { useRouter, usePathname } from 'next/navigation';
-import { useCurrentUser } from '@/lib/queries/login/auth';
-import { getAuthRepository } from '@/lib/services';
+import { usePathname } from 'next/navigation';
+import { useSession, PUBLIC_ROUTES } from '@/components/providers/SessionProvider';
 
-// /activate must be here: the whole point of an invite link is that the recipient has no session
-// yet. Without it the guard bounced them to /login, where they have no password to sign in with —
-// the activation page was unreachable by exactly the people it exists for.
-const publicRoutes = ['/', '/login', '/register', '/activate'];
-
-export default function AuthGuard({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  const router = useRouter();
+/**
+ * The single redirect authority for auth. Reads the session from SessionProvider (one `me` query
+ * for the whole app) rather than running a second copy of it.
+ *
+ * /activate is public: the whole point of an invite link is that the recipient has no session yet.
+ * Without it the guard bounced them to /login, where they have no password to sign in with.
+ */
+export default function AuthGuard({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-
-  const isPublic = publicRoutes.includes(pathname);
-
-  const {
-    data: user,
-    isLoading,
-    isError,
-  } = useCurrentUser({
-    enabled: !isPublic,
-    retry: false,
-  });
+  const isPublic = PUBLIC_ROUTES.includes(pathname);
+  const { user, isLoading } = useSession();
 
   useEffect(() => {
-    if (isPublic) return;
-
-    if (!isLoading && (isError || !user)) {
-      if (typeof window !== "undefined") {
-        window.location.href = "/login?clear=1";
-      } else {
-        router.replace('/login');
-      }
-    }
-  }, [isLoading, isError, user, isPublic, router]);
+    if (isPublic || isLoading || user) return;
+    window.location.href = '/login?clear=1';
+  }, [isLoading, user, isPublic]);
 
   // Safety net: never let the "Authenticating…" screen hang indefinitely. If the `me` query is
   // still loading after 15s — e.g. a returning user whose token refresh is stuck against a
@@ -48,11 +28,7 @@ export default function AuthGuard({
   useEffect(() => {
     if (isPublic || !isLoading) return;
     const timer = setTimeout(() => {
-      if (typeof window !== "undefined") {
-        getAuthRepository().clearTokens();
-        window.dispatchEvent(new Event("auth:logout"));
-        window.location.href = "/login?clear=1";
-      }
+      window.location.href = '/login?clear=1';
     }, 15000);
     return () => clearTimeout(timer);
   }, [isLoading, isPublic]);
@@ -61,22 +37,17 @@ export default function AuthGuard({
   //
   // Keyed on a STABLE boolean (isAuthed), not the `user` object. TanStack Query hands back a new
   // `user` object reference on every background refetch / window refocus, so a `[user]` dependency
-  // re-ran this effect constantly — each run tore the socket down (cleanup `disconnect()`) and
-  // reopened it, which is exactly the "connected → disconnected" churn seen in the console. With a
-  // boolean dep the effect runs once when auth becomes true and tears down only on logout (isAuthed
-  // → false), so one stable connection lives for the whole session. Disconnect on explicit logout
-  // is handled in useLogoutMutation, not here, so navigating between pages never drops the socket.
+  // re-ran this effect constantly — each run tore the socket down and reopened it. The socket
+  // fetches its own short-lived ticket from /api/auth/ws-token; no token is held here.
+  // Disconnect on explicit logout is handled in useLogoutMutation, not here, so navigating between
+  // pages never drops the socket.
   const isAuthed = !!user;
   useEffect(() => {
     if (!isAuthed) return;
-
     let cancelled = false;
-    import('@/lib/services').then(({ getAuthRepository, socketService }) => {
-      if (cancelled) return;
-      const token = getAuthRepository().getToken();
-      if (token) socketService.connect(token, "/notifications");
+    import('@/lib/services').then(({ socketService }) => {
+      if (!cancelled) socketService.connect();
     });
-
     return () => {
       cancelled = true;
     };

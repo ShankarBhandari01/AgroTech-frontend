@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
+import { useIsClient } from '@/lib/hooks/useIsClient';
 import { MapContainer, TileLayer, Marker, Popup, CircleMarker } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -63,12 +64,8 @@ export default function RealRiskMap({
   onSelectRegion,
 }: RealRiskMapProps) {
   const [activeLayer, setActiveLayer] = useState<keyof typeof MAP_LAYERS>('voyager');
-  const [isMounted, setIsMounted] = useState(false);
+  const isMounted = useIsClient();
   const defaultCenter: [number, number] = [9.082, 8.6753]; // Center of Nigeria
-
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
 
   if (!isMounted) {
     return (

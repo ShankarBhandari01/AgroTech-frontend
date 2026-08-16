@@ -235,7 +235,7 @@ const LoginForm: React.FC = () => {
 
                   <div className="text-center pt-2">
                     <p className="text-xs text-muted font-medium">
-                      Don't have an account?{' '}
+                      Don&apos;t have an account?{' '}
                       <Link
                         href="/register"
                         className="text-primary hover:text-primary-strong font-bold transition"

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { socketService, getAuthRepository } from '@/lib/services';
+import { socketService } from '@/lib/services';
 
 export type PredictionStatus = 'idle' | 'initializing' | 'active' | 'processing' | 'completed' | 'failed';
 
@@ -51,8 +51,7 @@ export function usePredictionPipeline<TResult = any>(config: {
   const timeoutRef = useRef<any>(null);
 
   useEffect(() => {
-    const token = getAuthRepository().getToken();
-    socketService.connect(token || undefined);
+    socketService.connect();
     const handleMLStatus = (data: { available: boolean; reason: string }) => {
       setIsMLAvailable(data.available);
       setMlUnavailableReason(data.reason);
@@ -89,8 +88,7 @@ export function usePredictionPipeline<TResult = any>(config: {
     }, timeoutMs);
 
     try {
-      const token = getAuthRepository().getToken();
-      socketService.connect(token || undefined);
+      socketService.connect();
 
       const jid = await trigger();
       if (!jid) throw new Error('No prediction jobId returned from server.');

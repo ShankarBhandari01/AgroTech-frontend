@@ -6,8 +6,12 @@ export default async function DashboardCropHealthSection() {
   const api = await getServerDashboardApi();
   let cropHealthData, regionsResponse;
   try {
-    cropHealthData = await api.getCropHealth();
-    regionsResponse = await api.getRegions();
+    // In parallel: these two are independent, and awaiting them in sequence made the section as
+    // slow as both round-trips added together.
+    [cropHealthData, regionsResponse] = await Promise.all([
+      api.getCropHealth(),
+      api.getRegions(),
+    ]);
   } catch (e) {
     return null;
   }

@@ -39,7 +39,6 @@ import {
 import 'cesium/Build/Cesium/Widgets/widgets.css';
 
 import { useRegionsQuery } from '@/lib/queries/dashboard/dashboard';
-import { getAuthRepository } from '@/lib/services';
 import { usePredictionJob } from '@/lib/hooks/usePredictionJob';
 import { useMlHealth } from '@/lib/hooks/useMlHealth';
 
@@ -82,6 +81,11 @@ function GlobeInteractions({
   useEffect(() => {
     if (!viewer) return;
 
+    // The Cesium viewer IS the external system this effect exists to configure — an imperative
+    // WebGL scene whose camera settings live nowhere else. react-hooks/immutability can't tell
+    // that apart from mutating React-owned state, and the only alternative (forking resium to
+    // accept these as props) buys nothing.
+    /* eslint-disable react-hooks/immutability */
     const ctrl = viewer.scene.screenSpaceCameraController;
     ctrl.enableZoom = true;
     ctrl.enableRotate = true;
@@ -120,6 +124,8 @@ function GlobeInteractions({
       ),
       duration: 1.5,
     });
+
+    /* eslint-enable react-hooks/immutability */
 
     // Keep the WebGL canvas matched to its container as the window/layout resizes.
     const onResize = () => viewer.resize();
@@ -217,8 +223,6 @@ export default function SentinelGlobe() {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const regions: any[] = Array.isArray(regionsData) ? regionsData : [];
 
-  const [token] = useState<string | null>(() => getAuthRepository().getToken());
-
   // Click-to-analyze: picking a coordinate fires the coldstart prediction (shared with the
   // crop-health analyzer) and streams the result over the WebSocket. We pre-check service
   // readiness (event-driven, no polling) so a click on a down service surfaces a banner instead of
@@ -240,16 +244,14 @@ export default function SentinelGlobe() {
     []
   );
 
-  // Sentinel-2 raster layer from our Kotlin tile proxy — rebuilt when layer/date/token change.
-  // The JWT is sent as an Authorization header on a Cesium Resource (XHR), NOT as a URL query param,
-  // so the token never leaks into browser history, server access logs, or the referrer. Only the
-  // non-secret layer/date live in the URL.
+  // Sentinel-2 raster layer, fetched through our own same-origin /api/proxy: the session cookie
+  // rides along automatically and the proxy attaches the Authorization header server-side, so no
+  // token is needed in this component at all. Only the non-secret layer/date live in the URL.
   const sentinelProvider = useMemo(() => {
     const qs = new URLSearchParams({ layer });
     if (date) qs.set('date', date);
     const resource = new Resource({
       url: `${API_BASE}/gis/sentinel/tiles/{z}/{x}/{y}.png?${qs.toString()}`,
-      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
     });
     return new UrlTemplateImageryProvider({
       url: resource,
@@ -268,7 +270,7 @@ export default function SentinelGlobe() {
         13.89   // north
       ),
     });
-  }, [layer, date, token]);
+  }, [layer, date]);
 
   return (
     <div className="relative w-full h-[calc(100vh-4rem)] bg-slate-950">

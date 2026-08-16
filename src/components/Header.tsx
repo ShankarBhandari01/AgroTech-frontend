@@ -3,13 +3,17 @@
 import { Search, RefreshCw, Command, Sparkles, Activity } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { usePathname } from 'next/navigation';
+import { useQueryClient } from '@tanstack/react-query';
 import NotificationPopover from './notification/NotificationPopover';
 import { ThemeToggle } from './theme/ThemeToggle';
 
-export default function Header() {
-  const [refreshing, setRefreshing] = useState(false);
+/**
+ * Isolated so the 1s tick re-renders this <span> and nothing else. Living in Header meant every
+ * second re-rendered the whole header subtree — search, theme toggle, notifications popover — on
+ * every dashboard page, forever.
+ */
+function LiveClock() {
   const [timeString, setTimeString] = useState<string>('');
-  const pathname = usePathname();
 
   useEffect(() => {
     const updateClock = () => {
@@ -26,12 +30,24 @@ export default function Header() {
     return () => clearInterval(interval);
   }, []);
 
-  const handleRefresh = () => {
+  return <span>{timeString || '00:00:00'}</span>;
+}
+
+export default function Header() {
+  const [refreshing, setRefreshing] = useState(false);
+  const pathname = usePathname();
+  const queryClient = useQueryClient();
+
+  // Refetch the data on screen instead of reloading the document. The old version waited 800ms
+  // doing nothing and then threw away the whole app — JS bundles, React tree and all — to get
+  // fresh JSON.
+  const handleRefresh = async () => {
     setRefreshing(true);
-    setTimeout(() => {
+    try {
+      await queryClient.refetchQueries({ type: 'active' });
+    } finally {
       setRefreshing(false);
-      window.location.reload();
-    }, 800);
+    }
   };
 
   // Determine dynamic title and subtitle based on route
@@ -120,7 +136,7 @@ export default function Header() {
           {/* Live Server Clock */}
           <div className="hidden lg:flex items-center gap-1.5 px-2.5 py-1 bg-subtle/80 border border-line rounded-xl text-xs text-muted font-mono">
             <Activity className="w-3 h-3 text-primary" />
-            <span>{timeString || '00:00:00'}</span>
+            <LiveClock />
           </div>
         </div>
       </div>

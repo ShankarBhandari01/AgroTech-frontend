@@ -44,10 +44,33 @@ class SocketService {
   private manuallyClosed = false;
   private connectedAt = 0;
 
-  public connect(token?: string, namespace: string = "/notifications") {
+  /**
+   * The token is fetched here, from /api/auth/ws-token, rather than passed in by callers — a
+   * WebSocket upgrade is the one request the browser can't authenticate with a cookie-backed
+   * Authorization header, so it needs the raw JWT. It is held in memory for the lifetime of the
+   * connection and never persisted.
+   */
+  private async fetchToken(): Promise<string | null> {
+    try {
+      const res = await fetch("/api/auth/ws-token", { cache: "no-store" });
+      if (!res.ok) return null;
+      const data = await res.json().catch(() => null);
+      return typeof data?.token === "string" ? data.token : null;
+    } catch {
+      return null;
+    }
+  }
+
+  public async connect(namespace: string = "/notifications") {
+    if (this.socket && (this.socket.readyState === WebSocket.OPEN || this.socket.readyState === WebSocket.CONNECTING)) {
+      return this.socket;
+    }
+
+    const token = await this.fetchToken();
     if (!token) {
       return null;
     }
+    // A second caller may have opened the socket while we awaited the ticket.
     if (this.socket && (this.socket.readyState === WebSocket.OPEN || this.socket.readyState === WebSocket.CONNECTING)) {
       return this.socket;
     }
@@ -63,7 +86,7 @@ class SocketService {
     const url = `${wsBase}${nsp}`;
 
     this.currentUrl = url;
-    this.currentToken = token ?? null;
+    this.currentToken = token;
     this.manuallyClosed = false;
     this.openSocket(url, nsp);
     return this.socket;
@@ -112,11 +135,15 @@ class SocketService {
     }
     const delay = Math.min(RECONNECT_BASE_DELAY_MS * 2 ** this.reconnectAttempts, RECONNECT_MAX_DELAY_MS);
     this.reconnectAttempts += 1;
-    this.reconnectTimer = setTimeout(() => {
+    this.reconnectTimer = setTimeout(async () => {
       this.reconnectTimer = null;
-      if (!this.manuallyClosed && this.currentUrl) {
-        this.openSocket(this.currentUrl, nsp);
-      }
+      if (this.manuallyClosed || !this.currentUrl) return;
+      // Re-fetch the ticket: the access token this socket first connected with may well have
+      // expired during the outage, and reconnecting with it just gets rejected forever.
+      const fresh = await this.fetchToken();
+      if (this.manuallyClosed || !this.currentUrl) return;
+      this.currentToken = fresh ?? this.currentToken;
+      this.openSocket(this.currentUrl, nsp);
     }, delay);
   }
 

@@ -7,10 +7,20 @@ import {
   readChunkedCookie,
 } from "./cookie-chunks";
 
-const secretKey =
-  process.env.SESSION_SECRET ||
-  "fallback-secret-for-development-only-do-not-use-in-production";
-const encodedKey = new TextEncoder().encode(secretKey);
+// Resolved per call, not at module scope: `next build` runs with NODE_ENV=production, so a
+// module-level throw would break builds on hosts that only inject the secret at runtime.
+// A missing secret in production is fatal — the fallback that used to live here is a published
+// string, and anyone holding it can mint a valid session cookie for any user.
+function getKey(): Uint8Array {
+  const secret = process.env.SESSION_SECRET;
+  if (!secret) {
+    if (process.env.NODE_ENV === "production") {
+      throw new Error("SESSION_SECRET is not set — refusing to sign or verify sessions.");
+    }
+    return new TextEncoder().encode("dev-only-insecure-session-secret");
+  }
+  return new TextEncoder().encode(secret);
+}
 
 const SESSION_COOKIE = "session";
 const REFRESH_COOKIE = "session_refresh";
@@ -26,7 +36,7 @@ export async function encrypt(payload: Record<string, unknown>) {
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime("7d")
-    .sign(encodedKey);
+    .sign(getKey());
 }
 
 export async function decrypt<T extends Record<string, unknown> = AppSession>(
@@ -34,7 +44,7 @@ export async function decrypt<T extends Record<string, unknown> = AppSession>(
 ): Promise<(T & JWTPayload) | null> {
   if (!session) return null;
   try {
-    const { payload } = await jwtVerify(session, encodedKey, {
+    const { payload } = await jwtVerify(session, getKey(), {
       algorithms: ["HS256"],
     });
     return payload as T & JWTPayload;

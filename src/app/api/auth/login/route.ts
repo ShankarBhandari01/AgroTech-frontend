@@ -47,11 +47,10 @@ export async function POST(request: Request) {
 
     await createSession(accessToken, refreshToken);
 
-    return NextResponse.json({
-      success: true,
-      accessToken,
-      refreshToken,
-    });
+    // Deliberately no tokens in the body: they live only in the httpOnly session cookie, and
+    // /api/proxy attaches them server-side. Returning them here is what used to put a bearer token
+    // (and a long-lived refresh token) into sessionStorage, one XSS away from account takeover.
+    return NextResponse.json({ success: true });
   } catch (error: any) {
     const status = error?.status || error?.response?.status || 401;
     let errorMessage =

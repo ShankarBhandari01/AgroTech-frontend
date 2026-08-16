@@ -43,7 +43,7 @@ export default function MyProfilePage() {
       <div className="min-h-screen bg-subtle flex items-center justify-center p-8">
         <div className="text-center">
           <XCircle className="w-10 h-10 text-rose-500 mx-auto mb-3" />
-          <h3 className="text-lg font-bold text-content">Couldn't load your profile</h3>
+          <h3 className="text-lg font-bold text-content">Couldn&apos;t load your profile</h3>
           <p className="text-sm text-muted mt-1">{(error as any)?.message || 'Please try signing in again.'}</p>
         </div>
       </div>

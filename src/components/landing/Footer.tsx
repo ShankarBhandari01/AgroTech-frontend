@@ -18,7 +18,7 @@ export default function Footer() {
             </Link>
 
             <p className="text-sm text-faint leading-relaxed max-w-md font-normal">
-              FarmerXential is Africa's premier Agricultural Extension Intervention Needs Early Warning System, combining Sentinel-2 GIS satellite spectral indices and real-time microclimate intelligence.
+              FarmerXential is Africa&apos;s premier Agricultural Extension Intervention Needs Early Warning System, combining Sentinel-2 GIS satellite spectral indices and real-time microclimate intelligence.
             </p>
 
             <div className="flex items-center gap-3 pt-2 text-xs font-mono text-emerald-400 bg-slate-900/80 p-3 rounded-2xl border border-slate-800 max-w-sm">

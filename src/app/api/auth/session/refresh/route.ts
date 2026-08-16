@@ -11,30 +11,27 @@ function extractRefreshToken(setCookieHeader: string | null): string {
 }
 
 /**
- * Previously, this route read the SHARED httpOnly session cookie to decide whose token to
- * refresh — meaning tab A refreshing could silently pick up tab B's session if tab B (a
- * different user, same browser) had logged in more recently, since the cookie is one value per
- * browser, not per tab. It was also calling the backend's /auth/refresh with the refresh token
- * in the JSON body, which the real Kotlin endpoint ignores entirely — it reads a `refreshToken`
- * cookie formatted as "<userId>.<rawToken>" (see AuthController.kt), so this call could never
- * actually have succeeded against the real backend.
+ * The refresh token is read from the httpOnly session cookie only — never from the request body.
+ * A client-supplied refresh token means the browser had to be holding one, which is exactly the
+ * exposure this route now exists to avoid; and a body-supplied token would let any script on the
+ * page mint a fresh access token for an arbitrary session.
  *
- * Fixed: the client now sends ITS OWN tab-specific refresh token (read from sessionStorage) in
- * the request body. This route reconstructs the cookie the backend actually expects and calls it
- * directly (bypassing the shared-nothing HttpClient abstraction, which has no way to set an
- * arbitrary Cookie header) — so refresh is both per-tab-correct AND actually functional.
+ * The backend's /auth/refresh ignores a JSON body entirely — it reads a `refreshToken` cookie
+ * formatted as "<userId>.<rawToken>" (see AuthController.kt) — so this route reconstructs that
+ * cookie and calls it directly, bypassing the HttpClient abstraction which has no way to set an
+ * arbitrary Cookie header.
  */
-export async function POST(request: Request) {
+export async function POST() {
   try {
-    const body = await request.json().catch(() => ({}));
-    let refreshTokenToUse: string | undefined = body?.refreshToken;
+    const serverSession = await getSession();
+    const refreshTokenToUse: string | undefined = serverSession?.refreshToken;
 
     if (!refreshTokenToUse) {
-      const serverSession = await getSession();
-      refreshTokenToUse = serverSession?.refreshToken;
-    }
-
-    if (!refreshTokenToUse) {
+      // Clear whatever is there before giving up. Reaching this branch means the session cookies
+      // are unusable — absent, expired, or signed with a key we no longer hold — and leaving them
+      // in place means the browser presents them again on the very next request, so the client
+      // retries a refresh that cannot succeed, indefinitely.
+      await deleteSession();
       return NextResponse.json(
         { success: false, message: "No refresh token available" },
         { status: 401 },
@@ -73,14 +70,10 @@ export async function POST(request: Request) {
     const newRefreshToken =
       extractRefreshToken(backendResponse.headers.get("set-cookie")) || (refreshTokenToUse as string);
 
-    // Dual-write, same reasoning as the login route — see its comment.
     await createSession(newAccessToken, newRefreshToken);
 
-    return NextResponse.json({
-      success: true,
-      accessToken: newAccessToken,
-      refreshToken: newRefreshToken,
-    });
+    // No tokens in the body — see the login route.
+    return NextResponse.json({ success: true });
   } catch (error) {
     console.error("Refresh API Error:", error);
     await deleteSession();

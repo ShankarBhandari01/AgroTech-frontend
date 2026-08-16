@@ -146,16 +146,22 @@ export function FarmerProfile({ farmer, onEditingChange }: { farmer: Farmer; onE
   };
   const riskScore = profile.vulnerabilityScore;
 
-  useEffect(() => {
+  // Back to the Overview tab when a different farmer is shown — compared during render rather than
+  // in an effect, which briefly rendered the new farmer under the previous one's open tab.
+  const [lastFarmerId, setLastFarmerId] = useState(farmer.id);
+  if (farmer.id !== lastFarmerId) {
+    setLastFarmerId(farmer.id);
     setTab('Overview');
-  }, [farmer.id]);
+  }
 
   const renderTabContent = () => {
     switch (tab) {
       case 'Overview':
         return (
           <div className="space-y-4">
-            <InfoRow icon={Calendar} label="Registration Date" value={new Date((farmer as any).createdAt || Date.now()).toLocaleDateString()} />
+            {/* No Date.now() fallback — impure in render, and it showed today as the registration
+                date whenever the field was missing. */}
+            <InfoRow icon={Calendar} label="Registration Date" value={(farmer as any).createdAt ? new Date((farmer as any).createdAt).toLocaleDateString() : 'N/A'} />
             <InfoRow icon={MapPin} label="Location" value={`${profile.lga || 'Unknown'}, ${profile.state || 'Unknown'}`} />
             <InfoRow icon={Info} label="Email Address" value={farmer.email || 'N/A'} />
             <InfoRow icon={Info} label="NIN" value={profile.nin || 'N/A'} />
@@ -287,7 +293,7 @@ export function FarmerProfile({ farmer, onEditingChange }: { farmer: Farmer; onE
                 <span className="font-semibold">Reason:</span> {profile.rejectionReason || 'Details provided by admin during review.'}
               </p>
               <p className="text-xs text-critical/80 mt-2 font-medium">
-                💡 Extension workers can update the profile fields below and click "Save & Resubmit" to send back for admin verification.
+                💡 Extension workers can update the profile fields below and click &quot;Save &amp; Resubmit&quot; to send back for admin verification.
               </p>
             </div>
           </div>
@@ -634,7 +640,7 @@ export function FarmerProfile({ farmer, onEditingChange }: { farmer: Farmer; onE
                 <AlertTriangle className="w-4 h-4" /> Pending Approval
               </p>
               <p className="text-xs text-muted mb-4 leading-relaxed">
-                Review this farmer's details carefully. Once approved, they will gain access to the platform.
+                Review this farmer&apos;s details carefully. Once approved, they will gain access to the platform.
               </p>
 
               {isRejecting ? (

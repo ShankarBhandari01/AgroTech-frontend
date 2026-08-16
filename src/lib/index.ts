@@ -28,11 +28,6 @@ export {
   AuthInterceptor,
   type AuthInterceptorConfig,
 } from "./core/auth-interceptor";
-export {
-  CacheInterceptor,
-  type CacheEntry,
-  type CacheConfig,
-} from "./core/cache-interceptor";
 export { RetryInterceptor, type RetryConfig } from "./core/retry-interceptor";
 export { NotificationInterceptor } from "./core/notification-interceptor";
 export {
@@ -40,9 +35,6 @@ export {
   type StorageConfig,
 } from "./storage/storage-repository";
 export { createHttpClient, type HttpClientFactoryConfig } from "./core/index";
-
-// Repository exports
-export { AuthRepository } from "./repositories/auth-repository";
 
 // Service exports
 export { AuthApiService } from "./services/auth-api.service";
@@ -53,7 +45,6 @@ export {
   initializeServices,
   getHttpClient,
   getStorageRepository,
-  getAuthRepository,
   getAuthApiService,
 } from "./services/index";
 

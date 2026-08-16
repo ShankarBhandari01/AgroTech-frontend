@@ -1,6 +1,75 @@
 /** @type {import('next').NextConfig} */
+
+// The backend/socket origins the browser is allowed to talk to. Everything else the app fetches is
+// same-origin (through /api/proxy), so this list stays short.
+const apiOrigins = [
+  process.env.NEXT_PUBLIC_API_URL_DEMO,
+  process.env.NEXT_PUBLIC_API_URL,
+  process.env.NEXT_PUBLIC_SOCKET_URL_DEMO,
+]
+  .filter(Boolean)
+  .flatMap((url) => {
+    try {
+      const { origin } = new URL(url);
+      // A ws:// upgrade to the same host is a distinct CSP source from http://.
+      return [origin, origin.replace(/^http/, 'ws')];
+    } catch {
+      return [];
+    }
+  });
+
+const connectSrc = ["'self'", ...new Set(apiOrigins)].join(' ');
+
+// script-src keeps 'unsafe-inline': Next injects inline bootstrap/RSC-payload scripts on every
+// page, and the theme script in layout.tsx runs before first paint.
+// ponytail: upgrade to a nonce (generated in src/proxy.ts, threaded through the CSP header and
+// the script tag) when inline scripts need to be locked down — that's the only way to drop
+// 'unsafe-inline' without breaking Next's own bootstrap.
+const csp = [
+  "default-src 'self'",
+  "base-uri 'self'",
+  "object-src 'none'",
+  "frame-ancestors 'none'",
+  "form-action 'self'",
+  "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+  "style-src 'self' 'unsafe-inline'",
+  // Leaflet/OSM raster tiles are fetched as images from arbitrary tile hosts.
+  "img-src 'self' data: blob: https:",
+  "font-src 'self' data:",
+  // Cesium ships its geometry/decoder work as web workers loaded from /cesium (blob: for some).
+  "worker-src 'self' blob:",
+  `connect-src ${connectSrc}`,
+  'upgrade-insecure-requests',
+].join('; ');
+
+const securityHeaders = [
+  { key: 'Content-Security-Policy', value: csp },
+  { key: 'X-Content-Type-Options', value: 'nosniff' },
+  { key: 'X-Frame-Options', value: 'DENY' },
+  { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+  { key: 'Permissions-Policy', value: 'camera=(self), geolocation=(self), microphone=()' },
+  {
+    key: 'Strict-Transport-Security',
+    value: 'max-age=63072000; includeSubDomains; preload',
+  },
+];
+
 const nextConfig = {
   reactStrictMode: true,
+
+  // Don't advertise the framework/version to anyone scanning for known Next.js CVEs.
+  poweredByHeader: false,
+
+  async headers() {
+    return [{ source: '/:path*', headers: securityHeaders }];
+  },
+
+  // Dev only. Next blocks cross-origin requests for its own dev resources (HMR, RSC payloads), and
+  // it treats localhost, 127.0.0.1 and a LAN IP as different origins — so opening the app on one
+  // while the server assumes another leaves the page spinning and re-requesting, with the reason
+  // only visible in the terminal. Listing the hosts this is actually opened on is what unblocks it.
+  // Has no effect on a production build.
+  allowedDevOrigins: ['127.0.0.1', 'localhost', '172.20.10.11'],
 }
 
 module.exports = nextConfig

@@ -1,27 +1,22 @@
-import { getServerDashboardApi } from '@/lib/server/api';
+import { getActiveAlerts, getServerDashboardApi } from '@/lib/server/api';
 import AlertCard from '@/components/AlertCard';
 import { ArrowRight, Bell, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 
 export default async function DashboardAlertsInterventionsSection() {
-  const api = await getServerDashboardApi();
-  let alertsReport, interventions;
+  let alertsList: any[], interventions;
   try {
-    [alertsReport, interventions] = await Promise.all([
-      api.getActiveAlerts(),
+    const api = await getServerDashboardApi();
+    // getActiveAlerts() is request-cached and shape-normalised in one place (the critical-alerts
+    // banner reads the same fetch) — the array-vs-envelope guard used to be duplicated here.
+    [alertsList, interventions] = await Promise.all([
+      getActiveAlerts(),
       api.getCurrentIntervention()
     ]);
   } catch (e) {
     return null;
   }
 
-  // getActiveAlerts() returns the alert array directly (backend `data` is List<ActiveAlertItem>,
-  // now shaped to the Alert contract with real `level`/`status`). The old code read `.activeAlerts`
-  // off the array (always undefined) and filtered on a `status` that didn't exist — so nothing
-  // rendered. Guard both shapes, then filter on the now-real status.
-  const alertsList: any[] = Array.isArray(alertsReport)
-    ? alertsReport
-    : (alertsReport?.activeAlerts ?? alertsReport?.alerts ?? []);
   const activeAlerts = alertsList.filter(
     (a: any) => a.status === "active" || a.status === "acknowledged"
   );

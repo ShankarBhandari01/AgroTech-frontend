@@ -116,17 +116,17 @@ function formatPhone(raw: string): string {
 }
 
 export const AddFarmerModal = ({ open, onClose }: AddFarmerModalProps) => {
-  const [form, setForm] = useState<FormState>(initialForm);
+  // The generated password is seeded once here and re-seeded on close (see resetAndClose), so a
+  // freshly opened form always carries a new one. Generating it from an effect that watched `open`
+  // meant the field rendered empty for a frame every time the panel opened — long enough to be
+  // copied blank — and crypto.getRandomValues has no business running during render.
+  const [form, setForm] = useState<FormState>(() => ({
+    ...initialForm,
+    password: generateRandomPassword(),
+  }));
   const [errors, setErrors] = useState<FormErrors>({});
 
   const addFarmer = useAddFarmerMutation();
-
-  useEffect(() => {
-    if (open && !form.password) {
-      setForm((prev) => ({ ...prev, password: generateRandomPassword() }));
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
 
   function updateField<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -144,7 +144,8 @@ export const AddFarmerModal = ({ open, onClose }: AddFarmerModalProps) => {
   }
 
   function resetAndClose() {
-    setForm(initialForm);
+    // New password ready for the next open — this is an event handler, so generating here is safe.
+    setForm({ ...initialForm, password: generateRandomPassword() });
     setErrors({});
     onClose();
   }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter, useParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
@@ -108,9 +108,23 @@ export default function RegionalWeatherDedicatedClient({
     return fallbackProp || list[0] || {};
   };
 
-  const [activeRegion, setActiveRegion] = useState<any>(() =>
-    getMatchedRegion(rawUrlRegion, currentRegionWeather, allRegionsWeather)
+  // The URL is the source of truth for which region is shown. `pickedRegion` is only a local
+  // override so a click paints instantly, and it clears itself the moment the derived region
+  // changes (i.e. once router.push lands). Memoised so its identity is stable — the reset below
+  // compares by reference.
+  const derivedRegion = useMemo(
+    () => getMatchedRegion(rawUrlRegion, currentRegionWeather, allRegionsWeather),
+    [rawUrlRegion, currentRegionWeather, allRegionsWeather],
   );
+  const [pickedRegion, setPickedRegion] = useState<any>(null);
+  const [lastDerived, setLastDerived] = useState<any>(derivedRegion);
+
+  if (lastDerived !== derivedRegion) {
+    setLastDerived(derivedRegion);
+    setPickedRegion(null);
+  }
+
+  const activeRegion = pickedRegion ?? derivedRegion;
 
   const [activeTab, setActiveTab] = useState<'hourly' | 'ai-incubation' | 'vpd-stress' | 'map' | 'simulator'>('hourly');
   const [simulationHour, setSimulationHour] = useState<number>(24);
@@ -119,14 +133,6 @@ export default function RegionalWeatherDedicatedClient({
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const dropdownRef = useRef<HTMLDivElement>(null);
-
-  // Sync state whenever URL param or currentRegionWeather changes
-  useEffect(() => {
-    const matched = getMatchedRegion(rawUrlRegion, currentRegionWeather, allRegionsWeather);
-    if (matched) {
-      setActiveRegion(matched);
-    }
-  }, [rawUrlRegion, currentRegionWeather, allRegionsWeather]);
 
   // Close dropdown on click outside
   useEffect(() => {
@@ -140,7 +146,7 @@ export default function RegionalWeatherDedicatedClient({
   }, []);
 
   const selectRegion = (rw: any) => {
-    setActiveRegion(rw);
+    setPickedRegion(rw);
     setIsDropdownOpen(false);
     setSearchQuery('');
     const targetName = rw.region_name || rw.region_id;

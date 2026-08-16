@@ -1,11 +1,9 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState, useRef } from "react";
+import React, { createContext, useContext, useEffect } from "react";
 import { useCurrentUser } from "@/lib/queries/login/auth";
 import { User } from "@/types";
-import { useRouter, usePathname } from "next/navigation";
-import { getAuthRepository } from "@/lib/services";
-import { Loader2 } from "lucide-react";
+import { usePathname } from "next/navigation";
 
 interface SessionContextType {
   user: User | null;
@@ -21,80 +19,38 @@ const SessionContext = createContext<SessionContextType>({
 
 export const useSession = () => useContext(SessionContext);
 
-export default function SessionProvider({
-  children,
-  accessToken,
-  refreshToken,
-}: {
-  children: React.ReactNode;
-  accessToken?: string;
-  refreshToken?: string;
-}) {
-  const [mounted, setMounted] = useState(false);
-  
-  // Set access & refresh tokens immediately before any rendering or queries happen
-  if (typeof window !== 'undefined' && (accessToken || refreshToken) && !getAuthRepository().isAuthenticated()) {
-    if (accessToken) {
-      getAuthRepository().setTokens(accessToken, refreshToken);
-    }
-  }
+/**
+ * Holds the current user for the tree. It no longer receives (or stores) any token: the session
+ * lives in an httpOnly cookie and /api/proxy attaches it server-side, so "am I signed in?" is
+ * answered by whether GET /auth/me succeeds — not by inspecting a token the page shouldn't have.
+ *
+ * Redirects deliberately live in ONE place, AuthGuard. This provider used to run its own competing
+ * redirect (router.replace) alongside AuthGuard's (window.location), which raced and produced
+ * double navigations on every auth transition.
+ */
+export const PUBLIC_ROUTES = ["/", "/login", "/register", "/activate"];
 
-  const hasToken = typeof window !== 'undefined' ? getAuthRepository().isAuthenticated() : false;
-
-  const { data: user, isLoading, isError } = useCurrentUser({
-    enabled: hasToken
-  });
-
-  const router = useRouter();
+export default function SessionProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const isPublic = PUBLIC_ROUTES.includes(pathname);
+
+  const { data: user, isLoading } = useCurrentUser({ enabled: !isPublic });
 
   useEffect(() => {
-    setMounted(true);
     const handleForcedLogout = () => {
-      getAuthRepository().clearTokens();
       window.location.href = "/login?clear=1";
     };
-
     window.addEventListener("auth:logout", handleForcedLogout);
     return () => window.removeEventListener("auth:logout", handleForcedLogout);
   }, []);
-
-  useEffect(() => {
-    if (!mounted) return;
-
-    // /activate belongs here for the same reason as the others, and more so: an invite recipient
-    // has no session by definition, so bouncing them to /login sends them to a form they have no
-    // password for. This guard and AuthGuard's publicRoutes must agree — either one redirecting is
-    // enough to make the page unreachable.
-    const isPublicPath =
-      pathname === "/login" || pathname === "/register" || pathname === "/" || pathname === "/activate";
-    const currentHasToken = getAuthRepository().isAuthenticated();
-
-    if (!isLoading) {
-      if (!currentHasToken && !isPublicPath) {
-        router.replace("/login");
-      } else if (currentHasToken && isPublicPath && user) {
-        router.replace("/dashboard");
-      }
-    }
-  }, [user, isLoading, pathname, mounted, router]);
-
-  // Prevent hydration mismatch on initial render
-  if (!mounted) {
-    return (
-      <div className="flex h-screen w-screen items-center justify-center bg-subtle">
-        <div className="flex flex-col items-center gap-3">
-          <Loader2 className="h-10 w-10 animate-spin text-primary" />
-        </div>
-      </div>
-    );
-  }
 
   return (
     <SessionContext.Provider
       value={{
         user: user || null,
-        isLoading: isLoading,
+        // A public page never asks, so it is never "loading" — that's what used to hold the whole
+        // landing page behind a full-screen spinner on first paint.
+        isLoading: isPublic ? false : isLoading,
         isAuthenticated: !!user,
       }}
     >

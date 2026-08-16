@@ -254,6 +254,22 @@ interface SectionContentProps {
   wide?: boolean;
 }
 
+/**
+ * One label/value pair in the review summary, rendering nothing when there is no value.
+ * Module scope, not inside SectionContent: a component defined during render is a brand-new
+ * component type on every pass, so React unmounts and remounts the whole subtree instead of
+ * updating it — losing DOM state and doing far more work than a re-render.
+ */
+function DL({ label, value }: { label: string; value?: React.ReactNode }) {
+  if (!value) return null;
+  return (
+    <div className="flex flex-col gap-0.5">
+      <dt className="text-[11px] font-semibold uppercase tracking-wider text-faint">{label}</dt>
+      <dd className="text-sm text-content">{value}</dd>
+    </div>
+  );
+}
+
 function SectionContent({ section, f, regions, specialties, isFarmerOnly, wide }: SectionContentProps) {
   // In the wide pane, pack fields 3-across to cut vertical height (and thus scrolling).
   const grid = wide ? 'grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5' : 'grid grid-cols-1 sm:grid-cols-2 gap-5';
@@ -478,15 +494,6 @@ function SectionContent({ section, f, regions, specialties, isFarmerOnly, wide }
       </section>
     );
   }
-
-  // Review — a full, type-aware summary of everything about to be saved.
-  const DL = ({ label, value }: { label: string; value?: React.ReactNode }) =>
-    value ? (
-      <div className="flex flex-col gap-0.5">
-        <dt className="text-[11px] font-semibold uppercase tracking-wider text-faint">{label}</dt>
-        <dd className="text-sm text-content">{value}</dd>
-      </div>
-    ) : null;
 
   const regionName = regions.find((r: any) => r.id === f.extension.regionId)?.name;
   const specialtyNames = f.extension.specialtyIds

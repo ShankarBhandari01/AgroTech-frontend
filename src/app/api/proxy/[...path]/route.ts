@@ -1,9 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getSession } from "@/lib/session";
+import { isSafeSegment } from "@/lib/proxy-path";
 
 /**
  * Generic backend proxy — every client-side call to the Kotlin API goes through this single
  * catch-all route instead of hitting the backend's own origin directly. The browser's network
  * tab only ever sees same-origin `/api/proxy/*` requests.
+ *
+ * The access token is attached HERE, read from the httpOnly session cookie, and a client-supplied
+ * Authorization header is always discarded. That inversion is the point: the browser never needs
+ * to hold a bearer token, so there is nothing in sessionStorage/localStorage or in the HTML for an
+ * XSS to steal, and a stolen refresh token can't be replayed from another machine.
  */
 
 const BACKEND_URL = process.env.API_URL || process.env.NEXT_PUBLIC_API_URL_DEMO || "http://127.0.0.1:8080/api/v1";
@@ -14,6 +21,9 @@ const HOP_BY_HOP_REQUEST_HEADERS = new Set([
   "content-length",
   "cookie",
   "accept-encoding",
+  // Never forwarded from the client: the proxy is the sole authority on who the caller is.
+  "authorization",
+  "x-tenant",
 ]);
 
 const HOP_BY_HOP_RESPONSE_HEADERS = new Set([
@@ -25,6 +35,10 @@ const HOP_BY_HOP_RESPONSE_HEADERS = new Set([
 ]);
 
 async function forward(request: NextRequest, path: string[]): Promise<NextResponse> {
+  if (!path.every(isSafeSegment)) {
+    return NextResponse.json({ success: false, message: "Invalid path" }, { status: 400 });
+  }
+
   const targetUrl = `${BACKEND_URL}/${path.join("/")}${request.nextUrl.search}`;
 
   const headers: Record<string, string> = {};
@@ -33,6 +47,18 @@ async function forward(request: NextRequest, path: string[]): Promise<NextRespon
       headers[key] = value;
     }
   });
+
+  // Public endpoints (register, tenant-signup, activate) legitimately have no session — forward
+  // them unauthenticated and let the backend decide, rather than 401ing here.
+  const session = await getSession();
+  const accessToken = session?.accessToken as string | undefined;
+  if (accessToken) {
+    headers.Authorization = `Bearer ${accessToken}`;
+  }
+  const tenant = process.env.NEXT_PUBLIC_TENANT;
+  if (tenant) {
+    headers["X-Tenant"] = tenant;
+  }
 
   const hasBody = !["GET", "HEAD"].includes(request.method);
   // Read the body as raw bytes, NOT text: request.text() decodes as UTF-8, which corrupts binary
