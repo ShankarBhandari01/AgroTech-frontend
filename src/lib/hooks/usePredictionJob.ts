@@ -55,7 +55,10 @@ export function usePredictionJob() {
       setError(null);
       setResult(null);
 
-      socketService.connect('/notifications');
+      // No argument: the socket lives at the service's default "/ws/notifications". Passing the
+      // bare "/notifications" resolved to the REST inbox route once the backend strips /api/v1,
+      // so the upgrade failed and the shared socket singleton burned its reconnect budget.
+      socketService.connect();
 
       let jobId: string | null = null;
       let settled = false;

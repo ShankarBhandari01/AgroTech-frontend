@@ -1,6 +1,6 @@
 import { HttpClient } from "../core/http-client";
 import { ErrorHandler } from "../core/error-handler";
-import { ApiResponse } from "@/types";
+import { ApiResponse, ExtensionWorkerReportItem, InterventionItem } from "@/types";
 import { getFarmerService } from "./index";
 import { normalizeFarm } from "./farmers-api.service";
 
@@ -781,18 +781,18 @@ export class DashboardApiService {
     }
   }
 
-  async getInterventionsReport(): Promise<any[]> {
+  async getInterventionsReport(): Promise<InterventionItem[]> {
     try {
-      const res = await this.httpClient.get<ApiResponse<any[], unknown>>("/admin-dashboard/reports/interventions");
+      const res = await this.httpClient.get<ApiResponse<InterventionItem[], unknown>>("/admin-dashboard/reports/interventions");
       return res.data.data;
     } catch (error: any) {
       throw ErrorHandler.handle(error);
     }
   }
 
-  async getExtensionWorkersReport(): Promise<any[]> {
+  async getExtensionWorkersReport(): Promise<ExtensionWorkerReportItem[]> {
     try {
-      const res = await this.httpClient.get<ApiResponse<any[], unknown>>("/admin-dashboard/reports/extension-workers");
+      const res = await this.httpClient.get<ApiResponse<ExtensionWorkerReportItem[], unknown>>("/admin-dashboard/reports/extension-workers");
       return res.data.data;
     } catch (error: any) {
       throw ErrorHandler.handle(error);

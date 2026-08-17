@@ -61,7 +61,11 @@ class SocketService {
     }
   }
 
-  public async connect(namespace: string = "/notifications") {
+  // "/ws/notifications", not "/notifications". The backend's WebSocket handler mapping has
+  // order -1, so on the bare name it also swallowed GET /api/v1/notifications — the REST inbox
+  // list — and answered it with a handshake 400 instead of JSON. The socket moved rather than
+  // the resource, because a greedy mapping should not own a bare resource name.
+  public async connect(namespace: string = "/ws/notifications") {
     if (this.socket && (this.socket.readyState === WebSocket.OPEN || this.socket.readyState === WebSocket.CONNECTING)) {
       return this.socket;
     }

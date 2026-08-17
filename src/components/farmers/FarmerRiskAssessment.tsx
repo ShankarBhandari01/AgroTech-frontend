@@ -3,6 +3,7 @@
 import { Activity, Info, Zap, Loader2, Lock, Satellite } from 'lucide-react';
 import { useFarmerRiskAssessment } from '@/lib/hooks/useFarmerRiskAssessment';
 import { useRBAC } from '@/lib/core/useRBAC';
+import { FarmerPredictionHistory } from '@/components/farmers/FarmerPredictionHistory';
 import {
   COPING_GAP_LABELS,
   HAZARD_LABELS,
@@ -232,10 +233,14 @@ export function FarmerRiskAssessment({
   currentRiskScore?: number | null;
 }) {
   const rx = useFarmerRiskAssessment(farmerId);
-  const { hasPermission } = useRBAC();
+  const { hasPermission, hasRole } = useRBAC();
   // Running the model is gated (mirrors the backend ML_RUN): a dedicated ml:run permission when it
   // exists, else farmers:manage today. Extension workers can view the score but not trigger a run.
   const canRun = hasPermission('ml', 'run') || hasPermission('farmers', 'manage');
+  // Past assessments are admin-only, mirroring the backend's Authz.ML_HISTORY_READ. Narrower than
+  // `canRun` on purpose: a run of scores about one named person is a heavier disclosure than the
+  // single current score above, so seeing the history is not implied by being able to trigger it.
+  const canSeeHistory = hasRole(['ADMIN', 'SUPER_ADMIN', 'OWNER']);
   const r = rx.result;
 
   return (
@@ -303,6 +308,10 @@ export function FarmerRiskAssessment({
           {r && <AssessmentResult r={r} />}
         </div>
       )}
+
+      {/* Lives here rather than in the two callers (UserProfileModal and farmer-profile) so both
+          entry points get it from one mount instead of two copies drifting apart. */}
+      {canSeeHistory && <FarmerPredictionHistory farmerId={farmerId} enabled={canSeeHistory} />}
     </div>
   );
 }

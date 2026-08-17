@@ -1,18 +1,21 @@
 import { useQuery } from "@tanstack/react-query";
 import { getDashboardApiService } from "@/lib/services";
 import type { UserStats } from "@/lib/services/dashboard-api.service";
-import { ActiveAlertsView } from "@/types";
+import { ActiveAlertsView, ExtensionWorkerReportItem, InterventionItem } from "@/types";
 import { QueryConfig } from "../types";
 import { queryKeys } from "../query-keys";
 
-// The five queries below are typed `any` because the Kotlin backend's actual response shapes
-// (DashboardStats, TodayWeatherSummary, CropHealthMetrics, ActiveAlertItem[], InterventionItem[]
-// — see agri-saas-kotlin-backend's modules/dashboard/usecase/*.kt) use different field names than
-// this file's old Nest-shaped types (DashboardStatsReports/WeatherReports/CropHealthReports/
-// ActiveAlertsReports/CurrentInterventions), which were removed. The API paths/envelope are now
-// correct (see dashboard-api.service.ts), but the consuming page components under
-// src/app/dashboard/* still reference the old field names in places and will need updating to
-// match the real Kotlin field names — that's real follow-up work, flagged rather than guessed at.
+// Several queries below are still typed `any` because the Kotlin backend's response shapes
+// (DashboardStats, TodayWeatherSummary, CropHealthMetrics — see agri-saas-kotlin-backend's
+// modules/dashboard/usecase/*.kt) use different field names than this file's old Nest-shaped
+// types, which were removed.
+//
+// The reports pair is done: useInterventionsReportQuery and useExtensionWorkersReportQuery are
+// typed against InterventionItem / ExtensionWorkerReportItem, which mirror the Kotlin DTOs
+// field for field. That was not cosmetic — the reports table had been reading `region_name`,
+// `worker_name`, `active_cases` and `scheduled_date` off camelCase payloads, so three columns
+// rendered blank and the caseload chart drew every bar at zero. `any` is what let it happen,
+// so type the shape when you fix the next one rather than after.
 
 export function useDashboardStats(config?: QueryConfig<any, Error>) {
   return useQuery<any, Error>({
@@ -726,7 +729,7 @@ export function useAssignPermissionMutation() {
     });
   }
 
-  export function useInterventionsReportQuery(config?: QueryConfig<any[], Error>) {
+  export function useInterventionsReportQuery(config?: QueryConfig<InterventionItem[], Error>) {
     return useQuery<any[], Error>({
       queryKey: ["admin", "reports", "interventions"],
       queryFn: async () => {
@@ -737,7 +740,7 @@ export function useAssignPermissionMutation() {
     });
   }
 
-  export function useExtensionWorkersReportQuery(config?: QueryConfig<any[], Error>) {
+  export function useExtensionWorkersReportQuery(config?: QueryConfig<ExtensionWorkerReportItem[], Error>) {
     return useQuery<any[], Error>({
       queryKey: ["admin", "reports", "extension-workers"],
       queryFn: async () => {

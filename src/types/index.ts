@@ -204,27 +204,83 @@ export interface CropHealth {
     | "harvest";
 }
 
-export interface ExtensionWorker {
+
+export type InterventionStatus =
+  | "pending"
+  | "in_progress"
+  | "completed"
+  | "cancelled";
+
+/**
+ * One row of /admin-dashboard/reports/interventions, exactly as the backend sends it
+ * (dashboard/dto/response/InterventionItem.kt). camelCase, because nothing in this client
+ * converts case — the previous snake_case shape here was inherited from the retired Nest API,
+ * and the reports table silently rendered blank columns against it for months.
+ *
+ * `assignedTo` and `regionName` are resolved server-side; there are no ids to join on here.
+ */
+export interface InterventionItem {
   id: string;
-  name: string;
-  region_id: string;
-  phone: string;
-  email: string;
-  active_cases: number;
-  specialty: InterventionType[];
+  title: string;
+  assignedTo: string;
+  interventionType: string;
+  status: InterventionStatus;
+  /** The schedule if there is one, else when the row was created — always present. */
+  date: string;
+  regionName: string | null;
+  scheduledDate: string | null;
+  notes: string | null;
+  outcome: string | null;
 }
 
-export interface Intervention {
+/**
+ * The four severities the backend stores, mirroring contracts/notification/InboxSeverity.kt.
+ * The column carries a CHECK constraint on exactly these lowercase strings, so this union is
+ * the whole domain — an unknown value means the backend added one and this file is stale.
+ */
+export type NotificationSeverity = "info" | "success" | "warning" | "critical";
+
+/**
+ * One row of GET /notifications, mirroring
+ * modules/notifications/dto/response/NotificationResponse.kt field for field.
+ *
+ * No tenantId or userId: the caller's token decided both, so the server drops them rather than
+ * echoing them back. `read` is a derived boolean the server sends alongside `readAt` — use it
+ * rather than re-deriving `readAt !== null` at each call site.
+ */
+export interface NotificationItem {
   id: string;
-  alert_id: string;
-  worker_id: string;
-  worker_name: string;
-  region_name: string;
-  type: InterventionType;
-  status: "pending" | "in_progress" | "completed";
-  scheduled_date: string;
-  notes: string;
-  outcome?: string;
+  eventType: string;
+  severity: NotificationSeverity;
+  title: string;
+  body: string;
+  link: string | null;
+  read: boolean;
+  readAt: string | null;
+  createdAt: string;
+}
+
+/** GET /notifications/unread-count. An object, not a bare number, so per-severity counts can be added without a breaking change. */
+export interface UnreadCountResponse {
+  count: number;
+}
+
+/** PATCH /notifications/read-all. */
+export interface MarkedCountResponse {
+  marked: number;
+}
+
+/** One row of /admin-dashboard/reports/extension-workers (ExtensionWorkerReportItem.kt). */
+export interface ExtensionWorkerReportItem {
+  id: string;
+  userId: string;
+  name: string;
+  email: string;
+  phone: string;
+  regionId: string;
+  regionName: string;
+  activeCases: number;
+  specialties: string[];
 }
 
 export interface DashboardStats {
@@ -337,9 +393,6 @@ export interface ActiveAlertsView {
   critical: Alert[];
 }
 
-export interface CurrentInterventions {
-  currentInterventions: Intervention[];
-}
 export interface PaginationQueryParams {
   page?: number;
   limit?: number;

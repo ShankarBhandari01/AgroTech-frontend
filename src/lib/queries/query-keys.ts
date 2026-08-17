@@ -27,5 +27,24 @@ export const queryKeys = {
   },
   farmers: {
     all: ["farmers"] as const,
+    // Keyed on the filters too, so switching band/type refetches instead of showing the
+    // previous filter's page under the new label.
+    predictionHistory: (
+      farmerId: string,
+      page: number,
+      riskBand?: string,
+      taskType?: string,
+    ) =>
+      [...queryKeys.farmers.all, "predictionHistory", { farmerId, page, riskBand, taskType }] as const,
+  },
+
+  // The signed-in user's own inbox. `all` is the invalidation handle: a socket
+  // message says only "something changed", so both the list and the badge are
+  // refetched from the server rather than patched locally.
+  notifications: {
+    all: ["notifications"] as const,
+    list: (unreadOnly: boolean, page: number) =>
+      [...queryKeys.notifications.all, "list", { unreadOnly, page }] as const,
+    unreadCount: () => [...queryKeys.notifications.all, "unreadCount"] as const,
   },
 };

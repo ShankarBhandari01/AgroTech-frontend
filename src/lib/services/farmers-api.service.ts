@@ -181,6 +181,39 @@ export class FarmerService {
     }
   }
 
+  /**
+   * One farmer's past assessments, newest first. Admin-only server-side (Authz.ML_HISTORY_READ),
+   * so a non-admin caller gets a 403 rather than an empty list — the panel keys off that.
+   *
+   * `page` is 0-based here because the backend's PagedResponse is; the farmer list endpoint above
+   * is 1-based. They genuinely differ, so this does not quietly "normalise" one into the other.
+   */
+  async getPredictionHistory(
+    farmerId: string,
+    params: { page?: number; limit?: number; riskBand?: string; taskType?: string } = {},
+  ): Promise<{ data: any[]; page: number; limit: number; total: number }> {
+    try {
+      const query = new URLSearchParams();
+      query.append("page", String(params.page ?? 0));
+      query.append("limit", String(params.limit ?? 10));
+      if (params.riskBand) query.append("riskBand", params.riskBand);
+      if (params.taskType) query.append("taskType", params.taskType);
+
+      const res = await this.httpClient.get<ApiResponse<any>>(
+        `/ml/farmers/${farmerId}/predictions?${query.toString()}`,
+      );
+      const payload = res.data?.data ?? res.data ?? {};
+      return {
+        data: Array.isArray(payload?.data) ? payload.data : [],
+        page: payload?.page ?? 0,
+        limit: payload?.limit ?? 10,
+        total: payload?.total ?? 0,
+      };
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
   async getPredictionStatus(jobId: string): Promise<any> {
     try {
       const response = await this.httpClient.get<ApiResponse<any>>(
