@@ -98,19 +98,34 @@ export function usePredictionPipeline<TResult = any>(config: {
 
       const handlePredictionStatus = (data: any) => {
         if (data.jobId !== jid) return;
-        if (data.status === 'active') {
+        // The backend emits UPPERCASE status strings — PredictionRunning/Completed/Failed render
+        // "RUNNING"/"COMPLETED"/"FAILED" straight onto the socket. The strict lowercase equality
+        // this replaces therefore matched NOTHING: every message arrived, every branch was skipped,
+        // and the job sat in 'initializing' until the timeout below reported the ML service as
+        // unavailable. Normalise once, then compare.
+        const s = String(data.status ?? '').toLowerCase();
+        if (s === 'active') {
           setStatus('active');
           setStep(1);
-        } else if (data.status === 'processing') {
+        // "RUNNING" is the only in-flight status the backend has; 'processing' is kept for any
+        // producer still using the older name.
+        } else if (s === 'running' || s === 'processing') {
           setStatus('processing');
           setStep(2);
-        } else if (data.status === 'completed') {
+        } else if (s === 'completed' || s === 'success') {
           setStatus('completed');
           setStep(3);
-          setResult((data.result?.prediction || data.result) as TResult);
+          // `result.prediction` is an Int class label (0/1/2) in the current ML schema, NOT a
+          // nested payload. `result.prediction || result` therefore selected the NUMBER on every
+          // real assessment (prediction is 1 whenever the model predicts a non-zero class), so the
+          // card read risk_score_percent/inference/crop_health off an integer and rendered nothing.
+          // Unwrap only when it really is a nested object, which keeps the older shape working.
+          const r = data.result;
+          const payload = r && typeof r.prediction === 'object' && r.prediction !== null ? r.prediction : r;
+          setResult(payload as TResult);
           socketService.off('predictionStatus', handlePredictionStatus);
           if (timeoutRef.current) clearTimeout(timeoutRef.current);
-        } else if (data.status === 'failed') {
+        } else if (s === 'failed') {
           setStatus('failed');
           setError(data.error);
           socketService.off('predictionStatus', handlePredictionStatus);
