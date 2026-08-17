@@ -27,6 +27,15 @@ export const queryKeys = {
   },
   farmers: {
     all: ["farmers"] as const,
+    // Keyed on the filters too, so switching band/type refetches instead of showing the
+    // previous filter's page under the new label.
+    predictionHistory: (
+      farmerId: string,
+      page: number,
+      riskBand?: string,
+      taskType?: string,
+    ) =>
+      [...queryKeys.farmers.all, "predictionHistory", { farmerId, page, riskBand, taskType }] as const,
   },
 
   // The signed-in user's own inbox. `all` is the invalidation handle: a socket

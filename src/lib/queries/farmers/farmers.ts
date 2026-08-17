@@ -64,6 +64,34 @@ export function useAddFarmerMutation(
   });
 }
 
+/**
+ * One farmer's assessment history. `enabled` is gated on farmerId AND on the caller being an
+ * admin: the endpoint is admin-only, so firing it for an extension worker just produces a 403 and
+ * a snackbar for a panel they were never shown.
+ */
+export function usePredictionHistoryQuery(
+  farmerId: string | undefined,
+  params: { page?: number; riskBand?: string; taskType?: string; limit?: number },
+  enabled = true,
+) {
+  return useQuery({
+    queryKey: queryKeys.farmers.predictionHistory(
+      farmerId ?? "",
+      params.page ?? 0,
+      params.riskBand,
+      params.taskType,
+    ),
+    queryFn: async () => {
+      const api = getFarmerService();
+      return api.getPredictionHistory(farmerId!, params);
+    },
+    enabled: Boolean(farmerId) && enabled,
+    // A new assessment lands over the socket, not here; without this the list silently keeps
+    // showing a stale page after the user runs one from the panel above it.
+    staleTime: 30_000,
+  });
+}
+
 export function useRunPredictionMutation(
   config?: MutationConfig<any, Error, { farmerId?: string }>
 ) {
