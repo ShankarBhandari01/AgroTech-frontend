@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { MapContainer, TileLayer, Marker, Polygon, Circle, ZoomControl, useMapEvents, useMap } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Polygon, Polyline, Circle, ZoomControl, useMapEvents, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { calculatePolygonArea, isPointInPolygon } from '@/lib/utils/geo-calculator';
+import { MIN_PLOT_CORNERS, calculatePolygonArea, distanceMeters, isPointInPolygon } from '@/lib/utils/geo-calculator';
 import exifr from 'exifr';
 import { MapPin, XCircle, CheckCircle, Info, Image as ImageIcon, Maximize2, Minimize2 } from 'lucide-react';
 
@@ -71,15 +71,31 @@ function ResizeOnToggle({ expanded }: { expanded: boolean }) {
   return null;
 }
 
-// Fix Leaflet's default icon path issues in Next.js
-const customIcon = new L.Icon({
-  iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
-  iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
-  shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
-  iconSize: [25, 41],
-  iconAnchor: [12, 41],
-  popupAnchor: [1, -34],
-  shadowSize: [41, 41]
+/**
+ * Corner pins, numbered in the order they were dropped — walking a boundary means knowing which
+ * corner you are on and which way round you are going.
+ *
+ * A DivIcon rather than Leaflet's default marker PNG: the PNG was fetched from unpkg at runtime (a
+ * CDN round-trip on a field phone), and Leaflet transforms the icon element itself for positioning,
+ * so an animation applied to it fights the map. The styled span INSIDE the div is free to animate.
+ * Cached per number so re-rendering on every GPS tick doesn't rebuild the element and replay the
+ * drop animation.
+ */
+const cornerIcons: Record<number, L.DivIcon> = {};
+const cornerIcon = (n: number): L.DivIcon =>
+  (cornerIcons[n] ??= new L.DivIcon({
+    className: '',
+    html: `<span class="farm-pin">${n}</span>`,
+    iconSize: [26, 26],
+    iconAnchor: [13, 13],
+  }));
+
+/** Where the photo was taken. Amber and unnumbered — it is evidence, not a corner of the plot. */
+const photoIcon = new L.DivIcon({
+  className: '',
+  html: `<span class="farm-photo-pin"></span>`,
+  iconSize: [16, 16],
+  iconAnchor: [8, 8],
 });
 
 /**
@@ -89,7 +105,9 @@ const customIcon = new L.Icon({
  */
 const liveIcon = new L.DivIcon({
   className: '',
-  html: `<span style="display:block;width:16px;height:16px;border-radius:9999px;background:#3b82f6;border:3px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25)"></span>`,
+  // The ring pulses outward on a loop: on a map that is mostly still, motion is what tells the
+  // surveyor the fix is LIVE rather than the last known position frozen on screen.
+  html: `<span class="farm-live"><i></i></span>`,
   iconSize: [16, 16],
   iconAnchor: [8, 8],
 });
@@ -121,6 +139,9 @@ const MAP_STYLES = [
 
 const STYLE_KEY = 'farm-map-style';
 
+/** Metres while the number still means something on foot, kilometres once it doesn't. */
+const formatDistance = (m: number): string => (m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(2)} km`);
+
 function MapEvents({ onAddPoint, readOnly }: { onAddPoint: (pt: Coordinate) => void, readOnly?: boolean }) {
   useMapEvents({
     click(e) {
@@ -146,6 +167,11 @@ export const FarmMapper = React.memo(function FarmMapper({ initialCoordinates = 
       : exifCoords;
   const isPhotoValid: boolean | null =
     photoCoords && points.length >= 3 ? isPointInPolygon(photoCoords, points) : null;
+  // Live readouts for the edge currently being walked. Both are derived from the same preview
+  // geometry the dashed trace draws, so the numbers can never disagree with the line on screen.
+  const tracing = !readOnly && livePosition && points.length > 0 ? livePosition : null;
+  const walkedFromLast = tracing ? distanceMeters(points[points.length - 1], tracing) : null;
+  const previewArea = tracing && points.length >= 2 ? calculatePolygonArea([...points, tracing]) : null;
   // Remembered across plots and sessions: someone mapping farms all day picks satellite once, not
   // once per plot card.
   const [styleId, setStyleId] = useState<string>(() => {
@@ -274,7 +300,16 @@ export const FarmMapper = React.memo(function FarmMapper({ initialCoordinates = 
       {!readOnly && (
         <div className="text-xs text-muted bg-subtle p-3 rounded-xl border border-line flex items-start gap-2">
           <Info className="w-4 h-4 text-primary shrink-0 mt-0.5" />
-          <p>Click on the map to drop pins representing the corners of the farm. Minimum 3 pins are required to form a polygon. The farm area will be calculated automatically.</p>
+          <p>
+            Click on the map to drop a pin on each corner of the farm — at least {MIN_PLOT_CORNERS} are
+            required, and more for an irregular plot. The farm area is calculated automatically.
+            {points.length > 0 && (
+              <span className={`ml-1 font-semibold ${points.length >= MIN_PLOT_CORNERS ? 'text-primary' : 'text-amber-600'}`}>
+                {points.length} corner{points.length === 1 ? '' : 's'} placed
+                {points.length < MIN_PLOT_CORNERS ? ` — ${MIN_PLOT_CORNERS - points.length} to go.` : '.'}
+              </span>
+            )}
+          </p>
         </div>
       )}
 
@@ -367,6 +402,26 @@ export const FarmMapper = React.memo(function FarmMapper({ initialCoordinates = 
           </button>
         )}
 
+        {/* Live readouts for the edge being walked, top-left — the only free corner of the tile, and
+            clear of the expanded header (which owns the top strip). Not aria-live: these change on
+            every GPS fix, and narrating a metre-by-metre count is unusable. */}
+        {tracing && (
+          <div className={`pointer-events-none absolute left-3 z-[1000] flex flex-col items-start gap-1.5 animate-fade-in ${expanded ? 'top-16' : 'top-3'}`}>
+            {walkedFromLast !== null && (
+              <span className="rounded-full bg-surface/95 px-2.5 py-1 text-[11px] font-semibold text-content shadow-lg backdrop-blur">
+                {formatDistance(walkedFromLast)} from corner {points.length}
+              </span>
+            )}
+            {/* The area the plot WOULD have if the next pin went down here. Deliberately distinct
+                from the committed "Calculated Area" card below the map: this one moves with them. */}
+            {previewArea !== null && (
+              <span className="rounded-full border border-primary/25 bg-primary-soft/95 px-2.5 py-1 text-[11px] font-semibold text-primary-strong shadow-lg backdrop-blur">
+                ≈ {previewArea} ha if pinned here
+              </span>
+            )}
+          </div>
+        )}
+
         {/* Above Leaflet's panes, which top out at z-index 800 — anything lower draws UNDER the
             tiles and cannot be clicked. pointer-events-none on the rail so its transparent gutter
             does not swallow map clicks; the controls themselves re-enable it. */}
@@ -420,20 +475,39 @@ export const FarmMapper = React.memo(function FarmMapper({ initialCoordinates = 
 
           {/* Render markers for each clicked point */}
           {points.map((pt, idx) => (
-            <Marker key={idx} position={[pt.lat, pt.lng]} icon={customIcon} />
+            <Marker key={idx} position={[pt.lat, pt.lng]} icon={cornerIcon(idx + 1)} />
           ))}
 
           {/* Render polygon if 3 or more points exist */}
           {points.length >= 3 && (
-            <Polygon 
-              positions={points.map(pt => [pt.lat, pt.lng]) as [number, number][]} 
-              pathOptions={{ color: '#10b981', fillColor: '#34d399', fillOpacity: 0.4, weight: 3 }} 
+            <Polygon
+              positions={points.map(pt => [pt.lat, pt.lng]) as [number, number][]}
+              pathOptions={{ color: '#10b981', fillColor: '#34d399', fillOpacity: 0.4, weight: 3 }}
             />
+          )}
+
+          {/* The rubber band: a dashed edge running from the last corner to wherever the surveyor is
+              standing, redrawn on every GPS fix so the boundary visibly trails them around the plot.
+              Dashed and marching, never solid — solid is what a COMMITTED edge looks like, and this
+              one is only a proposal until they drop the next pin. Past two corners it closes back to
+              corner 1, so what is previewed is the actual plot they would get, not just a leg. */}
+          {!readOnly && livePosition && points.length > 0 && (
+            points.length >= 2 ? (
+              <Polygon
+                positions={[...points, livePosition].map((p) => [p.lat, p.lng]) as [number, number][]}
+                pathOptions={{ className: 'farm-trace', color: '#10b981', weight: 2, dashArray: '8 10', fillColor: '#34d399', fillOpacity: 0.08 }}
+              />
+            ) : (
+              <Polyline
+                positions={[[points[0].lat, points[0].lng], [livePosition.lat, livePosition.lng]]}
+                pathOptions={{ className: 'farm-trace', color: '#10b981', weight: 2, dashArray: '8 10' }}
+              />
+            )
           )}
 
           {/* Render marker for photo EXIF location if available */}
           {photoCoords && (
-             <Marker position={[photoCoords.lat, photoCoords.lng]} icon={customIcon} />
+             <Marker position={[photoCoords.lat, photoCoords.lng]} icon={photoIcon} />
           )}
           {livePosition && (
             <>

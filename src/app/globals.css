@@ -183,6 +183,82 @@ select:-webkit-autofill {
   animation: fill-bar 1s ease-out forwards;
 }
 
+/* --- Farm mapper -----------------------------------------------------------------------------
+ * Leaflet overlays live outside React, so their motion is CSS on classes handed to Leaflet
+ * (`pathOptions.className`, DivIcon html) rather than framer-motion. All of it is switched off by
+ * the prefers-reduced-motion block above — a marching dash on a map is exactly the kind of
+ * perpetual motion that makes people ill.
+ */
+
+/* Marching ants along the live edge: the dash crawls toward the surveyor, so the line reads as
+ * "still being drawn" instead of an edge already placed. */
+@keyframes farm-trace-march {
+  to { stroke-dashoffset: -36; }
+}
+.farm-trace {
+  animation: farm-trace-march 1.1s linear infinite;
+}
+
+/* Numbered corner pin. Drops in when placed — the confirmation that a tap registered, on a phone
+ * where the finger was covering the spot at the moment of the tap. */
+@keyframes farm-pin-drop {
+  from { opacity: 0; transform: translateY(-12px) scale(0.7); }
+  60%  { transform: translateY(0) scale(1.12); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+.farm-pin {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 9999px;
+  background: #10b981;
+  border: 2px solid #fff;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.35);
+  animation: farm-pin-drop 0.32s cubic-bezier(0.2, 0.8, 0.3, 1.25) both;
+}
+
+/* Photo EXIF location — amber and unnumbered so it can never be mistaken for a corner. */
+.farm-photo-pin {
+  display: block;
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: #f59e0b;
+  border: 2px solid #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
+}
+
+/* "You are here": a solid dot with a ring pulsing out of it. */
+@keyframes farm-live-pulse {
+  from { transform: scale(0.5); opacity: 0.5; }
+  to   { transform: scale(2.8); opacity: 0; }
+}
+.farm-live {
+  position: relative;
+  display: block;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #3b82f6;
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.25);
+}
+.farm-live > i {
+  position: absolute;
+  inset: -3px;
+  /* Behind the dot's own background: the ring starts small and would otherwise cover it. Works
+   * because .farm-live is position:relative with z-index auto, so it is not a stacking context. */
+  z-index: -1;
+  border-radius: 9999px;
+  background: #3b82f6;
+  animation: farm-live-pulse 1.8s ease-out infinite;
+}
+
 @keyframes fade-in {
   to {
     opacity: 1;
