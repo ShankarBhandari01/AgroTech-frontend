@@ -433,6 +433,7 @@ function SectionContent({ section, f, regions, specialties, isFarmerOnly, wide }
           <FarmListEditor
             value={f.farmer.farms}
             onChange={(farms) => f.setFarmer({ ...f.farmer, farms })}
+            errors={f.farmErrors}
             wide={wide}
             homeAddress={{ address: f.residential.address, state: f.residential.state, lga: f.residential.lga }}
           />

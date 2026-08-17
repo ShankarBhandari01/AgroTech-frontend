@@ -9,6 +9,7 @@ import { LgaSelect } from '@/components/ui/LgaSelect';
 import { FarmDraft, FarmErrors, LatLng, LAND_TENURES, NIGERIAN_STATES } from '../shared/farmer-form.model';
 import { useAddressVerification } from '../shared/useAddressVerification';
 import { CropSelector } from './CropSelector';
+import { MIN_PLOT_CORNERS } from '@/lib/utils/geo-calculator';
 import { PhotoUploadField } from '@/components/ui/PhotoUploadField';
 
 const DynamicFarmMapper = dynamic(() => import('../farm-mapper/FarmMapper').then((m) => m.FarmMapper), { ssr: false });
@@ -317,7 +318,12 @@ export const FarmDraftCard = memo(function FarmDraftCard({
   const cropsField = <CropSelector selected={farm.crops} onToggle={(crop) => onToggleCrop(farm.uid, crop)} error={errors.crops} />;
 
   const mapField = (
-    <Field label="Plot Boundary" hint="The map centres on your address — click to drop pins; the size is calculated automatically.">
+    <Field
+      label="Plot Boundary"
+      required
+      error={errors.farmCoordinates}
+      hint={`The map centres on your address — drop a pin on each corner (${MIN_PLOT_CORNERS} minimum); the size is calculated automatically.`}
+    >
       <FarmMapper
         initialCoordinates={farm.farmCoordinates}
         focus={focus}

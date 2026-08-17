@@ -1,7 +1,7 @@
 'use client';
 
 import { Plus, Sprout } from 'lucide-react';
-import { FarmDraft } from '../shared/farmer-form.model';
+import { FarmDraft, FarmErrors } from '../shared/farmer-form.model';
 import { createFarmDraft } from '../shared/farmer-form.logic';
 import { FarmDraftCard } from './FarmDraftCard';
 
@@ -12,7 +12,12 @@ interface FarmListEditorProps {
   wide?: boolean;
   /** Farmer's residential home address → enables the per-plot "Same as home address" shortcut. */
   homeAddress?: { address?: string; state?: string; lga?: string };
+  /** Validation errors keyed by plot uid, from the owning form's step validation. */
+  errors?: Record<string, FarmErrors>;
 }
+
+/** Stable identity for "no errors" — a fresh {} per render would break FarmDraftCard's memo. */
+const EMPTY_ERRORS: FarmErrors = {};
 
 /**
  * Multi-plot farm editor decoupled from the add-farmer wizard, so any farmer form (e.g. the unified
@@ -21,7 +26,7 @@ interface FarmListEditorProps {
  * FarmDraftCard, so the plot boundary map, address auto-verify, and dependent LGA dropdown all come
  * for free and stay consistent with the wizard.
  */
-export function FarmListEditor({ value, onChange, wide, homeAddress }: FarmListEditorProps) {
+export function FarmListEditor({ value, onChange, wide, homeAddress, errors = {} }: FarmListEditorProps) {
   const farms = value.length > 0 ? value : [createFarmDraft()];
 
   const updateFarm = (uid: string, patch: Partial<FarmDraft>) =>
@@ -49,7 +54,7 @@ export function FarmListEditor({ value, onChange, wide, homeAddress }: FarmListE
           farm={farm}
           index={index}
           canRemove={farms.length > 1}
-          errors={{}}
+          errors={errors[farm.uid] ?? EMPTY_ERRORS}
           onChange={updateFarm}
           onToggleCrop={toggleCrop}
           onRemove={removeFarm}
