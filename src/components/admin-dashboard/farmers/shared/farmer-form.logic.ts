@@ -1,4 +1,5 @@
 import { FarmDraft, FarmErrors, PersonDraft, PersonErrors, NIGERIAN_STATES } from './farmer-form.model';
+import { MIN_PLOT_CORNERS, isPlotMapped } from '@/lib/utils/geo-calculator';
 
 /**
  * Pure, React-free form logic: draft factories, validation, and API payload building. Isolated here
@@ -123,10 +124,27 @@ export function validateFarm(f: FarmDraft): FarmErrors {
   if (!f.state) errors.state = 'Select a state';
   if (!f.lga.trim()) errors.lga = 'LGA is required';
   if (!f.location.trim()) errors.location = 'Location is required';
-  if (!f.farmSize.trim()) errors.farmSize = 'Draw the plot on the map to set its size';
+  // The boundary is the size: farmSize is calculated from the pins and can't be typed, so checking
+  // the pins covers both. A count alone isn't enough — four pins in a line have no area, and would
+  // otherwise sail through as a mapped plot with "0" hectares.
+  const corners = f.farmCoordinates?.length ?? 0;
+  if (corners < MIN_PLOT_CORNERS) {
+    errors.farmCoordinates = `Drop a pin on each corner of the plot — ${MIN_PLOT_CORNERS} minimum (${corners} so far)`;
+  } else if (!isPlotMapped(f.farmCoordinates)) {
+    errors.farmCoordinates = 'These pins enclose no area — check that each one sits on a different corner';
+  }
   if (f.crops.length === 0) errors.crops = 'Select at least one crop';
   return errors;
 }
+
+/**
+ * Is this plot worth saving/validating at all? A pristine placeholder row (the form always renders
+ * one) is not — demanding four corners of a plot nobody started would block every farmer who has no
+ * farm recorded yet. Shared by validation and payload building so the two can't disagree about what
+ * counts as a real plot.
+ */
+export const isMeaningfulFarm = (f: FarmDraft): boolean =>
+  !!(f.id || f.state || f.lga || f.location.trim() || f.farmSize.trim() || f.crops.length > 0 || f.farmCoordinates.length > 0);
 
 export const hasErrors = (errs: Record<string, unknown>): boolean => Object.keys(errs).length > 0;
 

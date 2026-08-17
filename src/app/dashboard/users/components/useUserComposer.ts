@@ -1,8 +1,8 @@
 'use client';
 
 import { useCallback, useMemo, useState } from 'react';
-import { FarmDraft } from '@/components/admin-dashboard/farmers/shared/farmer-form.model';
-import { createFarmDraft, farmToDraft, toFarmPayload } from '@/components/admin-dashboard/farmers/shared/farmer-form.logic';
+import { FarmDraft, FarmErrors } from '@/components/admin-dashboard/farmers/shared/farmer-form.model';
+import { createFarmDraft, farmToDraft, isMeaningfulFarm, toFarmPayload, validateFarm } from '@/components/admin-dashboard/farmers/shared/farmer-form.logic';
 import { useCreatableRoles } from '@/lib/core/useRBAC';
 
 /**
@@ -139,6 +139,8 @@ export function useUserComposer(editingUser?: any | null, initialRoles?: string[
   const [rolesError, setRolesError] = useState<string | undefined>();
   const [extensionError, setExtensionError] = useState<string | undefined>();
   const [farmerError, setFarmerError] = useState<{ nin?: string }>({});
+  /** Per-plot errors, keyed by the plot's client uid — FarmListEditor routes them to the right card. */
+  const [farmErrors, setFarmErrors] = useState<Record<string, FarmErrors>>({});
   const [residentialError, setResidentialError] = useState<{ state?: string; lga?: string }>({});
 
   // Step list adapts to the chosen roles: base steps, then one step per role that has a profile, then
@@ -198,7 +200,16 @@ export function useUserComposer(editingUser?: any | null, initialRoles?: string[
       if (!nin) e.nin = 'NIN is required';
       else if (!/^\d{11}$/.test(nin)) e.nin = 'NIN must be exactly 11 digits';
       setFarmerError(e);
-      return Object.keys(e).length === 0;
+      // Every plot the user actually started has to be complete — above all mapped corner by corner,
+      // since the boundary is what the risk model and the size are read from. Untouched placeholder
+      // rows are skipped (see isMeaningfulFarm), so a farmer with no plot yet is still saveable.
+      const byUid: Record<string, FarmErrors> = {};
+      farmer.farms.filter(isMeaningfulFarm).forEach((fm) => {
+        const fe = validateFarm(fm);
+        if (Object.keys(fe).length > 0) byUid[fm.uid] = fe;
+      });
+      setFarmErrors(byUid);
+      return Object.keys(e).length === 0 && Object.keys(byUid).length === 0;
     }
     if (key === 'Extension') {
       const ok = !!extension.regionId;
@@ -238,9 +249,7 @@ export function useUserComposer(editingUser?: any | null, initialRoles?: string[
     if (roles.includes('FARMER')) {
       // Drop blank placeholder plots so an edit that didn't hydrate existing farms doesn't persist an
       // empty junk farm; a real (or user-added) plot has an id, a location, crops, or map points.
-      const meaningfulFarms = farmer.farms.filter(
-        (fm) => fm.id || fm.state || fm.lga || fm.location.trim() || fm.farmSize.trim() || fm.crops.length > 0 || fm.farmCoordinates.length > 0,
-      );
+      const meaningfulFarms = farmer.farms.filter(isMeaningfulFarm);
       Object.assign(p, {
         gender: clean(farmer.gender), educationLevel: clean(farmer.educationLevel), nin: clean(farmer.nin),
         dateOfBirth: farmer.dateOfBirth || undefined, householdSize: toInt(farmer.householdSize), dependents: toInt(farmer.dependents),
@@ -295,7 +304,7 @@ export function useUserComposer(editingUser?: any | null, initialRoles?: string[
   return {
     isEdit, steps, step, currentStep, isLastStep,
     person, residential, roles, farmer, extension, office,
-    personErrors, rolesError, extensionError, farmerError, residentialError,
+    personErrors, rolesError, extensionError, farmerError, farmErrors, residentialError,
     setPerson, setResidential, setFarmer, setExtension, setOffice, toggleRole,
     next, back, goToStep, validateAll, buildCreatePayload, buildUpdatePayload,
   };
