@@ -5,11 +5,18 @@
  * a Nigerian LGA as `address.county`/`state_district`), which is how we "pull the LGA according to
  * the state" without a hand-maintained lookup table.
  *
+ * Nominatim is reached through our own /api/geocode rather than directly. Calling it from the
+ * browser did not work at all: `connect-src` allows only same-origin and the API, so the Content
+ * Security Policy blocked the request and this surfaced as "Failed to fetch". The route handler
+ * also sets the User-Agent Nominatim's usage policy requires — a header script cannot set — and
+ * caches responses, which browser-side calls could not do either.
+ *
  * Usage policy: max ~1 request/second and no heavy bulk use — so callers must trigger this on an
- * explicit user action (a "Verify" click), never on every keystroke.
+ * explicit user action (a "Verify" click), never on every keystroke. That matters more now than it
+ * did: every user's lookups leave from one server address rather than their own.
  */
 
-const NOMINATIM_SEARCH = 'https://nominatim.openstreetmap.org/search';
+const GEOCODE_ENDPOINT = '/api/geocode';
 
 export interface GeocodeResult {
   displayName: string;
@@ -39,21 +46,24 @@ export async function verifyAddress(query: string, opts: VerifyOptions = {}): Pr
   if (!trimmed) return null;
 
   const q = [trimmed, opts.state, 'Nigeria'].filter(Boolean).join(', ');
-  const params = new URLSearchParams({
-    q,
-    format: 'jsonv2',
-    addressdetails: '1',
-    limit: '1',
-    countrycodes: 'ng',
-  });
+  // Only the query is sent: the Nominatim-specific parameters (format, limit, countrycodes) belong
+  // to the route handler now, so the upstream contract lives in one place rather than being
+  // assembled here and re-read there.
+  const params = new URLSearchParams({ q });
 
-  const res = await fetch(`${NOMINATIM_SEARCH}?${params.toString()}`, {
+  const res = await fetch(`${GEOCODE_ENDPOINT}?${params.toString()}`, {
     headers: { Accept: 'application/json' },
     signal: opts.signal,
   });
-  if (!res.ok) throw new Error(`Address lookup failed (${res.status})`);
 
-  const data = await res.json();
+  const payload = await res.json().catch(() => null);
+  if (!res.ok) {
+    // The route handler explains itself — rate-limited, timed out, unavailable — and that wording
+    // is what the person filling in the form should read, rather than a status code.
+    throw new Error(payload?.message ?? `Address lookup failed (${res.status})`);
+  }
+
+  const data = payload?.data;
   if (!Array.isArray(data) || data.length === 0) return null;
 
   const top = data[0];
