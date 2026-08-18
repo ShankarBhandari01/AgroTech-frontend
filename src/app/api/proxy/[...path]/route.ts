@@ -24,6 +24,12 @@ const HOP_BY_HOP_REQUEST_HEADERS = new Set([
   // Never forwarded from the client: the proxy is the sole authority on who the caller is.
   "authorization",
   "x-tenant",
+  // Same principle, and it is not only cosmetic. The backend records these in the audit trail and
+  // keys its per-IP rate limit on them, so a value the caller chose would put addresses of their
+  // invention into an audit log, and would let them evade the login rate limit by sending a
+  // different one every request. Stripped here and re-set below from Vercel's own value.
+  "x-forwarded-for",
+  "x-real-ip",
 ]);
 
 const HOP_BY_HOP_RESPONSE_HEADERS = new Set([
@@ -33,6 +39,24 @@ const HOP_BY_HOP_RESPONSE_HEADERS = new Set([
   "transfer-encoding",
   "set-cookie",
 ]);
+
+/**
+ * The caller's address as the platform saw it, not as the caller claimed it.
+ *
+ * Vercel appends the TCP peer to `x-forwarded-for` when it hands the request to this function, so
+ * the LAST entry is the one Vercel established and the only one a caller cannot influence. Reading
+ * the leftmost entry — the usual advice, and correct once a chain is trustworthy — would here
+ * return whatever the browser chose to send.
+ *
+ * The backend keys its per-IP rate limit on what we forward and writes it into the audit trail, so
+ * a value the caller controls is a rate limit they can evade and a log entry that is not evidence.
+ */
+function trustedClientIp(request: NextRequest): string | null {
+  const chain = request.headers.get("x-forwarded-for");
+  const last = chain?.split(",").map((part) => part.trim()).filter(Boolean).pop();
+  // x-real-ip is Vercel's own single-value form; either is fine, neither is caller-settable here.
+  return last ?? request.headers.get("x-real-ip")?.trim() ?? null;
+}
 
 async function forward(request: NextRequest, path: string[]): Promise<NextResponse> {
   if (!path.every(isSafeSegment)) {
@@ -58,6 +82,13 @@ async function forward(request: NextRequest, path: string[]): Promise<NextRespon
   const tenant = process.env.NEXT_PUBLIC_TENANT;
   if (tenant) {
     headers["X-Tenant"] = tenant;
+  }
+
+  // The caller's real address, forwarded under our own authority rather than theirs.
+  const clientIp = trustedClientIp(request);
+  if (clientIp) {
+    headers["X-Forwarded-For"] = clientIp;
+    headers["X-Real-IP"] = clientIp;
   }
 
   const hasBody = !["GET", "HEAD"].includes(request.method);
