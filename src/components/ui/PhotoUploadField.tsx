@@ -4,9 +4,9 @@ import { useCallback, useRef, useState } from 'react';
 import { Camera, Loader2, X, MapPin, AlertTriangle } from 'lucide-react';
 import { getDashboardApiService } from '@/lib/services';
 import { resolveMediaSrc, type UploadedMedia } from '@/lib/services/dashboard-api.service';
+import { downscaleForUpload } from '@/lib/media/downscale-image';
 
 const ALLOWED = ['image/jpeg', 'image/png'];
-const MAX_BYTES = 8 * 1024 * 1024; // keep in sync with backend app.storage.max-file-size-bytes
 
 interface Props {
   /** Current stored value — a storage key (new) or a legacy absolute URL. */
@@ -52,15 +52,18 @@ export function PhotoUploadField({ value, onChange, kind, label, onUploaded, var
       setError('Only JPEG or PNG images are allowed.');
       return;
     }
-    if (file.size > MAX_BYTES) {
-      setError('Image is larger than 8 MB.');
-      return;
-    }
     const blobUrl = URL.createObjectURL(file);
     setLocalPreview(blobUrl);
     setBusy(true);
     try {
-      const media = await getDashboardApiService().uploadMedia(file, kind);
+      // Shrunk here rather than rejected: uploads pass through a Vercel function, which refuses a
+      // body over ~4.5 MB at the edge — before our proxy runs and long before the backend sees it,
+      // so there is no server-side limit that could be raised instead. A phone camera clears that
+      // routinely. downscaleForUpload leaves anything already small enough untouched, and carries
+      // the original EXIF across when it does resize, so a farm photo keeps the GPS fix that
+      // locates the plot.
+      const { file: toUpload } = await downscaleForUpload(file);
+      const media = await getDashboardApiService().uploadMedia(toUpload, kind);
       onChange(media.key);
       onUploaded?.(media);
       if (kind === 'FARM_PHOTO') setGps(media.hasGps);
