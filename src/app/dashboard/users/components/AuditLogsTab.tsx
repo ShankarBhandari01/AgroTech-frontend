@@ -173,7 +173,7 @@ export function AuditLogsTab() {
                       <td className="py-4 px-4 text-xs text-muted">
                         <div className="flex items-center gap-1.5 font-mono">
                           <Globe className="h-3.5 w-3.5 text-faint" />
-                          {log.ipAddress || '127.0.0.1'}
+                          {log.ipAddress || '—'}
                         </div>
                       </td>
 

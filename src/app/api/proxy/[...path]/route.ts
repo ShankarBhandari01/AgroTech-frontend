@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/session";
 import { isSafeSegment } from "@/lib/proxy-path";
+import { trustedClientIp } from "@/lib/client-ip";
 
 /**
  * Generic backend proxy — every client-side call to the Kotlin API goes through this single
@@ -40,24 +41,6 @@ const HOP_BY_HOP_RESPONSE_HEADERS = new Set([
   "set-cookie",
 ]);
 
-/**
- * The caller's address as the platform saw it, not as the caller claimed it.
- *
- * Vercel appends the TCP peer to `x-forwarded-for` when it hands the request to this function, so
- * the LAST entry is the one Vercel established and the only one a caller cannot influence. Reading
- * the leftmost entry — the usual advice, and correct once a chain is trustworthy — would here
- * return whatever the browser chose to send.
- *
- * The backend keys its per-IP rate limit on what we forward and writes it into the audit trail, so
- * a value the caller controls is a rate limit they can evade and a log entry that is not evidence.
- */
-function trustedClientIp(request: NextRequest): string | null {
-  const chain = request.headers.get("x-forwarded-for");
-  const last = chain?.split(",").map((part) => part.trim()).filter(Boolean).pop();
-  // x-real-ip is Vercel's own single-value form; either is fine, neither is caller-settable here.
-  return last ?? request.headers.get("x-real-ip")?.trim() ?? null;
-}
-
 async function forward(request: NextRequest, path: string[]): Promise<NextResponse> {
   if (!path.every(isSafeSegment)) {
     return NextResponse.json({ success: false, message: "Invalid path" }, { status: 400 });
@@ -85,7 +68,7 @@ async function forward(request: NextRequest, path: string[]): Promise<NextRespon
   }
 
   // The caller's real address, forwarded under our own authority rather than theirs.
-  const clientIp = trustedClientIp(request);
+  const clientIp = trustedClientIp(request.headers);
   if (clientIp) {
     headers["X-Forwarded-For"] = clientIp;
     headers["X-Real-IP"] = clientIp;
