@@ -23,7 +23,8 @@ import assert from 'node:assert/strict';
 const farmerId = (f: any): string | undefined => f?.userId ?? f?.id;
 const farmerName = (f: any): string =>
   [f?.firstName, f?.lastName].filter(Boolean).join(' ').trim() || 'Unnamed';
-const primaryFarm = (f: any): any => (Array.isArray(f?.farms) ? f.farms[0] : undefined) ?? {};
+/** Every plot the review screen renders. Farm attributes moved here in the normalization. */
+const farmsOf = (f: any): any[] => (Array.isArray(f?.farms) ? f.farms : []);
 
 /** One row exactly as `/admin-dashboard/farmers/ranked` returns it — flat, with farms nested. */
 const RANKED_FARMER = {
@@ -66,18 +67,21 @@ test('"Unnamed" is reserved for a farmer with genuinely no name', () => {
 });
 
 test('farm attributes come from farms[], where the normalization moved them', () => {
-  const farm = primaryFarm(RANKED_FARMER);
-  assert.equal(farm.farmSize, '2.5');
-  assert.equal(farm.lga, 'Kaduna North');
-  assert.equal(farm.landTenure, 'owned');
+  const farms = farmsOf(RANKED_FARMER);
+  assert.equal(farms.length, 2);
+  assert.equal(farms[0].farmSize, '2.5');
+  assert.equal(farms[0].lga, 'Kaduna North');
+  assert.equal(farms[1].landTenure, 'rented');
   // Reading them off the farmer is what produced "N/A" and "0 ha" for a farmer who has land.
   assert.equal((RANKED_FARMER as any).farmSize, undefined);
+  assert.equal((RANKED_FARMER as any).landTenure, undefined);
 });
 
-test('a farmer with no farms yields no farm fields rather than throwing', () => {
-  assert.deepEqual(primaryFarm({ farms: [] }), {});
-  assert.deepEqual(primaryFarm({}), {});
-  assert.deepEqual(primaryFarm(undefined), {});
+test('a farmer with no farms yields an empty list rather than throwing', () => {
+  // The review screen renders every plot, so the absent case has to be a list, not a null.
+  assert.deepEqual(farmsOf({ farms: [] }), []);
+  assert.deepEqual(farmsOf({}), []);
+  assert.deepEqual(farmsOf(undefined), []);
 });
 
 test('an id is absent rather than invented when the row has none', () => {
