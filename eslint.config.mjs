@@ -17,6 +17,17 @@ const config = [
       'react-hooks/exhaustive-deps': 'warn',
     },
   },
+  {
+    // The `.js` config files at the repo root are CommonJS by design — Next, PostCSS and Tailwind
+    // all load them with `require`, and they export via `module.exports`. `no-require-imports` is
+    // an ES-module rule that eslint-config-next applies to every file, so it flags the one idiom
+    // these files are required to use. Turned off for them specifically rather than silenced at the
+    // call site, because the rule is wrong about the file type, not about the line.
+    files: ['*.config.js'],
+    rules: {
+      '@typescript-eslint/no-require-imports': 'off',
+    },
+  },
 ];
 
 export default config;
