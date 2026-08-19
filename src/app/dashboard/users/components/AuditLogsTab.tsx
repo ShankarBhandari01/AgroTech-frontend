@@ -1,48 +1,92 @@
 import React, { useState } from 'react';
 import { 
   Activity, 
-  Search, 
   Filter, 
   Clock, 
   ShieldAlert, 
-  User, 
   Globe, 
   ChevronLeft, 
   ChevronRight,
-  CheckCircle2,
-  XCircle,
   Loader2
 } from 'lucide-react';
 import { useAuditLogsQuery } from '@/lib/queries/dashboard/dashboard';
+import { describeActivity, type ActivityTone, type UserActivity } from '@/lib/activity/describe-activity';
+
+/** Mirrors AuditLogActor on the backend: who performed the action, resolved once per page. */
+interface AuditLogActor {
+  id?: string;
+  firstName?: string | null;
+  lastName?: string | null;
+  email?: string | null;
+}
+
+/**
+ * These are the values `action_type` and `entity_type` actually hold. The previous lists offered
+ * "User Login" and "Users" and were compared for equality against the HTTP verb and the full
+ * request path, so selecting anything emptied the table.
+ *
+ * Labels are what a person would say; values are what the column stores.
+ */
+const ACTION_OPTIONS = [
+  { value: '', label: 'All actions' },
+  { value: 'LOGIN', label: 'Signed in' },
+  { value: 'LOGOUT', label: 'Signed out' },
+  { value: 'CREATE', label: 'Created' },
+  { value: 'UPDATE', label: 'Updated' },
+  { value: 'DELETE', label: 'Deleted' },
+  { value: 'APPROVE', label: 'Approved' },
+  { value: 'REJECT', label: 'Rejected' },
+  { value: 'VIEW', label: 'Viewed' },
+  { value: 'STATUS_CHANGE', label: 'Status changed' },
+  { value: 'PASSWORD_RESET', label: 'Password reset' },
+  { value: 'GRANT', label: 'Permission granted' },
+  { value: 'REVOKE', label: 'Permission revoked' },
+];
+
+const ENTITY_OPTIONS = [
+  { value: '', label: 'Everything' },
+  { value: 'auth', label: 'Sign-ins' },
+  { value: 'user', label: 'Users' },
+  { value: 'farmer', label: 'Farmers' },
+  { value: 'role', label: 'Roles' },
+  { value: 'permission', label: 'Permissions' },
+  { value: 'intervention', label: 'Interventions' },
+  { value: 'region', label: 'Regions' },
+  { value: 'specialty', label: 'Specialties' },
+  { value: 'tenant', label: 'Organisations' },
+];
+
+/** Consequence, matching the profile timeline. Tokens only — raw amber has no dark-mode value. */
+const TONE_DOT: Record<ActivityTone, string> = {
+  positive: 'bg-success',
+  negative: 'bg-critical',
+  notable: 'bg-muted',
+  quiet: 'bg-line',
+};
 
 export function AuditLogsTab() {
   const [page, setPage] = useState(1);
-  const [resourceFilter, setResourceFilter] = useState('');
+  const [entityFilter, setEntityFilter] = useState('');
   const [actionFilter, setActionFilter] = useState('');
 
   const { data: auditData, isLoading } = useAuditLogsQuery({
     page,
     limit: 12,
-    resource: resourceFilter || undefined,
-    action: actionFilter || undefined,
+    entityType: entityFilter || undefined,
+    actionType: actionFilter || undefined,
   });
 
   const logs = auditData?.data || [];
   const pagination = auditData?.pagination || { page: 1, limit: 12, total: 0, totalPages: 1 };
 
-  const getActionBadgeColor = (action: string) => {
-    const act = action.toUpperCase();
-    if (act.includes('LOGIN') || act.includes('SUCCESS') || act.includes('APPROVE')) {
-      return 'bg-primary-soft text-primary-strong border-primary/25';
-    }
-    if (act.includes('DELETE') || act.includes('REJECT') || act.includes('FAILURE')) {
-      return 'bg-amber-50 text-amber-700 border-amber-200';
-    }
-    if (act.includes('UPDATE') || act.includes('ROLE')) {
-      return 'bg-subtle text-content border-line';
-    }
-    return 'bg-subtle text-muted border-line';
-  };
+  /**
+   * Consequence, not category — the same four steps the profile timeline uses, from the same
+   * describeActivity call, so the two audit surfaces cannot end up describing one event differently.
+   *
+   * The previous version substring-matched an HTTP verb (`action.includes('APPROVE')` against a
+   * column holding "POST") and painted failures in raw `amber-50`/`amber-700`, which are literal
+   * Tailwind colours rather than theme tokens and so stayed pale-on-pale in dark mode.
+   */
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -63,19 +107,16 @@ export function AuditLogsTab() {
           <div className="relative">
             <Filter className="absolute left-3 top-2.5 h-4 w-4 text-faint" />
             <select
-              value={resourceFilter}
+              value={entityFilter}
               onChange={(e) => {
-                setResourceFilter(e.target.value);
+                setEntityFilter(e.target.value);
                 setPage(1);
               }}
               className="pl-9 pr-8 py-2 bg-subtle border border-line rounded-xl text-sm font-medium text-content focus:outline-none focus:ring-2 focus:ring-primary/20 focus:bg-surface transition-all cursor-pointer"
             >
-              <option value="">All Resources</option>
-              <option value="auth">Authentication</option>
-              <option value="users">Users</option>
-              <option value="roles">Roles</option>
-              <option value="farmers">Farmers</option>
-              <option value="settings">Settings</option>
+              {ENTITY_OPTIONS.map(({ value, label }) => (
+                <option key={value} value={value}>{label}</option>
+              ))}
             </select>
           </div>
 
@@ -87,12 +128,9 @@ export function AuditLogsTab() {
             }}
             className="px-3 py-2 bg-subtle border border-line rounded-xl text-sm font-medium text-content focus:outline-none focus:ring-2 focus:ring-primary/20 focus:bg-surface transition-all cursor-pointer"
           >
-            <option value="">All Actions</option>
-            <option value="USER_LOGIN">User Login</option>
-            <option value="FARMER_APPROVED">Farmer Approved</option>
-            <option value="FARMER_REJECTED">Farmer Rejected</option>
-            <option value="USER_UPDATED">User Updated</option>
-            <option value="ROLE_ASSIGNED">Role Assigned</option>
+            {ACTION_OPTIONS.map(({ value, label }) => (
+              <option key={value} value={value}>{label}</option>
+            ))}
           </select>
         </div>
       </div>
@@ -115,70 +153,73 @@ export function AuditLogsTab() {
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-subtle/80 text-muted uppercase tracking-wider text-[11px] font-semibold border-b border-line">
-                  <th className="py-3.5 px-6">User / Actor</th>
-                  <th className="py-3.5 px-4">Action</th>
-                  <th className="py-3.5 px-4">Resource</th>
-                  <th className="py-3.5 px-4">Status</th>
-                  <th className="py-3.5 px-4">IP & Device</th>
-                  <th className="py-3.5 px-6 text-right">Timestamp</th>
+                  <th className="py-3.5 px-6">Who</th>
+                  <th className="py-3.5 px-4">What happened</th>
+                  <th className="py-3.5 px-4">Where from</th>
+                  <th className="py-3.5 px-6 text-right">When</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line text-sm">
-                {logs.map((log: any) => {
-                  const userName = log.user ? `${log.user.firstName} ${log.user.lastName}` : 'System / Guest';
-                  const userEmail = log.user?.email || 'N/A';
-                  const initials = log.user ? `${log.user.firstName?.[0] || ''}${log.user.lastName?.[0] || ''}`.toUpperCase() : 'SYS';
+                {logs.map((log: UserActivity & { user?: AuditLogActor | null }) => {
+                  const { sentence, tone, changes, provenance } = describeActivity(log);
+                  const userName = log.user ? `${log.user.firstName ?? ''} ${log.user.lastName ?? ''}`.trim() : '';
+                  const initials = userName
+                    ? userName.split(' ').filter(Boolean).map((p: string) => p[0]).join('').slice(0, 2).toUpperCase()
+                    : 'SYS';
 
                   return (
-                    <tr key={log.id} className="hover:bg-subtle/60 transition-colors group">
-                      {/* User Column */}
+                    <tr key={log.id} className="hover:bg-subtle/60 transition-colors align-top">
+                      {/* Who */}
                       <td className="py-4 px-6">
                         <div className="flex items-center gap-3">
-                          <div className="h-9 w-9 rounded-xl bg-subtle text-content font-bold flex items-center justify-center text-xs border border-line/80 shadow-sm shrink-0">
+                          <div className="h-9 w-9 rounded-xl bg-subtle text-content font-bold flex items-center justify-center text-xs border border-line/80 shrink-0">
                             {initials}
                           </div>
                           <div className="min-w-0">
-                            <p className="font-semibold text-content text-sm truncate">{userName}</p>
-                            <p className="text-xs text-muted truncate">{userEmail}</p>
+                            <p className="font-semibold text-content text-sm truncate">{userName || 'System'}</p>
+                            <p className="text-xs text-muted truncate">{log.user?.email || 'Not attributed'}</p>
                           </div>
                         </div>
                       </td>
 
-                      {/* Action */}
+                      {/* What happened — the sentence, with the diff beneath it. Action, resource
+                          and status used to be three separate columns showing an HTTP verb, a raw
+                          request path and a badge; all three are inside this sentence now. */}
                       <td className="py-4 px-4">
-                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold border ${getActionBadgeColor(log.action)}`}>
-                          {log.action.replace('_', ' ')}
-                        </span>
-                      </td>
-
-                      {/* Resource */}
-                      <td className="py-4 px-4 font-medium text-content capitalize">
-                        {log.resource}
-                      </td>
-
-                      {/* Status */}
-                      <td className="py-4 px-4">
-                        {log.status === 'SUCCESS' ? (
-                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary-strong bg-primary-soft px-2 py-0.5 rounded-full">
-                            <CheckCircle2 className="h-3.5 w-3.5" /> Success
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">
-                            <XCircle className="h-3.5 w-3.5" /> Failed
-                          </span>
+                        <div className="flex items-baseline gap-2">
+                          <span aria-hidden className={`mt-1.5 h-1.5 w-1.5 rounded-full shrink-0 ${TONE_DOT[tone]}`} />
+                          <span className="font-medium text-content">{sentence}</span>
+                        </div>
+                        {changes.length > 0 && (
+                          <dl className="mt-1.5 space-y-0.5 pl-3.5">
+                            {changes.map((change) => (
+                              <div key={change.field} className="flex flex-wrap items-baseline gap-x-2 text-[11px]">
+                                <dt className="text-faint">{change.field}</dt>
+                                <dd className="flex items-baseline gap-1.5 font-mono">
+                                  <span className="text-muted">{change.from}</span>
+                                  <span aria-label="changed to" className="text-faint">&rarr;</span>
+                                  <span className="font-medium text-content">{change.to}</span>
+                                </dd>
+                              </div>
+                            ))}
+                          </dl>
                         )}
                       </td>
 
-                      {/* IP & Device */}
+                      {/* Where from */}
                       <td className="py-4 px-4 text-xs text-muted">
-                        <div className="flex items-center gap-1.5 font-mono">
-                          <Globe className="h-3.5 w-3.5 text-faint" />
-                          {log.ipAddress || '—'}
-                        </div>
+                        {provenance ? (
+                          <div className="flex items-start gap-1.5">
+                            <Globe className="h-3.5 w-3.5 text-faint shrink-0 mt-0.5" />
+                            <span>{provenance}</span>
+                          </div>
+                        ) : (
+                          <span className="text-faint">Not recorded</span>
+                        )}
                       </td>
 
-                      {/* Timestamp */}
-                      <td className="py-4 px-6 text-right text-xs text-muted font-medium">
+                      {/* When */}
+                      <td className="py-4 px-6 text-right text-xs text-muted font-medium whitespace-nowrap">
                         <div className="flex items-center justify-end gap-1.5">
                           <Clock className="h-3.5 w-3.5 text-faint" />
                           {new Date(log.createdAt).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}
