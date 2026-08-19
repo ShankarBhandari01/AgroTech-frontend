@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { Providers } from './providers';
 import NotificationContainer from '../components/notification/NotificationContainer';
+import { ClarityAnalytics } from '@/components/ClarityAnalytics';
 
 const SITE_URL = 'https://farmerxential.com';
 const SITE_DESCRIPTION =
@@ -82,6 +83,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body className="flex flex-col h-screen overflow-hidden bg-app">
+        <ClarityAnalytics />
         <Providers>
           <main className="flex-1 overflow-y-auto">
             {children}
