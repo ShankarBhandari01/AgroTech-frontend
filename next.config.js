@@ -18,7 +18,11 @@ const apiOrigins = [
     }
   });
 
-const connectSrc = ["'self'", ...new Set(apiOrigins)].join(' ');
+// Clarity is skipped entirely when no project id is configured, so a build without one keeps the
+// original, tighter policy rather than opening hosts nothing will call.
+const clarityEnabled = Boolean(process.env.NEXT_PUBLIC_CLARITY_ID ?? 'y4wep6lpyp');
+
+const connectSrc = ["'self'", ...new Set(apiOrigins), ...(clarityEnabled ? ['https://*.clarity.ms'] : [])].join(' ');
 
 // script-src keeps 'unsafe-inline': Next injects inline bootstrap/RSC-payload scripts on every
 // page, and the theme script in layout.tsx runs before first paint.
@@ -31,7 +35,11 @@ const csp = [
   "object-src 'none'",
   "frame-ancestors 'none'",
   "form-action 'self'",
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+  // Microsoft Clarity: the tag is served from www.clarity.ms and uploads to per-region
+  // subdomains (c.clarity.ms and friends), so both directives need the wildcard. Without them the
+  // browser blocks the script and every upload, and Clarity records nothing at all while looking
+  // installed — the same silent failure the address lookup hit against connect-src.
+  `script-src 'self' 'unsafe-inline' 'unsafe-eval'${clarityEnabled ? ' https://*.clarity.ms' : ''}`,
   "style-src 'self' 'unsafe-inline'",
   // Leaflet/OSM raster tiles are fetched as images from arbitrary tile hosts.
   "img-src 'self' data: blob: https:",
@@ -63,6 +71,9 @@ const nextConfig = {
   // which is how it came to read v2.4.0 while the app was at 1.1.0.
   env: {
     NEXT_PUBLIC_APP_VERSION: require('./package.json').version,
+    // Set to an empty string to switch Clarity off — for a preview deployment that should not
+    // pollute production analytics, or an environment where session recording is not wanted.
+    NEXT_PUBLIC_CLARITY_ID: process.env.NEXT_PUBLIC_CLARITY_ID ?? 'y4wep6lpyp',
   },
 
   // Don't advertise the framework/version to anyone scanning for known Next.js CVEs.
