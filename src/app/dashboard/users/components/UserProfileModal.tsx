@@ -514,7 +514,7 @@ export function UserProfileModal({
                               <div key={act.id} className="flex items-start justify-between bg-subtle p-3 rounded-2xl border border-line text-xs">
                                 <div className="space-y-1">
                                   <span className="font-semibold text-content bg-surface px-2 py-0.5 rounded-md border border-line/80">{String(act.action || '').replace(/_/g, ' ')}</span>
-                                  <p className="text-muted text-[11px] font-mono">{act.ipAddress || '127.0.0.1'}</p>
+                                  <p className="text-muted text-[11px] font-mono">{act.ipAddress || '—'}</p>
                                 </div>
                                 <span className="text-[11px] font-medium text-faint shrink-0">{new Date(act.createdAt).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}</span>
                               </div>

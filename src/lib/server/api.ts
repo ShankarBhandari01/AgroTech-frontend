@@ -18,7 +18,7 @@ const DEFAULT_SERVER_BASE_URL =
  * we will leak state (like the isSessionDead flag or memoryAccessToken)
  * across different users, causing one user's login to fail if another's token expired.
  */
-export function getServerAuthApi(meta?: { userAgent: string; ipAddress: string }) {
+export function getServerAuthApi(meta?: { userAgent: string; ipAddress: string | null }) {
   const baseUrl = DEFAULT_SERVER_BASE_URL;
 
   const httpClient = createHttpClient({
@@ -36,7 +36,10 @@ export function getServerAuthApi(meta?: { userAgent: string; ipAddress: string }
         config.headers = {
           ...config.headers,
           'User-Agent': meta.userAgent,
-          'X-Forwarded-For': meta.ipAddress,
+          // Omitted entirely when unknown. Sending a placeholder would have the backend record a
+          // specific address as the sign-in location; absent, it resolves what it can and says
+          // "Unknown IP" when it cannot — which is the truth.
+          ...(meta.ipAddress ? { 'X-Forwarded-For': meta.ipAddress } : {}),
         };
         return config;
       }
