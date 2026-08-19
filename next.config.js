@@ -57,6 +57,14 @@ const securityHeaders = [
 const nextConfig = {
   reactStrictMode: true,
 
+  // The one place the app learns its own version. Read from package.json at build time, so
+  // `npm version` / a release bump is the only edit a release needs — the badge in the sidebar and
+  // on the sign-in pages follows automatically. It was typed by hand into three components before,
+  // which is how it came to read v2.4.0 while the app was at 1.1.0.
+  env: {
+    NEXT_PUBLIC_APP_VERSION: require('./package.json').version,
+  },
+
   // Don't advertise the framework/version to anyone scanning for known Next.js CVEs.
   poweredByHeader: false,
 
