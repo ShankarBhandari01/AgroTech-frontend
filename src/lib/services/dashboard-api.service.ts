@@ -738,14 +738,16 @@ export class DashboardApiService {
 
   // --- Audit & Activity Logs ---
 
-  async getAuditLogs(params: { page?: number; limit?: number; userId?: string; action?: string; resource?: string } = {}): Promise<{ data: any[]; pagination: any }> {
+  async getAuditLogs(params: { page?: number; limit?: number; userId?: string; actionType?: string; entityType?: string } = {}): Promise<{ data: UserActivity[]; pagination: any }> {
     try {
       const query = new URLSearchParams();
       if (params.page) query.append('page', params.page.toString());
       if (params.limit) query.append('limit', params.limit.toString());
       if (params.userId) query.append('userId', params.userId);
-      if (params.action) query.append('action', params.action);
-      if (params.resource) query.append('resource', params.resource);
+      // actionType/entityType, not action/resource: those matched the HTTP verb and the full
+      // request path, so every filtered view came back empty rather than merely wrong.
+      if (params.actionType) query.append('actionType', params.actionType);
+      if (params.entityType) query.append('entityType', params.entityType);
 
       const res = await this.httpClient.get<any>(`/admin-dashboard/audit-logs?${query.toString()}`);
       // Backend returns ApiResponse{ data: PagedResponse{ data:[], page, limit, total } } — the

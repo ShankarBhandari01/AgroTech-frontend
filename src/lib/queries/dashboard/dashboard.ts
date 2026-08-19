@@ -690,10 +690,10 @@ export function useAssignPermissionMutation() {
   // --- Audit & Activity Hooks ---
 
   export function useAuditLogsQuery(
-    params: { page?: number; limit?: number; userId?: string; action?: string; resource?: string } = {},
-    config?: QueryConfig<{ data: any[]; pagination: any }, Error>
+    params: { page?: number; limit?: number; userId?: string; actionType?: string; entityType?: string } = {},
+    config?: QueryConfig<{ data: UserActivity[]; pagination: any }, Error>
   ) {
-    return useQuery<{ data: any[]; pagination: any }, Error>({
+    return useQuery<{ data: UserActivity[]; pagination: any }, Error>({
       queryKey: ["admin", "audit-logs", params],
       queryFn: async () => {
         const api = getDashboardApiService();
