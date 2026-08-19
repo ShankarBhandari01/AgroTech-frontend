@@ -24,6 +24,29 @@ export default function AdminReviewPage() {
   );
 }
 
+/**
+ * `/admin-dashboard/farmers/ranked` returns a FLAT RankedFarmerResponse — `firstName`, `email` and
+ * `vulnerabilityScore` sit at the top level, and there is no `user` object at any point. This page
+ * was reading `farmer.user.firstName`, a Nest-era shape that no longer exists, so every read
+ * resolved to undefined: every row rendered "Unnamed", the row key was undefined, clicking a row
+ * called setChosenFarmerId(null) so nothing could ever be selected, and Approve/Reject submitted an
+ * undefined id. One wrong assumption about the shape, six symptoms.
+ *
+ * Reading through these accessors instead of inline keeps the assumption in one place, so the next
+ * shape change breaks one line rather than a dozen.
+ */
+export const farmerId = (f: any): string | undefined => f?.userId ?? f?.id;
+export const farmerName = (f: any): string =>
+  [f?.firstName, f?.lastName].filter(Boolean).join(' ').trim() || 'Unnamed';
+
+/**
+ * Farm attributes moved off the farmer and onto `farms[]` in the Farm/Farmer normalization — they
+ * describe land, not a person, and one farmer may work several plots. Reading them off the farmer
+ * silently yields "N/A" and "0 ha" for records that do have land, which reads as missing data
+ * rather than as a page looking in the wrong place.
+ */
+export const primaryFarm = (f: any): any => (Array.isArray(f?.farms) ? f.farms[0] : undefined) ?? {};
+
 function AdminReviewContent() {
   const [searchTerm, setSearchTerm] = useState('');
   const [rejectionReason, setRejectionReason] = useState('');
@@ -54,7 +77,7 @@ function AdminReviewContent() {
   // A miss is normal rather than an error: somebody else may have reviewed this farmer already, in
   // which case they are no longer pending and the page falls back to "nothing selected".
   const selectedFarmer = openFarmerId
-    ? farmers.find((f) => f?.user?.id === openFarmerId) ?? null
+    ? farmers.find((f) => farmerId(f) === openFarmerId) ?? null
     : null;
 
   const closeSelection = () => {
@@ -62,15 +85,22 @@ function AdminReviewContent() {
     setDismissedDeepLink(true);
   };
 
-  const handleReview = async (farmerId: string, status: 'APPROVED' | 'REJECTED') => {
+  const handleReview = async (id: string | undefined, status: 'APPROVED' | 'REJECTED') => {
+    // Previously this received `selectedFarmer.user.id` — always undefined — and submitted it, so
+    // the request went out against no farmer at all. Refusing is the honest failure: an approval
+    // that silently applies to nobody is worse than one that says it could not be sent.
+    if (!id) {
+      notify.error('Could not identify this application. Reload the page and try again.');
+      return;
+    }
     if (status === 'REJECTED' && !rejectionReason.trim()) {
       notify.error('Please provide a reason for rejection.');
       return;
     }
-    
+
     try {
       await reviewMutation.mutateAsync({
-        id: farmerId,
+        id,
         status,
         reason: status === 'REJECTED' ? rejectionReason : undefined
       });
@@ -89,7 +119,7 @@ function AdminReviewContent() {
     const term = searchTerm.trim().toLowerCase();
     if (!term) return farmers;
     return farmers.filter((f) =>
-      [f?.user?.firstName, f?.user?.lastName, f?.user?.email].some(
+      [f?.firstName, f?.lastName, f?.email].some(
         (field) => typeof field === 'string' && field.toLowerCase().includes(term),
       ),
     );
@@ -144,22 +174,22 @@ function AdminReviewContent() {
             ) : (
               <div className="space-y-2">
                 {filteredFarmers?.map((farmer: any) => (
-                  <button 
-                    key={farmer?.user?.id}
-                    onClick={() => setChosenFarmerId(farmer?.user?.id ?? null)}
+                  <button
+                    key={farmerId(farmer)}
+                    onClick={() => setChosenFarmerId(farmerId(farmer) ?? null)}
                     className={`w-full text-left p-4 rounded-xl border transition-all ${
-                      selectedFarmer?.user?.id === farmer?.user?.id 
-                        ? 'border-amber-500 bg-amber-50 shadow-sm' 
+                      farmerId(selectedFarmer) === farmerId(farmer)
+                        ? 'border-amber-500 bg-amber-50 shadow-sm'
                         : 'border-transparent hover:border-line hover:bg-subtle'
                     }`}
                   >
                     <div className="flex justify-between items-center mb-1">
-                      <span className="font-semibold text-content">{farmer?.user?.firstName ?? 'Unnamed'} {farmer?.user?.lastName ?? ''}</span>
-                      <ChevronRight className={`w-4 h-4 ${selectedFarmer?.user?.id === farmer?.user?.id ? 'text-amber-500' : 'text-faint'}`} />
+                      <span className="font-semibold text-content">{farmerName(farmer)}</span>
+                      <ChevronRight className={`w-4 h-4 ${farmerId(selectedFarmer) === farmerId(farmer) ? 'text-amber-500' : 'text-faint'}`} />
                     </div>
                     <div className="text-sm text-muted truncate flex items-center gap-1.5">
                       <FileText className="w-3.5 h-3.5" />
-                      Score: {Math.round(farmer?.profile?.vulnerabilityScore || 0)}
+                      {farmer?.email || 'No email provided'}
                     </div>
                   </button>
                 ))}
@@ -175,10 +205,10 @@ function AdminReviewContent() {
               <div className="p-6 border-b border-line bg-subtle/50 flex justify-between items-start">
                 <div>
                   <h2 className="text-2xl font-bold text-content mb-1">
-                    {selectedFarmer?.user?.firstName ?? 'Unnamed'} {selectedFarmer?.user?.lastName ?? ''}
+                    {farmerName(selectedFarmer)}
                   </h2>
                   <p className="text-muted text-sm">
-                    {selectedFarmer?.user?.email || 'No email provided'} • {selectedFarmer?.user?.phone || 'No phone provided'}
+                    {selectedFarmer?.email || 'No email provided'} • {selectedFarmer?.phone || 'No phone provided'}
                   </p>
                 </div>
                 <div className="bg-amber-100 text-amber-800 px-4 py-2 rounded-xl text-center">
@@ -207,11 +237,18 @@ function AdminReviewContent() {
                     </ul>
                   </div>
                   <div>
-                    <h3 className="text-sm font-bold text-faint uppercase tracking-wider mb-3">Farm Details</h3>
+                    <h3 className="text-sm font-bold text-faint uppercase tracking-wider mb-3">
+                      Farm Details
+                      {(selectedFarmer?.farms?.length ?? 0) > 1 && (
+                        <span className="ml-2 normal-case font-medium text-muted">
+                          (first of {selectedFarmer.farms.length})
+                        </span>
+                      )}
+                    </h3>
                     <ul className="space-y-3">
-                      <li className="flex flex-col"><span className="text-xs text-muted">Land Tenure</span><span className="font-medium capitalize">{selectedFarmer?.profile?.landTenure || 'N/A'}</span></li>
-                      <li className="flex flex-col"><span className="text-xs text-muted">Farm Size</span><span className="font-medium">{selectedFarmer?.profile?.farmSize || 0} ha</span></li>
-                      <li className="flex flex-col"><span className="text-xs text-muted">Location</span><span className="font-medium">{selectedFarmer?.profile?.lga || 'Unknown LGA'}, {selectedFarmer?.profile?.state || 'Unknown State'}</span></li>
+                      <li className="flex flex-col"><span className="text-xs text-muted">Land Tenure</span><span className="font-medium capitalize">{primaryFarm(selectedFarmer).landTenure || 'N/A'}</span></li>
+                      <li className="flex flex-col"><span className="text-xs text-muted">Farm Size</span><span className="font-medium">{primaryFarm(selectedFarmer).farmSize ? `${primaryFarm(selectedFarmer).farmSize} ha` : 'N/A'}</span></li>
+                      <li className="flex flex-col"><span className="text-xs text-muted">Location</span><span className="font-medium">{[primaryFarm(selectedFarmer).lga, primaryFarm(selectedFarmer).state].filter(Boolean).join(', ') || 'No location recorded'}</span></li>
                     </ul>
                   </div>
                   <div>
@@ -240,7 +277,7 @@ function AdminReviewContent() {
                 </div>
                 <div className="flex gap-4">
                   <button
-                    onClick={() => handleReview(selectedFarmer?.user?.id, 'APPROVED')}
+                    onClick={() => handleReview(farmerId(selectedFarmer), 'APPROVED')}
                     disabled={reviewMutation.isPending || reviewMutation.isSuccess}
                     className="flex-1 bg-green-600 hover:bg-green-700 text-white py-3 rounded-xl font-bold flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
                   >
@@ -248,7 +285,7 @@ function AdminReviewContent() {
                     {reviewMutation.isSuccess ? "Approved" : "Approve Application"}
                   </button>
                   <button
-                    onClick={() => handleReview(selectedFarmer?.user?.id, 'REJECTED')}
+                    onClick={() => handleReview(farmerId(selectedFarmer), 'REJECTED')}
                     disabled={reviewMutation.isPending || reviewMutation.isSuccess}
                     className="flex-1 bg-surface border border-red-200 text-red-600 hover:bg-red-50 py-3 rounded-xl font-bold flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
                   >
