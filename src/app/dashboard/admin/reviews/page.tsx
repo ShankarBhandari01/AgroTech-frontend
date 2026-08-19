@@ -11,6 +11,7 @@ import {
   Loader2, CheckCircle2, XCircle, Search, Clock, FileText, ChevronRight, MapPin, ImageOff, ShieldCheck,
 } from 'lucide-react';
 import { useNotify } from '@/lib/notifications/useNotify';
+import { useConfirm } from '@/components/dialog-box/ConfirmDialogProvider';
 import { resolveMediaSrc } from '@/lib/services/dashboard-api.service';
 import nextDynamic from 'next/dynamic';
 
@@ -81,8 +82,19 @@ const mappableFarms = (farms: any[]) =>
     }))
     .filter((f) => (f.latitude != null && f.longitude != null) || f.boundary.length > 0);
 
-/** Initials on a tinted disc — the same fallback the user directory and composer already use. */
+/**
+ * Initials on a tinted disc — the same fallback the user directory and composer already use.
+ *
+ * A missing `src` was handled; a `src` that fails to LOAD was not, and the browser's broken-image
+ * glyph is what showed instead. That is why the queue looked like it had no fallback while the
+ * detail panel did: the two read the picture from different payloads, so a farmer whose stored key
+ * no longer resolves broke on one side and fell back on the other.
+ *
+ * Failure is tracked against the specific URL rather than as a boolean, so pointing the same
+ * avatar at a different picture retries instead of staying broken.
+ */
 function Avatar({ src, name, size = 'sm' }: { src?: string; name: string; size?: 'sm' | 'lg' }) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const box = size === 'lg' ? 'h-14 w-14 rounded-2xl text-lg' : 'h-9 w-9 rounded-full text-xs';
   const initials = name
     .split(' ')
@@ -92,9 +104,16 @@ function Avatar({ src, name, size = 'sm' }: { src?: string; name: string; size?:
     .join('')
     .toUpperCase();
 
-  if (src) {
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img src={src} alt="" className={`${box} shrink-0 border border-line object-cover`} />;
+  if (src && failedSrc !== src) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={src}
+        alt=""
+        onError={() => setFailedSrc(src)}
+        className={`${box} shrink-0 border border-line object-cover`}
+      />
+    );
   }
   return (
     <div className={`${box} flex shrink-0 items-center justify-center border border-primary/20 bg-primary-soft font-semibold text-primary-strong`}>
@@ -134,6 +153,7 @@ function AdminReviewContent() {
   const [isRejecting, setIsRejecting] = useState(false);
 
   const notify = useNotify();
+  const { confirm } = useConfirm();
   const router = useRouter();
   const searchParams = useSearchParams();
   const { data: queryResult, isLoading, error } = useRankedFarmersQuery(undefined, 'PENDING');
@@ -188,6 +208,21 @@ function AdminReviewContent() {
     if (status === 'REJECTED' && !rejectionReason.trim()) {
       notify.error('Please provide a reason for rejection.');
       return;
+    }
+
+    // Approving is one click on a decision that admits somebody to the platform and cannot be taken
+    // back from this screen, so it asks first — and names the farmer, because the thing worth
+    // catching is approving the wrong row, which a generic "are you sure" would not surface.
+    // Rejection does not get a second dialog: it already requires opening the reject panel and
+    // writing a reason before Confirm rejection becomes available.
+    if (status === 'APPROVED') {
+      const ok = await confirm({
+        title: 'Approve this registration?',
+        description: `${farmerName(person)} will be approved and gain access to the platform.`,
+        confirmText: 'Yes, approve',
+        cancelText: 'No, go back',
+      });
+      if (!ok) return;
     }
 
     try {
