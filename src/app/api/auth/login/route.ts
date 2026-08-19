@@ -1,3 +1,4 @@
+import { trustedClientIp } from "@/lib/client-ip";
 import { NextResponse } from "next/server";
 import { createSession } from "@/lib/session";
 import { getServerAuthApi } from "@/lib/server/api";
@@ -20,10 +21,12 @@ export async function POST(request: Request) {
   try {
     const credentials = await request.json();
     const userAgent = request.headers.get("user-agent") || "Unknown Device";
-    const ipAddress =
-      request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-      request.headers.get("x-real-ip") ||
-      "127.0.0.1";
+    // The trustworthy entry, not the leftmost one, and never a stand-in. This value is forwarded
+    // to the backend as X-Forwarded-For and stored as the sign-in record's IP, so the leftmost
+    // entry — which the caller controls — would put an address of their choosing into the audit
+    // trail. Falling back to "127.0.0.1" was worse still: it recorded a specific, plausible,
+    // untrue address as fact. Null means unknown, and the backend says so.
+    const ipAddress = trustedClientIp(request.headers);
 
     const authApi = getServerAuthApi({ userAgent, ipAddress });
     const response = (await authApi.login(

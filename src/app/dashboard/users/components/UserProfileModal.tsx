@@ -11,6 +11,7 @@ import { useCurrentUser } from '@/lib/queries/login/auth';
 import { useRBAC } from '@/lib/core/useRBAC';
 import { useQueryClient } from '@tanstack/react-query';
 import { FarmerRiskAssessment } from '@/components/farmers/FarmerRiskAssessment';
+import { ActivityTimeline } from './ActivityTimeline';
 import nextDynamic from 'next/dynamic';
 
 // ssr:false is required, not stylistic — Leaflet reaches for `window` at module scope.
@@ -509,17 +510,7 @@ export function UserProfileModal({
                         ) : userActivities.length === 0 ? (
                           <p className="text-xs text-faint italic py-2">No recent activity recorded.</p>
                         ) : (
-                          <div className="space-y-3 max-h-72 overflow-y-auto pr-1">
-                            {userActivities.map((act: any) => (
-                              <div key={act.id} className="flex items-start justify-between bg-subtle p-3 rounded-2xl border border-line text-xs">
-                                <div className="space-y-1">
-                                  <span className="font-semibold text-content bg-surface px-2 py-0.5 rounded-md border border-line/80">{String(act.action || '').replace(/_/g, ' ')}</span>
-                                  <p className="text-muted text-[11px] font-mono">{act.ipAddress || '127.0.0.1'}</p>
-                                </div>
-                                <span className="text-[11px] font-medium text-faint shrink-0">{new Date(act.createdAt).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}</span>
-                              </div>
-                            ))}
-                          </div>
+                          <ActivityTimeline activities={userActivities} />
                         )}
                       </Card>
 

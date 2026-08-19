@@ -3,6 +3,7 @@ import { ErrorHandler } from "../core/error-handler";
 import { ApiResponse, ExtensionWorkerReportItem, InterventionItem } from "@/types";
 import { getFarmerService } from "./index";
 import { normalizeFarm } from "./farmers-api.service";
+import type { UserActivity } from "../activity/describe-activity";
 
 /**
  * Adapts the backend's flat farmer_profiles row (from /admin-dashboard/farmers/ranked) to the
@@ -763,9 +764,9 @@ export class DashboardApiService {
     }
   }
 
-  async getUserActivity(userId: string, limit = 20): Promise<any[]> {
+  async getUserActivity(userId: string, limit = 20): Promise<UserActivity[]> {
     try {
-      const res = await this.httpClient.get<ApiResponse<any[], unknown>>(`/admin-dashboard/users/${userId}/activity?limit=${limit}`);
+      const res = await this.httpClient.get<ApiResponse<UserActivity[], unknown>>(`/admin-dashboard/users/${userId}/activity?limit=${limit}`);
       return res.data.data;
     } catch (error: any) {
       throw ErrorHandler.handle(error);

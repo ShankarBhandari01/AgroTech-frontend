@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/session";
 import { isSafeSegment } from "@/lib/proxy-path";
+import { trustedClientIp } from "@/lib/client-ip";
 
 /**
  * Generic backend proxy — every client-side call to the Kotlin API goes through this single
@@ -24,6 +25,12 @@ const HOP_BY_HOP_REQUEST_HEADERS = new Set([
   // Never forwarded from the client: the proxy is the sole authority on who the caller is.
   "authorization",
   "x-tenant",
+  // Same principle, and it is not only cosmetic. The backend records these in the audit trail and
+  // keys its per-IP rate limit on them, so a value the caller chose would put addresses of their
+  // invention into an audit log, and would let them evade the login rate limit by sending a
+  // different one every request. Stripped here and re-set below from Vercel's own value.
+  "x-forwarded-for",
+  "x-real-ip",
 ]);
 
 const HOP_BY_HOP_RESPONSE_HEADERS = new Set([
@@ -58,6 +65,13 @@ async function forward(request: NextRequest, path: string[]): Promise<NextRespon
   const tenant = process.env.NEXT_PUBLIC_TENANT;
   if (tenant) {
     headers["X-Tenant"] = tenant;
+  }
+
+  // The caller's real address, forwarded under our own authority rather than theirs.
+  const clientIp = trustedClientIp(request.headers);
+  if (clientIp) {
+    headers["X-Forwarded-For"] = clientIp;
+    headers["X-Real-IP"] = clientIp;
   }
 
   const hasBody = !["GET", "HEAD"].includes(request.method);
