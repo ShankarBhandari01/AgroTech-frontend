@@ -9,6 +9,7 @@ import FormInput from '../register/FormInput';
 import PasswordInput from '../register/PasswordInput';
 import { useLoginMutation } from '../../../lib/queries/login/auth';
 import { enqueueSnackbar } from 'notistack';
+import { ReleaseBadge } from '@/components/ReleaseBadge';
 
 const initialValues: LoginFormValues = {
   email: '',
@@ -113,7 +114,7 @@ const LoginForm: React.FC = () => {
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
             <span>Operational across 7 Primary Monitored Zones</span>
           </div>
-          <span className="font-mono text-[11px]">v2.4.0 PRO</span>
+          <ReleaseBadge variant="full" />
         </div>
       </div>
 

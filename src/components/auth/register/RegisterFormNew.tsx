@@ -13,6 +13,7 @@ import PasswordStrength from './PasswordStrength';
 import FarmerPilotFields from './FarmerPilotFields';
 import { useRegisterMutation } from '@/lib/queries';
 import { useNotify } from '../../../lib/notifications/useNotify';
+import { ReleaseBadge } from '@/components/ReleaseBadge';
 
 // Farmer only, for now.
 //
@@ -182,7 +183,7 @@ const RegisterFormNew: React.FC = () => {
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
             <span>Join 48,000+ monitored agricultural users</span>
           </div>
-          <span className="font-mono text-[11px]">v2.4.0 PRO</span>
+          <ReleaseBadge variant="full" />
         </div>
       </div>
 
