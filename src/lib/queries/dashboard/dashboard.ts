@@ -457,6 +457,29 @@ export function useRankedFarmersQuery(lga?: string, status?: string, page = 1, l
   });
 }
 
+/**
+ * The same endpoint the User Management profile reads, so the review screen shows the same facts
+ * about a farmer rather than a second, thinner version of them — reference number, residential
+ * address, every profile field and every farm.
+ *
+ * `retry: false` because the interesting failure is a 403: this page is gated on farmers:review,
+ * while the detail route wants users:read or farmers:read. A reviewer who holds only the former
+ * should see the list row's fields, not a spinner retrying a refusal.
+ */
+export function useUserDetailQuery(userId?: string | null, config?: QueryConfig<any, Error>) {
+  return useQuery<any, Error>({
+    queryKey: ["user-detail", userId],
+    queryFn: async () => {
+      if (!userId) return null;
+      return await getDashboardApiService().getUserDetail(userId);
+    },
+    enabled: !!userId,
+    retry: false,
+    staleTime: 60 * 1000,
+    ...config,
+  });
+}
+
 export function useReviewFarmerMutation() {
   const queryClient = useQueryClient();
   return useMutation<any, Error, { id: string; status: 'APPROVED' | 'REJECTED'; reason?: string }>({
