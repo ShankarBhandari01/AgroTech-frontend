@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { getDashboardApiService } from "@/lib/services";
 import type { UserStats } from "@/lib/services/dashboard-api.service";
+import type { UserActivity } from "@/lib/activity/describe-activity";
 import { ActiveAlertsView, ExtensionWorkerReportItem, InterventionItem } from "@/types";
 import { QueryConfig } from "../types";
 import { queryKeys } from "../query-keys";
@@ -703,8 +704,8 @@ export function useAssignPermissionMutation() {
     });
   }
 
-  export function useUserActivityQuery(userId?: string, limit = 20, config?: QueryConfig<any[], Error>) {
-    return useQuery<any[], Error>({
+  export function useUserActivityQuery(userId?: string, limit = 20, config?: QueryConfig<UserActivity[], Error>) {
+    return useQuery<UserActivity[], Error>({
       queryKey: ["admin", "user-activity", userId, limit],
       queryFn: async () => {
         if (!userId) return [];
