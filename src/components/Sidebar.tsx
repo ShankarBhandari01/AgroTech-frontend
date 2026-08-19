@@ -35,6 +35,7 @@ import { useConfirm } from './dialog-box/ConfirmDialogProvider';
 import { motion, AnimatePresence } from 'framer-motion';
 
 import { useRBAC } from '@/lib/core/useRBAC';
+import { ReleaseBadge } from '@/components/ReleaseBadge';
 
 /**
  * The desktop collapse preference, stored in localStorage and exposed as an external store so it
@@ -345,9 +346,7 @@ export default function Sidebar() {
                   alt="FarmerXential Logo"
                   className="h-8 md:h-9 w-auto max-w-[130px] md:max-w-[135px] object-contain filter brightness-110 contrast-105 drop-shadow-md shrink min-w-0"
                 />
-                <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 uppercase tracking-wider shrink-0">
-                  PRO
-                </span>
+                <ReleaseBadge />
               </div>
             ) : (
               <img src="/logo-icon.svg" alt="FarmerXential Icon" className="h-9 w-9 object-contain filter brightness-110 contrast-105 drop-shadow-md" />
