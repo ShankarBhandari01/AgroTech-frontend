@@ -22,7 +22,14 @@ import Script from 'next/script';
  */
 export function ClarityAnalytics() {
   const projectId = process.env.NEXT_PUBLIC_CLARITY_ID;
-  if (!projectId) return null;
+
+  // Production only, regardless of whether an id is configured locally. A development session is a
+  // developer clicking through admin screens — seeded farmers, half-typed drafts, the same NIN
+  // entered eleven times — and none of that is user behaviour worth recording. It also means real
+  // farmer data from a local database stops being uploaded to a third party as a side effect of
+  // having the id in a .env file, which is the NDPR exposure described above with none of the
+  // product benefit.
+  if (!projectId || process.env.NODE_ENV !== 'production') return null;
 
   return (
     <Script id="microsoft-clarity" strategy="afterInteractive">
