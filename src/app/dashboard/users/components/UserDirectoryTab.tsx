@@ -1,5 +1,5 @@
 import React from 'react';
-import { Users, UserCheck, UserX, Activity, Search, Plus, Edit2, Trash2, ShieldOff, PowerOff, CheckCircle2, XCircle, Loader2, AlertTriangle, ArrowDownWideNarrow, Sprout, ShieldCheck, Briefcase, Clock, ShieldAlert } from 'lucide-react';
+import { Users, UserCheck, UserX, Activity, Search, Plus, Edit2, Trash2, ShieldOff, PowerOff, CheckCircle2, XCircle, Loader2, AlertTriangle, ArrowDownWideNarrow, Sprout, ShieldCheck, Briefcase, Clock, ShieldAlert, ClipboardList } from 'lucide-react';
 import { PermissionGuard } from '@/components/auth/PermissionGuard';
 import { useRBAC } from '@/lib/core/useRBAC';
 import { useCurrentUser } from '@/lib/queries/login/auth';
@@ -186,7 +186,8 @@ export function UserDirectoryTab({
   sortByRisk, setSortByRisk, highRiskOnly, setHighRiskOnly, pendingOnly, setPendingOnly, page, setPage, limit,
   handleOpenUserModal, handleOpenProfile, handleToggleStatus, handleRevokeSession, handleDeleteUser,
   hasActiveSession, isOnline, prefetchUserDetail, directoryPrivileged = true, stats,
-  workerPendingCount = 0, workerTotalCount = 0
+  workerPendingCount = 0, workerTotalCount = 0,
+  draftCount = 0, onOpenDrafts,
 }: any) {
   // Filtering to a single people-type turns on that type's inline column (farmer risk/plots or
   // worker region/caseload). Any other filter keeps the plain identity columns.
@@ -215,7 +216,21 @@ export function UserDirectoryTab({
       {/* Header action: admins (users:create) get "Add User" (full type picker); a farmers:create-only
           user (e.g. an extension worker) gets "Register Farmer" — the composer auto-presets FARMER. */}
       {createLabel && (
-        <div className="flex justify-end mb-6">
+        <div className="flex justify-end items-center gap-2 mb-6">
+          {/* Only shown when there is something to come back to — an always-visible "Drafts (0)"
+              is a permanent reminder of nothing. */}
+          {draftCount > 0 && onOpenDrafts && (
+            <button
+              onClick={onOpenDrafts}
+              className="inline-flex items-center gap-2 rounded-lg border border-line bg-surface px-4 py-2 text-sm font-medium text-content hover:bg-subtle transition-colors active:scale-95"
+            >
+              <ClipboardList className="h-4 w-4 text-primary" />
+              Drafts
+              <span className="rounded-full bg-primary-soft text-primary-strong text-[10px] font-bold px-1.5 py-0.5">
+                {draftCount}
+              </span>
+            </button>
+          )}
           <button
             onClick={() => handleOpenUserModal()}
             className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-fg shadow-sm hover:bg-primary-strong focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-app transition-colors active:scale-95"

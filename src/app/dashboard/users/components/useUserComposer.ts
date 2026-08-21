@@ -74,7 +74,25 @@ const roleNamesOf = (user: any): string[] =>
 const clean = (v: string) => (v.trim() ? v.trim() : undefined);
 const toInt = (v: string) => (v.trim() ? parseInt(v, 10) : undefined);
 
-export function useUserComposer(editingUser?: any | null, initialRoles?: string[]) {
+/**
+ * A resumed draft: exactly the state this hook last held, as saved by the autosave. Not the create
+ * payload — that one is trimmed and normalised, and resuming from it would quietly discard the
+ * half-typed fields the person stopped in the middle of.
+ */
+export interface DraftSnapshot {
+  person?: PersonState;
+  residential?: ResidentialState;
+  roles?: string[];
+  farmer?: FarmerState;
+  extension?: ExtensionState;
+  office?: OfficeState;
+}
+
+export function useUserComposer(
+  editingUser?: any | null,
+  initialRoles?: string[],
+  draft?: DraftSnapshot | null,
+) {
   const isEdit = !!editingUser;
 
   // Roles this actor may create (permission-derived). When they can create exactly one type we skip
@@ -85,6 +103,7 @@ export function useUserComposer(editingUser?: any | null, initialRoles?: string[
   const hasRoleChoice = !editingUser && !(initialRoles && initialRoles.length) && creatableRoles.length > 1;
 
   const [person, setPerson] = useState<PersonState>(() => {
+    if (draft?.person) return { ...emptyPerson(), ...draft.person };
     if (!editingUser) return emptyPerson();
     return { firstName: editingUser.firstName || '', lastName: editingUser.lastName || '', email: editingUser.email || '', phone: editingUser.phone || '', password: '', profilePicture: editingUser.profilePicture || '' };
   });
@@ -94,6 +113,7 @@ export function useUserComposer(editingUser?: any | null, initialRoles?: string[
   const officeObj = editingUser?.officeProfile || editingUser?.office_profile || editingUser?.officeUserProfile || editingUser?.profile || {};
 
   const [residential, setResidential] = useState<ResidentialState>(() =>
+    draft?.residential ? { ...emptyResidential(), ...draft.residential } :
     editingUser
       ? { address: editingUser.address || '', state: editingUser.state || farmerObj.state || '', lga: editingUser.lga || farmerObj.lga || '' }
       : emptyResidential());
@@ -101,6 +121,7 @@ export function useUserComposer(editingUser?: any | null, initialRoles?: string[
   // Edit → the user's existing roles; create → a preset (e.g. "Register Farmer"/"Add Extension Worker")
   // if given; else auto-select when only one role is creatable, otherwise empty (the picker will show).
   const [roles, setRoles] = useState<string[]>(() => {
+    if (draft?.roles?.length) return draft.roles;
     if (editingUser) return roleNamesOf(editingUser);
     if (initialRoles && initialRoles.length) return initialRoles;
     if (creatableRoles.length === 1) return [creatableRoles[0]];
@@ -108,6 +129,10 @@ export function useUserComposer(editingUser?: any | null, initialRoles?: string[
   });
 
   const [farmer, setFarmer] = useState<FarmerState>(() => {
+    if (draft?.farmer) {
+      const farms = draft.farmer.farms?.length ? draft.farmer.farms : [createFarmDraft()];
+      return { ...emptyFarmer(), ...draft.farmer, farms };
+    }
     if (!editingUser) return emptyFarmer();
     const existing = (farmerObj.farms || editingUser.farms || []).map(farmToDraft);
     return {
@@ -120,6 +145,7 @@ export function useUserComposer(editingUser?: any | null, initialRoles?: string[
   });
 
   const [extension, setExtension] = useState<ExtensionState>(() => {
+    if (draft?.extension) return { ...emptyExtension(), ...draft.extension };
     if (!editingUser) return emptyExtension();
     const regionId = extObj.regionId || extObj.region_id || (typeof extObj.region === 'object' ? extObj.region?.id : '') || '';
     // The detail endpoint returns `specialtyIds` directly; fall back to a nested `specialties` list.
@@ -130,10 +156,13 @@ export function useUserComposer(editingUser?: any | null, initialRoles?: string[
   });
 
   const [office, setOffice] = useState<OfficeState>(() =>
+    draft?.office ? { ...emptyOffice(), ...draft.office } :
     editingUser
       ? { employeeCode: officeObj.employeeCode || '', jobTitle: officeObj.jobTitle || officeObj.job_title || '', department: officeObj.department || '', designation: officeObj.designation || '' }
       : emptyOffice());
 
+  // Resuming lands on the step they left. Without this, "continue" means "start again and scroll",
+  // which is most of the reason a half-finished form gets abandoned twice.
   const [step, setStep] = useState(0);
   const [personErrors, setPersonErrors] = useState<Partial<Record<keyof PersonState, string>>>({});
   const [rolesError, setRolesError] = useState<string | undefined>();
@@ -271,6 +300,34 @@ export function useUserComposer(editingUser?: any | null, initialRoles?: string[
     return Object.keys(p).length ? p : undefined;
   }, [roles, farmer, extension, office]);
 
+  /**
+   * What the autosave persists: this hook's own state, verbatim.
+   *
+   * NOT buildCreatePayload() — that trims, drops blanks and coerces numbers, so a resumed draft
+   * would come back with the half-typed fields silently cleaned away. A draft is incomplete by
+   * definition; the point is to restore what was actually on screen.
+   */
+  const snapshot = useMemo(
+    () => ({ person, residential, roles, farmer, extension, office }),
+    [person, residential, roles, farmer, extension, office],
+  );
+
+  /**
+   * Has anyone typed anything yet? An untouched dialog must not create a draft — otherwise every
+   * opened-and-closed composer leaves a row, and the drafts list becomes a graveyard nobody trusts.
+   * A preselected role does not count as input; it was chosen for them.
+   */
+  const isDirty = useMemo(() => {
+    const touched = (o: Record<string, any>) =>
+      Object.values(o).some((v) => (typeof v === 'string' ? v.trim() !== '' : Array.isArray(v) ? v.length > 0 : false));
+    if (touched(person) || touched(residential) || touched(office) || touched(extension)) return true;
+    const { farms, ...farmerFields } = farmer;
+    if (touched(farmerFields)) return true;
+    return farms.some((plot: any) =>
+      Object.entries(plot).some(([k, v]) =>
+        k !== 'uid' && (typeof v === 'string' ? v.trim() !== '' : Array.isArray(v) ? v.length > 0 : v != null)));
+  }, [person, residential, farmer, extension, office]);
+
   const buildCreatePayload = useCallback(() => ({
     firstName: person.firstName.trim(),
     lastName: person.lastName.trim(),
@@ -307,5 +364,6 @@ export function useUserComposer(editingUser?: any | null, initialRoles?: string[
     personErrors, rolesError, extensionError, farmerError, farmErrors, residentialError,
     setPerson, setResidential, setFarmer, setExtension, setOffice, toggleRole,
     next, back, goToStep, validateAll, buildCreatePayload, buildUpdatePayload,
+    snapshot, isDirty, setStep,
   };
 }

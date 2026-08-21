@@ -20,6 +20,8 @@ import { useSnackbar } from "notistack";
 import { UserDirectoryTab } from "./components/UserDirectoryTab";
 import { RolesPermissionsTab } from "./components/RolesPermissionsTab";
 import { UserComposer } from "./components/UserComposer";
+import { DraftsPanel } from "./components/DraftsPanel";
+import { useRegistrationDraftsQuery } from "@/lib/queries/drafts/registration-drafts";
 import { UserProfileModal } from "./components/UserProfileModal";
 import { AuditLogsTab } from "./components/AuditLogsTab";
 import { OnlineUsersTab } from "./components/OnlineUsersTab";
@@ -58,6 +60,10 @@ export default function UsersPage() {
   const [limit, setLimit] = useState(10);
   const [isUserModalOpen, setIsUserModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<any>(null);
+  const [isDraftsPanelOpen, setIsDraftsPanelOpen] = useState(false);
+  /** Set when resuming; cleared on close so the next "Add User" starts blank rather than reopening it. */
+  const [resumeDraft, setResumeDraft] = useState<any>(null);
+  const { data: drafts = [] } = useRegistrationDraftsQuery();
   const [isUserProfileModalOpen, setIsUserProfileModalOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<any>(null);
 
@@ -385,6 +391,8 @@ export default function UsersPage() {
             setPage={setPage}
             limit={limit}
             handleOpenUserModal={handleOpenUserModal}
+            draftCount={drafts.length}
+            onOpenDrafts={() => setIsDraftsPanelOpen(true)}
             handleOpenProfile={handleOpenProfile}
             handleToggleStatus={handleToggleStatus}
             handleRevokeSession={handleRevokeSession}
@@ -478,8 +486,21 @@ export default function UsersPage() {
           profile → edit hand-off. Owns its own state + create/update mutations. */}
       <UserComposer
         open={isUserModalOpen}
-        onClose={() => setIsUserModalOpen(false)}
+        onClose={() => { setIsUserModalOpen(false); setResumeDraft(null); }}
         editingUser={editingUser}
+        resumeDraft={resumeDraft}
+      />
+
+      <DraftsPanel
+        open={isDraftsPanelOpen}
+        onClose={() => setIsDraftsPanelOpen(false)}
+        onResume={(draft) => {
+          // A resumed draft is always a CREATE — clear any user being edited, or the composer would
+          // hydrate from them instead.
+          setEditingUser(null);
+          setResumeDraft(draft);
+          setIsUserModalOpen(true);
+        }}
       />
 
       <CreateRoleModal 
