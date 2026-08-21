@@ -18,7 +18,9 @@ import { useCreatableRoles } from '@/lib/core/useRBAC';
 import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
 import { useRegionsQuery, useSpecialtiesQuery, useCreateUserMutation, useUpdateUserMutation } from '@/lib/queries/dashboard/dashboard';
 import nextDynamic from 'next/dynamic';
-import { StepKey, useUserComposer } from './useUserComposer';
+import { DraftSnapshot, StepKey, useUserComposer } from './useUserComposer';
+import { useRegistrationDraftAutosave } from './useRegistrationDraftAutosave';
+import { DraftSaveIndicator } from './DraftSaveIndicator';
 
 // ssr:false is required, not stylistic — Leaflet reaches for `window` at module scope.
 const FarmReviewMap = nextDynamic(() => import('./FarmReviewMap'), {
@@ -53,6 +55,13 @@ interface UserComposerProps {
   editingUser?: any | null;
   /** Preset roles for a fresh create (e.g. the "Add Extension Worker" shortcut). Ignored on edit. */
   initialRoles?: string[];
+  /** Resuming a saved draft: its id, version, the state it held, and the step it was left on. */
+  resumeDraft?: {
+    id: string;
+    version: number;
+    snapshot: DraftSnapshot;
+    currentStep: number;
+  } | null;
 }
 
 /**
@@ -62,14 +71,23 @@ interface UserComposerProps {
  *    content pane that uses the horizontal space, so an admin changing one thing isn't marched through
  *    a linear flow. Both shells render the SAME section bodies from one `useUserComposer` state.
  */
-export function UserComposer({ open, onClose, editingUser, initialRoles }: UserComposerProps) {
-  // Re-mount per open/user so the hook re-initialises (fresh for create, hydrated for edit).
+export function UserComposer({ open, onClose, editingUser, initialRoles, resumeDraft }: UserComposerProps) {
+  // Re-mount per open/user/draft so the hook re-initialises (fresh for create, hydrated for edit or
+  // for a resumed draft — the key is what makes "resume a different draft" actually re-hydrate).
   if (!open) return null;
-  return <UserComposerInner key={editingUser?.id || 'new'} onClose={onClose} editingUser={editingUser} initialRoles={initialRoles} />;
+  return (
+    <UserComposerInner
+      key={editingUser?.id || resumeDraft?.id || 'new'}
+      onClose={onClose}
+      editingUser={editingUser}
+      initialRoles={initialRoles}
+      resumeDraft={resumeDraft}
+    />
+  );
 }
 
-function UserComposerInner({ onClose, editingUser, initialRoles }: { onClose: () => void; editingUser?: any | null; initialRoles?: string[] }) {
-  const f = useUserComposer(editingUser, initialRoles);
+function UserComposerInner({ onClose, editingUser, initialRoles, resumeDraft }: { onClose: () => void; editingUser?: any | null; initialRoles?: string[]; resumeDraft?: UserComposerProps['resumeDraft'] }) {
+  const f = useUserComposer(editingUser, initialRoles, resumeDraft?.snapshot ?? null);
   const { enqueueSnackbar } = useSnackbar();
   const [submitError, setSubmitError] = React.useState<string | null>(null);
   const createUser = useCreateUserMutation();
@@ -81,6 +99,24 @@ function UserComposerInner({ onClose, editingUser, initialRoles }: { onClose: ()
   const { data: regions = [] } = useRegionsQuery({ enabled: needsWorkerMeta });
   const { data: specialties = [] } = useSpecialtiesQuery({ enabled: needsWorkerMeta });
   const pending = createUser.isPending || updateUser.isPending;
+
+  // Drafts are for CREATE only: editing a user that already exists is not an unfinished
+  // registration, and autosaving it would write a draft nobody would ever submit.
+  const draftsEnabled = !f.isEdit;
+  const { draftId, saveState, flushNow, forget } = useRegistrationDraftAutosave({
+    // Null until something is typed — an untouched dialog must not leave a row behind.
+    snapshot: draftsEnabled && (f.isDirty || !!resumeDraft) ? f.snapshot : null,
+    currentStep: f.step,
+    existingId: resumeDraft?.id ?? null,
+    existingVersion: resumeDraft?.version ?? null,
+    enabled: draftsEnabled,
+  });
+
+  // One key per registration ATTEMPT, not per render and not per keystroke: it is what tells the
+  // server "this is the same intent as before" when a retry arrives. Regenerated only after a
+  // successful create (see handleSubmit), so every retry of THIS attempt — the browser's own retry
+  // interceptor included — carries the same one and can only ever produce one farmer.
+  const idempotencyKeyRef = React.useRef<string>(crypto.randomUUID());
   const isDesktop = useMediaQuery('(min-width: 1024px)');
   const twoPane = f.isEdit && isDesktop;
 
@@ -91,7 +127,15 @@ function UserComposerInner({ onClose, editingUser, initialRoles }: { onClose: ()
       if (f.isEdit) {
         await updateUser.mutateAsync({ id: editingUser.id, data: f.buildUpdatePayload() as any });
       } else {
-        await createUser.mutateAsync(f.buildCreatePayload() as any);
+        await createUser.mutateAsync({
+          data: f.buildCreatePayload(),
+          draftId,
+          idempotencyKey: idempotencyKeyRef.current,
+        } as any);
+        // The server deleted the draft inside the same transaction. Forget it here too, so a
+        // trailing debounce cannot resurrect a row for a farmer who now exists.
+        forget();
+        idempotencyKeyRef.current = crypto.randomUUID();
       }
       enqueueSnackbar(f.isEdit ? 'User updated.' : (isFarmerOnly ? 'Farmer added.' : 'User created.'), { variant: 'success' });
       onClose();
@@ -101,6 +145,16 @@ function UserComposerInner({ onClose, editingUser, initialRoles }: { onClose: ()
       // thing read as the button doing nothing. Surfaced twice on purpose: a toast for the person
       // who is watching, and an inline banner beside the button that does not time out, because
       // the correction has to be made in this form.
+      // "Already submitted" is not a failure the person caused, and it is not something they can
+      // fix in this form: the farmer exists, their intent succeeded, and the only wrong move is to
+      // leave them staring at a red banner beside a Save button they will press again.
+      const alreadyDone = /already submitted|already used|already completed/i.test(err?.message || '');
+      if (alreadyDone) {
+        forget();
+        enqueueSnackbar('That registration was already saved.', { variant: 'success' });
+        onClose();
+        return;
+      }
       const message = err?.message || 'Could not save the user. Please try again.';
       setSubmitError(message);
       enqueueSnackbar(message, { variant: 'error' });
@@ -224,7 +278,7 @@ function UserComposerInner({ onClose, editingUser, initialRoles }: { onClose: ()
           {f.isLastStep ? saveButton : (
             <button
               type="button"
-              onClick={f.next}
+              onClick={() => { void flushNow(); f.next(); }}
               className="inline-flex items-center gap-2 px-8 py-2.5 text-sm font-bold text-white bg-primary rounded-xl hover:bg-primary-strong focus:ring-4 focus:ring-primary/20 transition-all shadow-sm shadow-emerald-600/20"
             >
               Continue <ArrowRight className="w-4 h-4" />
@@ -235,7 +289,14 @@ function UserComposerInner({ onClose, editingUser, initialRoles }: { onClose: ()
       }
     >
       <div className="max-w-2xl mx-auto space-y-6">
-        <FormStepper steps={f.steps} current={f.step} onStepClick={f.goToStep} allowAll={f.isEdit} />
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex-1 min-w-0">
+            <FormStepper steps={f.steps} current={f.step} onStepClick={f.goToStep} allowAll={f.isEdit} />
+          </div>
+        </div>
+        <div className="flex justify-end -mt-3">
+          <DraftSaveIndicator state={saveState} />
+        </div>
         <SectionContent section={f.currentStep} {...content} />
       </div>
     </SlideOverPanel>

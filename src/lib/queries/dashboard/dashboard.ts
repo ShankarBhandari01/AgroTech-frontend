@@ -524,15 +524,28 @@ export function useCreateRoleMutation(
   });
 }
 
+/**
+ * Accepts either the bare payload (existing callers) or `{ data, draftId, idempotencyKey }`.
+ *
+ * The key is not optional in spirit: this client retries failed requests automatically
+ * (enableRetry, 3 attempts), so a POST that times out after the server committed would otherwise
+ * create a second farmer. Sending the key makes the retry return the first one instead.
+ */
 export function useCreateUserMutation() {
   const queryClient = useQueryClient();
   return useMutation<any, Error, any>({
-    mutationFn: async (data: any) => {
+    mutationFn: async (input: any) => {
       const api = getDashboardApiService();
-      return await api.createUser(data);
+      const isEnvelope = input && typeof input === "object" && "data" in input;
+      const data = isEnvelope ? input.data : input;
+      const draftId = isEnvelope ? input.draftId : undefined;
+      const idempotencyKey = isEnvelope ? input.idempotencyKey : undefined;
+      return await api.createUser(data, { draftId, idempotencyKey });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
+      // A submitted draft is gone server-side; drop it from the list without a refetch race.
+      queryClient.invalidateQueries({ queryKey: ["registration-drafts"] });
     },
   });
 }

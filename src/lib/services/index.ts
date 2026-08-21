@@ -13,6 +13,7 @@ import { AuthApiService } from "./auth-api.service";
 import { DashboardApiService } from "./dashboard-api.service";
 import { FarmerService } from "./farmers-api.service";
 import { NotificationsApiService } from "./notifications-api.service";
+import { RegistrationDraftsApiService } from "./registration-drafts-api.service";
 
 let httpClient: ReturnType<typeof createHttpClient> | null = null;
 let storageRepo: StorageRepository | null = null;
@@ -20,6 +21,7 @@ let authApiService: AuthApiService | null = null;
 let dashboardApiService: DashboardApiService | null = null;
 let farmerService: FarmerService | null = null;
 let notificationsApiService: NotificationsApiService | null = null;
+let registrationDraftsApiService: RegistrationDraftsApiService | null = null;
 
 export function initializeServices() {
   const baseUrl = typeof window !== "undefined"
@@ -72,6 +74,7 @@ export function initializeServices() {
   dashboardApiService = new DashboardApiService(httpClient);
   farmerService = new FarmerService(httpClient);
   notificationsApiService = new NotificationsApiService(httpClient);
+  registrationDraftsApiService = new RegistrationDraftsApiService(httpClient);
 }
 
 export function getHttpClient() {
@@ -102,6 +105,11 @@ export function getFarmerService() {
 export function getNotificationsApiService() {
   if (!notificationsApiService) initializeServices();
   return notificationsApiService!;
+}
+
+export function getRegistrationDraftsApiService() {
+  if (!registrationDraftsApiService) initializeServices();
+  return registrationDraftsApiService!;
 }
 
 // Initialize on import

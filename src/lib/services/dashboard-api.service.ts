@@ -453,9 +453,25 @@ export class DashboardApiService {
     }
   }
 
-  async createUser(data: any): Promise<any> {
+  /**
+   * [options.draftId] submits a saved registration draft — the server deletes it in the same
+   * transaction, so a stale tab cannot submit it twice.
+   *
+   * [options.idempotencyKey] is what makes a RETRY safe. This client retries automatically, and a
+   * request that timed out after the server committed is indistinguishable from one that failed;
+   * without the key the retry creates a second farmer with a second reference number.
+   */
+  async createUser(
+    data: any,
+    options?: { draftId?: string | null; idempotencyKey?: string },
+  ): Promise<any> {
     try {
-      const res = await this.httpClient.post<ApiResponse<any, unknown>>(`/admin-dashboard/users`, data);
+      const query = options?.draftId ? `?draftId=${encodeURIComponent(options.draftId)}` : "";
+      const res = await this.httpClient.post<ApiResponse<any, unknown>>(
+        `/admin-dashboard/users${query}`,
+        data,
+        options?.idempotencyKey ? { headers: { "Idempotency-Key": options.idempotencyKey } } : undefined,
+      );
       return res.data.data;
     } catch (error: any) {
       throw ErrorHandler.handle(error);
