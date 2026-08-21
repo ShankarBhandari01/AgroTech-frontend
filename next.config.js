@@ -18,11 +18,32 @@ const apiOrigins = [
     }
   });
 
-// Clarity is skipped entirely when no project id is configured, so a build without one keeps the
-// original, tighter policy rather than opening hosts nothing will call.
-const clarityEnabled = Boolean(process.env.NEXT_PUBLIC_CLARITY_ID ?? 'y4wep6lpyp');
+// Clarity is skipped unless it will actually load, so the policy never opens hosts nothing calls.
+//
+// Both conditions match ClarityAnalytics exactly — an id AND a production build. The `?? 'y4wep6lpyp'`
+// default that used to sit here made the two disagree: the component requires the environment
+// variable, so with it unset the tag never loaded while the policy opened clarity.ms anyway, and
+// the comment claiming Clarity was "skipped entirely when no project id is configured" was simply
+// not true of this line.
+const clarityEnabled =
+  process.env.NODE_ENV === 'production' && Boolean(process.env.NEXT_PUBLIC_CLARITY_ID);
 
-const connectSrc = ["'self'", ...new Set(apiOrigins), ...(clarityEnabled ? ['https://*.clarity.ms'] : [])].join(' ');
+// Cesium fetches map tiles with fetch/XHR, not <img>, so the globe's tiles are governed by
+// connect-src and NOT by the permissive img-src below. Leaflet does use <img>, which is why every
+// other map in the app worked while the globe rendered as a blank sphere, logging one
+// "Failed to obtain image tile" per tile and one CSP violation behind each of them.
+//
+// The exact host Cesium is pointed at (SentinelGlobe.tsx), not a wildcard: tile.openstreetmap.org
+// serves the globe without subdomains, and connect-src is the directive that decides where this
+// application may send requests — it should stay a list of places we actually call.
+const tileHosts = ['https://tile.openstreetmap.org'];
+
+const connectSrc = [
+  "'self'",
+  ...new Set(apiOrigins),
+  ...tileHosts,
+  ...(clarityEnabled ? ['https://*.clarity.ms'] : []),
+].join(' ');
 
 // script-src keeps 'unsafe-inline': Next injects inline bootstrap/RSC-payload scripts on every
 // page, and the theme script in layout.tsx runs before first paint.
