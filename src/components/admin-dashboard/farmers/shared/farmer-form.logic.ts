@@ -38,11 +38,16 @@ export function createFarmDraft(): FarmDraft {
 }
 
 /**
- * Hydrate an existing farm (from the API, already normalized so crops/farmCoordinates are arrays)
- * into an editable FarmDraft — used when editing a farmer outside the add-wizard. Keeps the server
- * `id` so the save upserts the same plot rather than duplicating it.
+ * Hydrate an existing farm (from the API, already normalized so farmCoordinates is an array) into an
+ * editable FarmDraft — used when editing a farmer outside the add-wizard. Keeps the server `id` so
+ * the save upserts the same plot rather than duplicating it.
+ *
+ * The form holds crop NAMES, not ids: that keeps the picker, the validation and every draft payload
+ * unchanged, and means a draft saved before crops became a foreign key still hydrates. [nameById]
+ * turns what the server now sends (`cropIds`) back into those names; a farm from an older response
+ * that still carries `crops` is read as-is.
  */
-export function farmToDraft(f: any): FarmDraft {
+export function farmToDraft(f: any, nameById?: Map<string, string>): FarmDraft {
   return {
     uid: uid(),
     id: f?.id,
@@ -53,7 +58,7 @@ export function farmToDraft(f: any): FarmDraft {
     longitude: f?.longitude != null ? String(f.longitude) : '',
     farmCoordinates: Array.isArray(f?.farmCoordinates) ? f.farmCoordinates : [],
     farmSize: f?.farmSize ?? '',
-    crops: Array.isArray(f?.crops) ? f.crops : (f?.crops ? [f.crops] : []),
+    crops: cropNames(f, nameById),
     landTenure: f?.landTenure ?? '',
     farmPhoto: f?.farmPhoto ?? '',
     photoCoords: f?.photoLat != null && f?.photoLng != null ? { lat: f.photoLat, lng: f.photoLng } : null,
@@ -159,8 +164,31 @@ const clean = (v: string): string | undefined => {
 const toInt = (v: string): number | undefined => (v.trim() ? parseInt(v, 10) : undefined);
 const toFloat = (v: string): number | undefined => (v.trim() ? parseFloat(v) : undefined);
 
-/** One FarmDraft → the backend FarmRequest shape (person-agnostic, reused by add & edit). */
-export function toFarmPayload(f: FarmDraft) {
+/**
+ * The crop names to show for a farm, from whichever shape it arrived in.
+ *
+ * `cropIds` is what the backend sends now. `crops` is the older array of names, still present in
+ * registration drafts saved before the change and in any cached response — resolving both is what
+ * stops a 30-day-old draft resuming with an empty crops box.
+ */
+export function cropNames(f: any, nameById?: Map<string, string>): string[] {
+  if (Array.isArray(f?.cropIds) && f.cropIds.length > 0) {
+    // An id with no matching reference row is dropped rather than shown as a uuid: the picker only
+    // offers real crops, so a stale id has nothing to select and nothing honest to display.
+    return f.cropIds.map((id: string) => nameById?.get(id)).filter(Boolean) as string[];
+  }
+  if (Array.isArray(f?.crops)) return f.crops;
+  return f?.crops ? [f.crops] : [];
+}
+
+/**
+ * One FarmDraft → the backend FarmRequest shape (person-agnostic, reused by add & edit).
+ *
+ * [idByName] maps the form's crop names onto `cropIds`. Names that resolve to nothing are dropped:
+ * the backend refuses an unknown id with a 400, and silently failing the whole registration because
+ * one crop was renamed would be worse than saving the rest.
+ */
+export function toFarmPayload(f: FarmDraft, idByName?: Map<string, string>) {
   return {
     id: f.id || undefined,
     state: f.state || undefined,
@@ -170,41 +198,15 @@ export function toFarmPayload(f: FarmDraft) {
     longitude: toFloat(f.longitude),
     farmCoordinates: f.farmCoordinates.length > 0 ? f.farmCoordinates : undefined,
     farmSize: clean(f.farmSize),
-    crops: f.crops,
+    cropIds: f.crops
+      .map((name) => idByName?.get(name.trim().toLowerCase()))
+      .filter(Boolean) as string[],
     landTenure: clean(f.landTenure),
     farmPhoto: clean(f.farmPhoto),
   };
 }
 
-/**
- * Assemble the create-farmer request posted to /admin-dashboard/users. Person fields stay flat under
- * `userProfile`; every plot goes in `userProfile.farms`. `address` mirrors the first plot's location
- * for the directory's address column.
- */
-export function buildCreateFarmerPayload(person: PersonDraft, farms: FarmDraft[]) {
-  const fallbackAvatar = `https://ui-avatars.com/api/?name=${encodeURIComponent(person.firstName.trim())}&background=ecfdf5&color=047857`;
-  return {
-    firstName: person.firstName.trim(),
-    lastName: person.lastName.trim(),
-    email: person.email.trim(),
-    password: person.password,
-    phone: person.phone.trim(),
-    address: clean(person.address),
-    state: clean(person.state),
-    lga: clean(person.lga),
-    userProfile: {
-      nin: clean(person.nin),
-      gender: person.gender || undefined,
-      dateOfBirth: person.dateOfBirth || undefined,
-      educationLevel: person.educationLevel || undefined,
-      status: person.status,
-      householdSize: toInt(person.householdSize),
-      dependents: toInt(person.dependents),
-      incomeBand: clean(person.incomeBand),
-      supportReceived: clean(person.supportReceived),
-      marketAccess: clean(person.marketAccess),
-      profilePicture: clean(person.profilePicture) ?? fallbackAvatar,
-      farms: farms.map(toFarmPayload),
-    },
-  };
-}
+// buildCreateFarmerPayload was here. It assembled the whole create-farmer request and had exactly
+// one caller, useAddFarmerForm, which nothing rendered: /dashboard/farmers has redirected into the
+// users directory since that page was consolidated. UserComposer is the live create-a-farmer flow
+// and builds its own body; toFarmPayload above is the part that was genuinely shared.

@@ -25,6 +25,13 @@ export const queryKeys = {
     current_intervention: () =>
       [...queryKeys.dashboard.all, "currentIntervention"] as const,
   },
+  // Reference data. The crops list is what turns a farm's cropIds into names and back — it is
+  // long-lived and identical for every user, so it is keyed without arguments and cached hard.
+  crops: {
+    all: ["crops"] as const,
+    list: () => [...queryKeys.crops.all, "list"] as const,
+  },
+
   farmers: {
     all: ["farmers"] as const,
     // Keyed on the filters too, so switching band/type refetches instead of showing the

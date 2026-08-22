@@ -7,6 +7,8 @@ import {
   useReviewFarmerMutation,
   useUserDetailQuery,
 } from '@/lib/queries/dashboard/dashboard';
+import { useCropLookup } from '@/lib/queries/crops/crops';
+import { cropNames } from '@/components/admin-dashboard/farmers/shared/farmer-form.logic';
 import {
   Loader2, CheckCircle2, XCircle, Search, Clock, FileText, ChevronRight, MapPin, ImageOff, ShieldCheck,
 } from 'lucide-react';
@@ -145,6 +147,8 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 function AdminReviewContent() {
+  // A farm's crops come back as ids into the crops reference table; this names them for display.
+  const { nameById: cropNameById } = useCropLookup();
   const [searchTerm, setSearchTerm] = useState('');
   const [rejectionReason, setRejectionReason] = useState('');
   // Rejecting is a two-step. The reason box does not exist until Reject is pressed, so a reason
@@ -501,7 +505,7 @@ function AdminReviewContent() {
                       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         {farms.map((farm: any, i: number) => {
                           const photo = resolveMediaSrc(farm.farmPhoto);
-                          const crops = Array.isArray(farm.crops) ? farm.crops : [];
+                          const crops = cropNames(farm, cropNameById);
                           return (
                             <div key={farm.id ?? i} className="overflow-hidden rounded-xl border border-line">
                               {photo ? (

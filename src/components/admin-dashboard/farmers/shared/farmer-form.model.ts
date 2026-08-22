@@ -16,10 +16,10 @@ export const NIGERIAN_STATES = [
   'Plateau', 'Rivers', 'Sokoto', 'Taraba', 'Yobe', 'Zamfara', 'FCT',
 ] as const;
 
-export const CROP_OPTIONS = [
-  'Maize', 'Groundnut', 'Rice', 'Tomato', 'Cowpea', 'Millet', 'Sesame',
-  'Cassava', 'Vegetables', 'Pepper', 'Cocoyam', 'Sorghum', 'Yam',
-] as const;
+// CROP_OPTIONS was here. Crops are now reference data: the backend keys a farm's crops on
+// `crops.id` so they can be joined to crop-health, and the list is fetched with `useCropLookup`
+// (src/lib/queries/crops/crops.ts). A hardcoded copy would offer names that resolve to no id, and
+// those crops would be dropped from the payload in silence. Seeded server-side by V48.
 
 export const EDUCATION_LEVELS = ['None', 'Primary', 'Secondary', 'Tertiary'] as const;
 

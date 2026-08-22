@@ -13,6 +13,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { FarmerRiskAssessment } from '@/components/farmers/FarmerRiskAssessment';
 import { ActivityTimeline } from './ActivityTimeline';
 import nextDynamic from 'next/dynamic';
+import { useCropLookup } from '@/lib/queries/crops/crops';
+import { cropNames } from '@/components/admin-dashboard/farmers/shared/farmer-form.logic';
 
 // ssr:false is required, not stylistic — Leaflet reaches for `window` at module scope.
 const FarmReviewMap = nextDynamic(() => import('./FarmReviewMap'), {
@@ -85,6 +87,8 @@ export function UserProfileModal({
   const { data: userActivities = [], isLoading: isLoadingActivity } = useUserActivityQuery(user?.id, 20, { enabled: isOpen && canSeeActivity && !!user?.id });
   const { data: regions = [] } = useRegionsQuery({ enabled: isOpen && isWorker });
   const { data: specialties = [] } = useSpecialtiesQuery({ enabled: isOpen && isWorker });
+  // A farm's crops come back as ids into the crops reference table; this names them for display.
+  const { nameById: cropNameById } = useCropLookup();
 
   const [active, setActive] = useState<SectionKey>('Overview');
   const [isResettingPassword, setIsResettingPassword] = useState(false);
@@ -383,7 +387,7 @@ export function UserProfileModal({
                         </div>
                       )}
                       {farms.map((farm, i) => {
-                        const crops = Array.isArray(farm.crops) ? farm.crops : (farm.crops ? [farm.crops] : []);
+                        const crops = cropNames(farm, cropNameById);
                         const size = String(farm.farmSize || '0').replace(/ha|hectares?/gi, '').trim() || '0';
                         return (
                           <div key={farm.id || i} className="bg-surface rounded-2xl border border-line shadow-sm p-5">

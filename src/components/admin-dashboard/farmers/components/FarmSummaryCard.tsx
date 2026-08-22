@@ -4,6 +4,8 @@ import { memo } from 'react';
 import dynamic from 'next/dynamic';
 import { Sprout } from 'lucide-react';
 import { Farm } from '@/types';
+import { useCropLookup } from '@/lib/queries/crops/crops';
+import { cropNames } from '../shared/farmer-form.logic';
 
 const FarmMapper = dynamic(() => import('../farm-mapper/FarmMapper').then((m) => m.FarmMapper), { ssr: false });
 
@@ -20,7 +22,10 @@ interface FarmSummaryCardProps {
  */
 export const FarmSummaryCard = memo(function FarmSummaryCard({ farm, index }: FarmSummaryCardProps) {
   const coords = Array.isArray(farm.farmCoordinates) ? farm.farmCoordinates : [];
-  const crops = Array.isArray(farm.crops) ? farm.crops : (farm.crops ? [farm.crops as unknown as string] : []);
+  // The server sends cropIds now; cropNames resolves them, and still reads a legacy `crops` array
+  // so an older cached response or a pre-change draft renders rather than showing nothing.
+  const { nameById } = useCropLookup();
+  const crops = cropNames(farm, nameById);
   const sizeHa = String(farm.farmSize || '0').replace(/ha|hectares?/gi, '').trim() || '0';
 
   return (
