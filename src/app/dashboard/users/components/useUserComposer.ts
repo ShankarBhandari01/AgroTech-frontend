@@ -1,13 +1,15 @@
 'use client';
 
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FarmDraft, FarmErrors } from '@/components/admin-dashboard/farmers/shared/farmer-form.model';
-import { createFarmDraft, farmToDraft, isMeaningfulFarm, toFarmPayload, validateFarm } from '@/components/admin-dashboard/farmers/shared/farmer-form.logic';
+import { createFarmDraft, farmToDraft, isMeaningfulFarm, normaliseFarmDraft, toFarmPayload, validateFarm } from '@/components/admin-dashboard/farmers/shared/farmer-form.logic';
+import { useCropLookup } from '@/lib/queries/crops/crops';
 import { useCreatableRoles } from '@/lib/core/useRBAC';
 
 /**
  * State machine for the unified role-aware user wizard — the User Management counterpart of
- * useAddFarmerForm. Holds identity + residential + roles + one profile section per role, exposes
+ * the old useAddFarmerForm (since deleted). Holds identity + residential + roles + one profile
+ * section per role, exposes
  * a step list that ADAPTS to the selected roles (so the wizard is the same shell as farmer creation
  * but only shows the steps that apply), validates per step, hydrates from an existing user for edit,
  * and builds the single merged `userProfile` blob the backend expects.
@@ -112,6 +114,10 @@ export function useUserComposer(
   const extObj = editingUser?.extensionWorker || editingUser?.profile || {};
   const officeObj = editingUser?.officeProfile || editingUser?.office_profile || editingUser?.officeUserProfile || editingUser?.profile || {};
 
+  // The form holds crop NAMES; the backend takes crop IDS. This lookup is the only place the two
+  // meet, which is what keeps the picker, the validation and every saved draft in names.
+  const { idByName, nameById } = useCropLookup();
+
   const [residential, setResidential] = useState<ResidentialState>(() =>
     draft?.residential ? { ...emptyResidential(), ...draft.residential } :
     editingUser
@@ -128,13 +134,25 @@ export function useUserComposer(
     return [];
   });
 
+  /**
+   * Refill crop names once the reference list loads.
+   *
+   * The farm drafts below are built in a useState initialiser, which runs before the crops query has
+   * necessarily resolved. On a cold cache that would hydrate an edit with an empty crops box and
+   * then save it — losing what the farmer actually grows, silently. Only farms that came back empty
+   * are touched, so anything the user has already changed is left alone.
+   */
   const [farmer, setFarmer] = useState<FarmerState>(() => {
     if (draft?.farmer) {
-      const farms = draft.farmer.farms?.length ? draft.farmer.farms : [createFarmDraft()];
+      // Through the normaliser: a draft saved before fish and livestock existed has none of those
+      // fields, and drafts last 30 days.
+      const farms = draft.farmer.farms?.length
+        ? draft.farmer.farms.map(normaliseFarmDraft)
+        : [createFarmDraft()];
       return { ...emptyFarmer(), ...draft.farmer, farms };
     }
     if (!editingUser) return emptyFarmer();
-    const existing = (farmerObj.farms || editingUser.farms || []).map(farmToDraft);
+    const existing = (farmerObj.farms || editingUser.farms || []).map((f: any) => farmToDraft(f, nameById));
     return {
       gender: farmerObj.gender || '', educationLevel: farmerObj.educationLevel || '', nin: farmerObj.nin || '',
       dateOfBirth: farmerObj.dateOfBirth ? new Date(farmerObj.dateOfBirth).toISOString().split('T')[0] : '',
@@ -143,6 +161,33 @@ export function useUserComposer(
       farms: existing.length ? existing : [createFarmDraft()],
     };
   });
+
+  useEffect(() => {
+    if (!editingUser || nameById.size === 0) return;
+    const serverFarms: any[] = farmerObj.farms || editingUser.farms || [];
+    if (serverFarms.length === 0) return;
+
+    // Syncing loaded reference data into state that was initialised before it arrived: the crops
+    // list is fetched, the farm drafts are built in a useState initialiser, and on a cold cache the
+    // initialiser wins the race. Deriving the names at render instead would mean the form no longer
+    // owns what the user has edited. Guarded to run once per user and to touch only farms that
+    // hydrated empty, so it cannot cascade.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setFarmer((prev) => ({
+      ...prev,
+      farms: prev.farms.map((farm, i) => {
+        // Only farms that hydrated with nothing — anything the user has since picked stays.
+        if (farm.crops.length > 0) return farm;
+        const source = serverFarms.find((s) => s?.id && s.id === farm.id) ?? serverFarms[i];
+        if (!source) return farm;
+        const crops = farmToDraft(source, nameById).crops;
+        return crops.length > 0 ? { ...farm, crops } : farm;
+      }),
+    }));
+    // farmerObj is derived from editingUser on every render, so keying on editingUser is what makes
+    // this run once per user rather than on every keystroke.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nameById, editingUser]);
 
   const [extension, setExtension] = useState<ExtensionState>(() => {
     if (draft?.extension) return { ...emptyExtension(), ...draft.extension };
@@ -283,7 +328,7 @@ export function useUserComposer(
         gender: clean(farmer.gender), educationLevel: clean(farmer.educationLevel), nin: clean(farmer.nin),
         dateOfBirth: farmer.dateOfBirth || undefined, householdSize: toInt(farmer.householdSize), dependents: toInt(farmer.dependents),
         incomeBand: clean(farmer.incomeBand), supportReceived: clean(farmer.supportReceived), marketAccess: clean(farmer.marketAccess),
-        farms: meaningfulFarms.map(toFarmPayload),
+        farms: meaningfulFarms.map((f) => toFarmPayload(f, idByName)),
       });
     }
     if (roles.includes('EXTENSION_WORKER')) {
@@ -298,7 +343,7 @@ export function useUserComposer(
       p.designation = clean(office.designation);
     }
     return Object.keys(p).length ? p : undefined;
-  }, [roles, farmer, extension, office]);
+  }, [roles, farmer, extension, office, idByName]);
 
   /**
    * What the autosave persists: this hook's own state, verbatim.
@@ -308,7 +353,11 @@ export function useUserComposer(
    * definition; the point is to restore what was actually on screen.
    */
   const snapshot = useMemo(
-    () => ({ person, residential, roles, farmer, extension, office }),
+    // The password is deliberately stripped. `registration_drafts.payload` is plaintext jsonb kept
+    // for 30 days, so persisting a typed credential would leave it readable at rest — and in every
+    // database dump taken while the draft lived. It is never restored either: a resumed
+    // registration leaves the password blank, which the backend already reads as "invite them".
+    () => ({ person: { ...person, password: '' }, residential, roles, farmer, extension, office }),
     [person, residential, roles, farmer, extension, office],
   );
 
@@ -318,14 +367,36 @@ export function useUserComposer(
    * A preselected role does not count as input; it was chosen for them.
    */
   const isDirty = useMemo(() => {
+    /**
+     * Does this value carry anything a user actually entered?
+     *
+     * Recurses, because a farm plot now holds two nested objects (`fish`, `livestock`) that are
+     * always present and empty until the relevant type is chosen. Treating a mere object as input —
+     * which a bare `v != null` does — made every freshly opened composer dirty on mount, and saved a
+     * draft before anyone had typed a character.
+     */
+    const touchedValue = (v: any): boolean => {
+      if (v == null) return false;
+      if (typeof v === 'string') return v.trim() !== '';
+      if (Array.isArray(v)) return v.some(touchedValue);
+      if (typeof v === 'object') return Object.entries(v).some(([k, inner]) => k !== 'uid' && touchedValue(inner));
+      // Numbers and booleans only appear once something has been set.
+      return true;
+    };
     const touched = (o: Record<string, any>) =>
       Object.values(o).some((v) => (typeof v === 'string' ? v.trim() !== '' : Array.isArray(v) ? v.length > 0 : false));
+
     if (touched(person) || touched(residential) || touched(office) || touched(extension)) return true;
     const { farms, ...farmerFields } = farmer;
     if (touched(farmerFields)) return true;
+
     return farms.some((plot: any) =>
-      Object.entries(plot).some(([k, v]) =>
-        k !== 'uid' && (typeof v === 'string' ? v.trim() !== '' : Array.isArray(v) ? v.length > 0 : v != null)));
+      Object.entries(plot).some(([k, v]) => {
+        if (k === 'uid') return false;
+        // The type defaults to CROP on every new plot, so it is only input once it is something else.
+        if (k === 'productionType') return !!v && v !== 'CROP';
+        return touchedValue(v);
+      }));
   }, [person, residential, farmer, extension, office]);
 
   const buildCreatePayload = useCallback(() => ({
@@ -365,5 +436,7 @@ export function useUserComposer(
     setPerson, setResidential, setFarmer, setExtension, setOffice, toggleRole,
     next, back, goToStep, validateAll, buildCreatePayload, buildUpdatePayload,
     snapshot, isDirty, setStep,
+    /** True when this composer was opened by resuming a saved draft. */
+    isResumed: !!draft,
   };
 }

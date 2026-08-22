@@ -1,10 +1,10 @@
 import { useState, useEffect } from 'react';
 import {
-  Calendar, Ruler, Clock, Cpu, Activity, Info, Loader2, AlertTriangle, CheckCircle, XCircle, MapPin, Edit3, Save, AlertOctagon, User, Sprout, Camera
+  Calendar, Ruler, Clock, Cpu, Activity, Info, Loader2, AlertTriangle, CheckCircle, XCircle, MapPin, Edit3, Save, AlertOctagon, User, Sprout, Camera,
+  ClipboardList, type LucideIcon
 } from 'lucide-react';
 import { PermissionGuard } from '@/components/auth/PermissionGuard';
-import { Farmer } from '@/types';
-import { advisories, InfoRow, StatusPill } from '../farmers';
+import { Farmer, FarmerStatus } from '@/types';
 import { FarmerRiskAssessment } from '@/components/farmers/FarmerRiskAssessment';
 import { useReviewFarmerMutation, useUpdateUserMutation } from '@/lib/queries/dashboard/dashboard';
 import { useCurrentUser } from '@/lib/queries/login/auth';
@@ -722,5 +722,50 @@ export function FarmerProfile({ farmer, onEditingChange }: { farmer: Farmer; onE
 
       </div>
     </div>
+  );
+}
+
+// ---- Moved here from the old farmers.tsx ------------------------------------------------------
+// That file was the standalone Farmer Profiles page, which no route has rendered since farmers were
+// consolidated into the users directory (/dashboard/farmers redirects). It also carried a broken
+// AddFarmerModal. The page went; these three had one consumer — this file — so they live here now
+// rather than in a shared module with a single importer.
+
+interface Advisory {
+  title: string;
+  date: string;
+  tag: string;
+  icon: LucideIcon;
+}
+
+/**
+ * PLACEHOLDER CONTENT — two hardcoded advisories, unchanged from the original page. Nothing fetches
+ * these, so every farmer's profile shows the same two notices with the same 2025 dates. Kept as-is
+ * because removing them would silently empty a panel someone designed; wire them to real data or
+ * delete the panel, but do not read them as this farmer's advisories.
+ */
+const advisories: Advisory[] = [
+  { title: 'Fall Armyworm Alert', date: 'May 28, 2025', tag: 'Maize', icon: AlertTriangle },
+  { title: 'Planting Season Advisory', date: 'May 20, 2025', tag: 'General', icon: ClipboardList },
+];
+
+function InfoRow({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value?: string }) {
+  return (
+    <div className="flex items-center justify-between">
+      <dt className="flex items-center gap-2 text-muted">
+        <Icon className="h-4 w-4" />
+        {label}
+      </dt>
+      <dd className="font-medium text-content">{value}</dd>
+    </div>
+  );
+}
+
+function StatusPill({ status }: { status: FarmerStatus }) {
+  const styles = status === 'Active' ? 'bg-primary-soft text-primary-strong' : 'bg-warning-soft text-warning';
+  return (
+    <span className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-medium ${styles}`}>
+      {status}
+    </span>
   );
 }

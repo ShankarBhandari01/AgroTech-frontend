@@ -26,12 +26,21 @@ function parseJsonArray(v: any): any {
   return v;
 }
 
-/** Normalize one farm plot: crops/farmCoordinates arrive as JSON text and are parsed to arrays. */
+/**
+ * Normalize one production unit: farmCoordinates arrives as JSON text and is parsed to an array.
+ *
+ * This rebuilds the object field by field rather than spreading, so **every field the API sends has
+ * to be listed here or it is silently dropped**. That is not hypothetical: `productionType`, `fish`,
+ * `livestock` and `cropIds` were missing, so opening a fish farmer for editing hydrated an empty crop
+ * plot — and saving would have written that back over their pond. The photo-GPS trio was missing too,
+ * which is why the in-boundary check never showed on an edit.
+ */
 export function normalizeFarm(raw: any): Farm {
   if (!raw || typeof raw !== "object") return raw;
   return {
     id: raw.id ?? undefined,
     farmerProfileId: raw.farmerProfileId ?? raw.farmer_profile_id ?? undefined,
+    regionId: raw.regionId ?? raw.region_id ?? undefined,
     farmSize: raw.farmSize ?? raw.farm_size ?? undefined,
     latitude: raw.latitude ?? undefined,
     longitude: raw.longitude ?? undefined,
@@ -40,8 +49,17 @@ export function normalizeFarm(raw: any): Farm {
     lga: raw.lga ?? undefined,
     landTenure: raw.landTenure ?? raw.land_tenure ?? undefined,
     farmPhoto: raw.farmPhoto ?? raw.farm_photo ?? undefined,
-    crops: parseJsonArray(raw.crops) || [],
+    photoLat: raw.photoLat ?? raw.photo_lat ?? null,
+    photoLng: raw.photoLng ?? raw.photo_lng ?? null,
+    photoVerified: raw.photoVerified ?? raw.photo_verified ?? null,
     farmCoordinates: parseJsonArray(raw.farmCoordinates ?? raw.farm_coordinates) || [],
+    productionType: raw.productionType ?? raw.production_type ?? 'CROP',
+    cropIds: parseJsonArray(raw.cropIds ?? raw.crop_ids) || [],
+    // Objects, not JSON text — the projection builds them with json_build_object.
+    fish: raw.fish ?? undefined,
+    livestock: raw.livestock ?? undefined,
+    // Legacy: the backend no longer sends crop names, but a cached response still might.
+    crops: parseJsonArray(raw.crops) || [],
     createdAt: raw.createdAt ?? raw.created_at ?? undefined,
     updatedAt: raw.updatedAt ?? raw.updated_at ?? undefined,
   };
@@ -59,6 +77,10 @@ export function normalizeFarmer(f: any): Farmer {
   const primary: Farm = farms[0] ?? {};
 
   const crops = primary.crops ?? parseJsonArray(f.crops ?? f.profile?.crops) ?? [];
+  // Every crop this farmer grows, across all their plots — as ids, which is what the backend sends
+  // now. The `crops` name array above stays for callers that have not moved off it, but it is empty
+  // for anything registered since crops became a foreign key.
+  const cropIds = Array.from(new Set(farms.flatMap((farm) => farm.cropIds ?? [])));
   const shocksExperienced = parseJsonArray(f.shocksExperienced ?? f.profile?.shocksExperienced);
 
   const profile = {
@@ -68,6 +90,7 @@ export function normalizeFarmer(f: any): Farmer {
     userId: id,
     farms,
     crops,
+    cropIds,
     shocksExperienced,
   };
 

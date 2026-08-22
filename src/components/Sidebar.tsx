@@ -186,6 +186,20 @@ const navGroups: NavGroup[] = [
         ],
       },
       {
+        href: '/dashboard/production',
+        label: 'Production',
+        subtitle: 'Crop plots, fish, livestock & the crop list',
+        icon: Sprout,
+        resource: 'farmers',
+        action: 'read',
+        // Shown to anyone who can see either half: the unit lists need farmers:read and the crop
+        // reference list needs crops:read, and the page gates each section separately.
+        anyOf: [
+          { resource: 'farmers', action: 'read' },
+          { resource: 'crops', action: 'read' },
+        ],
+      },
+      {
         href: '/dashboard/shift',
         // Deliberately role-neutral: the same route is a personal start/stop control for a field
         // worker and the team management view for a manager, so a label naming either one would be

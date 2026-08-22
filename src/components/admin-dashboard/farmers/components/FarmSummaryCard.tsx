@@ -4,6 +4,7 @@ import { memo } from 'react';
 import dynamic from 'next/dynamic';
 import { Sprout } from 'lucide-react';
 import { Farm } from '@/types';
+import { FarmCaptureSummary } from './FarmCaptureSummary';
 
 const FarmMapper = dynamic(() => import('../farm-mapper/FarmMapper').then((m) => m.FarmMapper), { ssr: false });
 
@@ -20,7 +21,6 @@ interface FarmSummaryCardProps {
  */
 export const FarmSummaryCard = memo(function FarmSummaryCard({ farm, index }: FarmSummaryCardProps) {
   const coords = Array.isArray(farm.farmCoordinates) ? farm.farmCoordinates : [];
-  const crops = Array.isArray(farm.crops) ? farm.crops : (farm.crops ? [farm.crops as unknown as string] : []);
   const sizeHa = String(farm.farmSize || '0').replace(/ha|hectares?/gi, '').trim() || '0';
 
   return (
@@ -45,16 +45,7 @@ export const FarmSummaryCard = memo(function FarmSummaryCard({ farm, index }: Fa
         </div>
       )}
 
-      <div>
-        <p className="text-xs text-muted mb-2">Crops</p>
-        <div className="flex flex-wrap gap-1.5">
-          {crops.length > 0
-            ? crops.map((c) => (
-                <span key={c} className="rounded-full bg-primary-soft px-2.5 py-1 text-xs font-medium text-primary-strong">{c}</span>
-              ))
-            : <span className="text-xs text-faint">N/A</span>}
-        </div>
-      </div>
+      <FarmCaptureSummary farm={farm} />
 
       <div className="grid grid-cols-2 gap-4 text-sm">
         <Detail label="Location" value={[farm.lga, farm.state].filter(Boolean).join(', ') || 'N/A'} />
