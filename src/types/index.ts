@@ -20,9 +20,17 @@ export interface Pagination {
  * `crops` and `farmCoordinates` arrive from the API as JSON *text* and are parsed to arrays by
  * `normalizeFarmer` before reaching components.
  */
+/**
+ * One production unit as the API returns it — a crop plot, a fish pond or a livestock holding.
+ *
+ * Mirrors the backend's FarmResponse. Anything missing here is dropped by `normalizeFarm`, which
+ * rebuilds the object field by field — which is exactly how a fish unit's whole capture set once
+ * vanished on the way into the edit form.
+ */
 export interface Farm {
   id?: string;
   farmerProfileId?: string;
+  regionId?: string;
   farmSize?: string;
   latitude?: number;
   longitude?: number;
@@ -31,8 +39,18 @@ export interface Farm {
   lga?: string;
   landTenure?: string;
   farmPhoto?: string;
-  crops?: string[];
+  /** Server-extracted EXIF GPS of the farm photo, and whether it fell inside the drawn boundary. */
+  photoLat?: number | null;
+  photoLng?: number | null;
+  photoVerified?: boolean | null;
   farmCoordinates?: { lat: number; lng: number }[];
+  productionType?: 'CROP' | 'FISH' | 'LIVESTOCK';
+  /** Ids into the `crops` reference table. Replaced the old free-text `crops` array. */
+  cropIds?: string[];
+  fish?: any;
+  livestock?: any;
+  /** @deprecated The backend stopped sending crop names; kept so a cached response still renders. */
+  crops?: string[];
   createdAt?: string;
   updatedAt?: string;
 }

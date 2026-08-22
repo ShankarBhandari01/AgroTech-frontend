@@ -402,6 +402,34 @@ export class DashboardApiService {
     }
   }
 
+  async createCrop(name: string): Promise<{ id: string, name: string }> {
+    try {
+      const res = await this.httpClient.post<ApiResponse<any, unknown>>("/admin-dashboard/crops", { name });
+      return res.data.data;
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
+  async renameCrop(id: string, name: string): Promise<{ id: string, name: string }> {
+    try {
+      const res = await this.httpClient.patch<ApiResponse<any, unknown>>(`/admin-dashboard/crops/${id}`, { name });
+      return res.data.data;
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
+  // A crop recorded against any farm or crop-health row is refused with a 409 whose message carries
+  // the count. That message is the useful part, so it is surfaced rather than replaced.
+  async deleteCrop(id: string): Promise<void> {
+    try {
+      await this.httpClient.delete(`/admin-dashboard/crops/${id}`);
+    } catch (error: any) {
+      throw ErrorHandler.handle(error);
+    }
+  }
+
   async getUsers(status?: string, role?: string, page = 1, limit = 10, search?: string, sortBy?: string, minRisk?: number, verificationStatus?: string): Promise<{ data: any[], pagination: any }> {
     try {
       const params = new URLSearchParams();

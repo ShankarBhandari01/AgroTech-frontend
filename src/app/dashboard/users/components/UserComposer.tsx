@@ -19,6 +19,9 @@ import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
 import { useRegionsQuery, useSpecialtiesQuery, useCreateUserMutation, useUpdateUserMutation } from '@/lib/queries/dashboard/dashboard';
 import nextDynamic from 'next/dynamic';
 import { DraftSnapshot, StepKey, useUserComposer } from './useUserComposer';
+import { useAnimalTypeLookup } from '@/lib/queries/animal-types/animal-types';
+import { summariseFarmDraft, worstFeedAffordability } from '@/components/admin-dashboard/farmers/shared/farmer-form.logic';
+import { PRODUCTION_TYPES } from '@/components/admin-dashboard/farmers/shared/farmer-form.model';
 import { useRegistrationDraftAutosave } from './useRegistrationDraftAutosave';
 import { DraftSaveIndicator } from './DraftSaveIndicator';
 
@@ -65,11 +68,16 @@ interface UserComposerProps {
 }
 
 /**
- * Unified role-aware user editor. Adaptive by design:
- *  - CREATE (any screen) and EDIT on small screens → the stepped wizard (guided, linear, thumb-friendly).
- *  - EDIT on desktop (≥ lg) → a master-detail two-pane: a left section rail (jump anywhere) + a wide
- *    content pane that uses the horizontal space, so an admin changing one thing isn't marched through
- *    a linear flow. Both shells render the SAME section bodies from one `useUserComposer` state.
+ * Unified role-aware user editor. Adaptive by design — the shell follows the SCREEN, not the
+ * operation:
+ *  - Small screens → the stepped wizard (guided, linear, thumb-friendly).
+ *  - Desktop (≥ lg) → a master-detail two-pane: a left section rail (jump anywhere) + a wide content
+ *    pane that uses the horizontal space, so nobody is marched through a linear flow they can see all
+ *    of. Both shells render the SAME section bodies from one `useUserComposer` state.
+ *
+ * Create used to be pinned to the wizard on every screen. It has the same five sections as edit, so
+ * on a wide screen that just meant scrolling; jumping is safe because handleSubmit runs validateAll
+ * and lands on the first section that fails rather than trusting the order they were visited in.
  */
 export function UserComposer({ open, onClose, editingUser, initialRoles, resumeDraft }: UserComposerProps) {
   // Re-mount per open/user/draft so the hook re-initialises (fresh for create, hydrated for edit or
@@ -118,7 +126,10 @@ function UserComposerInner({ onClose, editingUser, initialRoles, resumeDraft }: 
   // interceptor included — carries the same one and can only ever produce one farmer.
   const idempotencyKeyRef = React.useRef<string>(crypto.randomUUID());
   const isDesktop = useMediaQuery('(min-width: 1024px)');
-  const twoPane = f.isEdit && isDesktop;
+  // The section rail is about screen width, not about which operation this is. Creating a user has
+  // the same five sections as editing one, and on a wide screen marching through them linearly is
+  // just scrolling — the rail was only ever gated on `isEdit` because edit shipped first.
+  const twoPane = isDesktop;
 
   const handleSubmit = async () => {
     if (!f.validateAll()) return;
@@ -194,6 +205,27 @@ function UserComposerInner({ onClose, editingUser, initialRoles, resumeDraft }: 
     </button>
   );
 
+  /**
+   * Does this section currently hold validation errors?
+   *
+   * Reads the error state that `validateStep`/`validateAll` already wrote — it does NOT validate. A
+   * section must never be marked wrong just because nobody has filled it in yet: on a fresh create
+   * form every section is empty, so live validation would light the whole rail red before the user
+   * had typed a character. Errors appear only once something has actually been checked — when a
+   * section is left via Next, or when Create is pressed and validateAll runs over everything.
+   */
+  const sectionHasErrors = (section: StepKey): boolean => {
+    switch (section) {
+      case 'Personal': return Object.keys(f.personErrors).length > 0;
+      case 'Residential': return Object.keys(f.residentialError).length > 0;
+      case 'Roles': return !!f.rolesError;
+      case 'Farmer':
+        return !!f.farmerError || Object.values(f.farmErrors).some((e) => Object.keys(e || {}).length > 0);
+      case 'Extension': return !!f.extensionError;
+      default: return false;
+    }
+  };
+
   // ── Desktop edit: master-detail two-pane ────────────────────────────────────────────────────
   if (twoPane) {
     return (
@@ -202,8 +234,12 @@ function UserComposerInner({ onClose, editingUser, initialRoles, resumeDraft }: 
         onClose={onClose}
         width="full"
         icon={<UserPlus className="w-5 h-5 text-primary" />}
-        title="Edit User"
-        subtitle={`${f.person.firstName} ${f.person.lastName}`.trim() || 'Update this user'}
+        title={f.isEdit ? 'Edit User' : createTitle}
+        subtitle={
+          f.isEdit
+            ? `${f.person.firstName} ${f.person.lastName}`.trim() || 'Update this user'
+            : 'Identity, residential address, roles & profiles — jump to any section'
+        }
         footer={
           <div className="flex w-full items-center justify-end gap-3">
             {errorBanner}
@@ -219,25 +255,41 @@ function UserComposerInner({ onClose, editingUser, initialRoles, resumeDraft }: 
               const Icon = SECTION_META[section].icon;
               const active = i === f.step;
               const badge = section === 'Roles' ? f.roles.length : undefined;
+              const incomplete = sectionHasErrors(section);
               return (
                 <button
                   key={section}
                   type="button"
-                  onClick={() => f.goToStep(i)}
+                  // setStep, not goToStep: the wizard's rule only lets a create flow move BACKWARDS,
+                  // which is right for a linear stepper and wrong for a rail that shows every section
+                  // at once. Nothing is skipped by jumping — handleSubmit runs validateAll and lands
+                  // on the first section that fails.
+                  onClick={() => f.setStep(i)}
+                  aria-current={active ? 'step' : undefined}
                   className={clsx(
                     'w-full text-left flex items-center gap-3 rounded-xl px-3 py-2.5 transition-colors',
                     active ? 'bg-primary-soft border border-primary/25' : 'border border-transparent hover:bg-subtle',
                   )}
                 >
-                  <span className={clsx('flex h-8 w-8 shrink-0 items-center justify-center rounded-lg', active ? 'bg-primary text-white' : 'bg-subtle text-muted')}>
+                  <span className={clsx(
+                    'relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg',
+                    incomplete ? 'bg-rose-500/10 text-rose-500' : active ? 'bg-primary text-white' : 'bg-subtle text-muted',
+                  )}>
                     <Icon className="w-4 h-4" />
+                    {incomplete && (
+                      // A dot rather than only a colour: colour alone is not a signal for anyone who
+                      // cannot distinguish it, and the section name carries the wording.
+                      <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-surface bg-rose-500" />
+                    )}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className={clsx('flex items-center gap-2 text-sm font-bold', active ? 'text-primary-strong' : 'text-content')}>
                       {section}
                       {badge != null && <span className="rounded-full bg-primary-soft text-primary-strong text-[10px] font-bold px-1.5 py-0.5">{badge}</span>}
                     </span>
-                    <span className="block text-xs text-faint truncate">{SECTION_META[section].hint}</span>
+                    <span className={clsx('block text-xs truncate', incomplete ? 'text-rose-500 font-medium' : 'text-faint')}>
+                      {incomplete ? 'Needs attention' : SECTION_META[section].hint}
+                    </span>
                   </span>
                 </button>
               );
@@ -321,6 +373,16 @@ interface SectionContentProps {
  * component type on every pass, so React unmounts and remounts the whole subtree instead of
  * updating it — losing DOM state and doing far more work than a re-render.
  */
+/** The feed answer as a colour-coded chip; nothing at all for a crop plot, which is not asked. */
+function feedBadge(value?: string) {
+  if (!value) return null;
+  const tone = value === 'CANNOT'
+    ? 'bg-rose-500/10 text-rose-500'
+    : value === 'STRUGGLING' ? 'bg-warning-soft text-warning' : 'bg-primary-soft text-primary-strong';
+  const label = value === 'CANNOT' ? 'no feed' : value === 'STRUGGLING' ? 'feed strain' : 'feed ok';
+  return <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${tone}`}>{label}</span>;
+}
+
 function DL({ label, value }: { label: string; value?: React.ReactNode }) {
   if (!value) return null;
   return (
@@ -332,6 +394,8 @@ function DL({ label, value }: { label: string; value?: React.ReactNode }) {
 }
 
 function SectionContent({ section, f, regions, specialties, isFarmerOnly, wide }: SectionContentProps) {
+  // A herd stores animal-type ids; Review needs their names to say "12 goats" rather than a uuid.
+  const { nameById: animalNameById } = useAnimalTypeLookup();
   // In the wide pane, pack fields 3-across to cut vertical height (and thus scrolling).
   const grid = wide ? 'grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5' : 'grid grid-cols-1 sm:grid-cols-2 gap-5';
   const card = 'bg-surface p-5 sm:p-6 rounded-2xl border border-line shadow-sm';
@@ -373,7 +437,20 @@ function SectionContent({ section, f, regions, specialties, isFarmerOnly, wide }
             and able to set one there and then, but should never be forced to invent a credential on
             their behalf. Left blank, the account is invited on approval instead. Staff have no field
             at all — they are always invited, so nobody but them ever knows their password. */}
-        {!f.isEdit && (isFarmerOnly ? (
+        {/* Resuming a draft never offers the password box. A draft cannot carry one — it is stripped
+            before saving, because the payload is plaintext and lives 30 days — and a registration
+            being finished later is not one being completed in front of the farmer, so inviting them
+            on approval is the right default rather than inventing a credential for them. */}
+        {!f.isEdit && f.isResumed ? (
+          <div className="bg-primary-soft/60 p-4 rounded-xl border border-primary/20 max-w-xl flex items-start gap-3">
+            <Mail className="w-4 h-4 text-primary mt-0.5 shrink-0" aria-hidden="true" />
+            <p className="text-xs text-content leading-relaxed">
+              <span className="font-semibold">No password needed.</span> Passwords are never stored in
+              a saved draft, so this one is completed by invitation — an activation link is emailed
+              once the registration is approved and they choose their own.
+            </p>
+          </div>
+        ) : !f.isEdit && (isFarmerOnly ? (
           <div className="bg-subtle/80 p-4 rounded-xl border border-line space-y-2 max-w-xl">
             <div className="flex items-baseline justify-between gap-3">
               <label className="block text-xs font-semibold text-content uppercase tracking-wider">Initial Password</label>
@@ -606,14 +683,16 @@ function SectionContent({ section, f, regions, specialties, isFarmerOnly, wide }
             <DL label="Income Band" value={f.farmer.incomeBand} />
           </dl>
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-faint mb-1.5">Farms ({f.farmer.farms.length})</p>
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-faint mb-1.5">
+              Production units ({f.farmer.farms.length})
+            </p>
 
             {/* Plot boundaries drawn before saving. Checking the map here is the difference between
                 catching a mis-tapped boundary now and discovering it on the directory later. */}
             <div className="mb-3">
               <FarmReviewMap
                 farms={f.farmer.farms.map((farm, i) => ({
-                  label: `Farm ${i + 1}${farm.lga ? ` — ${farm.lga}` : ''}`,
+                  label: `${PRODUCTION_TYPES.find((t) => t.value === (farm.productionType || 'CROP'))?.label ?? 'Crop plot'} ${i + 1}${farm.lga ? ` — ${farm.lga}` : ''}`,
                   latitude: farm.latitude ? Number(farm.latitude) : null,
                   longitude: farm.longitude ? Number(farm.longitude) : null,
                   boundary: farm.farmCoordinates,
@@ -633,15 +712,34 @@ function SectionContent({ section, f, regions, specialties, isFarmerOnly, wide }
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={photoSrc} alt={`Farm ${i + 1} photo`} className="h-14 w-14 shrink-0 rounded-lg object-cover border border-line" />
                     )}
-                    <span className="min-w-0 flex-1 truncate text-sm text-content">
-                      Farm {i + 1} — {[farm.lga, farm.state].filter(Boolean).join(', ') || 'Unmapped'} · {farm.crops.join(', ') || 'no crops'}
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center gap-2">
+                        <span className="rounded-md bg-surface border border-line px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-muted">
+                          {PRODUCTION_TYPES.find((t) => t.value === (farm.productionType || 'CROP'))?.label ?? 'Crop plot'}
+                        </span>
+                        <span className="truncate text-sm text-content">
+                          {[farm.lga, farm.state].filter(Boolean).join(', ') || 'Unmapped'}
+                        </span>
+                      </span>
+                      <span className="block truncate text-xs text-muted">
+                        {summariseFarmDraft(farm, animalNameById)}
+                      </span>
                     </span>
+
+                    {/* Feed distress is the framework's strongest early signal, so Review shows it
+                        rather than leaving it two clicks away in the section it was typed in. */}
+                    {feedBadge(worstFeedAffordability(farm))}
+
                     {farm.farmPhoto && (
                       <span className={`shrink-0 text-[11px] font-semibold ${farm.photoCoords ? 'text-success' : 'text-warning'}`}>
                         {farm.photoCoords ? '📍 GPS' : 'no GPS'}
                       </span>
                     )}
-                    <span className="shrink-0 text-xs font-semibold text-primary-strong">{String(farm.farmSize || '0').replace(/ha|hectares?/gi, '').trim() || '0'} ha</span>
+                    {/* Hectares only for a crop plot: the figure is CALCULATED from the drawn
+                        boundary, so on a pond or a herd it would always read "0 ha" and mean nothing. */}
+                    {(farm.productionType || 'CROP') === 'CROP' && (
+                      <span className="shrink-0 text-xs font-semibold text-primary-strong">{String(farm.farmSize || '0').replace(/ha|hectares?/gi, '').trim() || '0'} ha</span>
+                    )}
                   </li>
                 );
               })}
