@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FarmDraft, FarmErrors } from '@/components/admin-dashboard/farmers/shared/farmer-form.model';
-import { createFarmDraft, farmToDraft, isMeaningfulFarm, toFarmPayload, validateFarm } from '@/components/admin-dashboard/farmers/shared/farmer-form.logic';
+import { createFarmDraft, farmToDraft, isMeaningfulFarm, normaliseFarmDraft, toFarmPayload, validateFarm } from '@/components/admin-dashboard/farmers/shared/farmer-form.logic';
 import { useCropLookup } from '@/lib/queries/crops/crops';
 import { useCreatableRoles } from '@/lib/core/useRBAC';
 
@@ -144,7 +144,11 @@ export function useUserComposer(
    */
   const [farmer, setFarmer] = useState<FarmerState>(() => {
     if (draft?.farmer) {
-      const farms = draft.farmer.farms?.length ? draft.farmer.farms : [createFarmDraft()];
+      // Through the normaliser: a draft saved before fish and livestock existed has none of those
+      // fields, and drafts last 30 days.
+      const farms = draft.farmer.farms?.length
+        ? draft.farmer.farms.map(normaliseFarmDraft)
+        : [createFarmDraft()];
       return { ...emptyFarmer(), ...draft.farmer, farms };
     }
     if (!editingUser) return emptyFarmer();
@@ -349,7 +353,11 @@ export function useUserComposer(
    * definition; the point is to restore what was actually on screen.
    */
   const snapshot = useMemo(
-    () => ({ person, residential, roles, farmer, extension, office }),
+    // The password is deliberately stripped. `registration_drafts.payload` is plaintext jsonb kept
+    // for 30 days, so persisting a typed credential would leave it readable at rest — and in every
+    // database dump taken while the draft lived. It is never restored either: a resumed
+    // registration leaves the password blank, which the backend already reads as "invite them".
+    () => ({ person: { ...person, password: '' }, residential, roles, farmer, extension, office }),
     [person, residential, roles, farmer, extension, office],
   );
 
@@ -359,14 +367,36 @@ export function useUserComposer(
    * A preselected role does not count as input; it was chosen for them.
    */
   const isDirty = useMemo(() => {
+    /**
+     * Does this value carry anything a user actually entered?
+     *
+     * Recurses, because a farm plot now holds two nested objects (`fish`, `livestock`) that are
+     * always present and empty until the relevant type is chosen. Treating a mere object as input —
+     * which a bare `v != null` does — made every freshly opened composer dirty on mount, and saved a
+     * draft before anyone had typed a character.
+     */
+    const touchedValue = (v: any): boolean => {
+      if (v == null) return false;
+      if (typeof v === 'string') return v.trim() !== '';
+      if (Array.isArray(v)) return v.some(touchedValue);
+      if (typeof v === 'object') return Object.entries(v).some(([k, inner]) => k !== 'uid' && touchedValue(inner));
+      // Numbers and booleans only appear once something has been set.
+      return true;
+    };
     const touched = (o: Record<string, any>) =>
       Object.values(o).some((v) => (typeof v === 'string' ? v.trim() !== '' : Array.isArray(v) ? v.length > 0 : false));
+
     if (touched(person) || touched(residential) || touched(office) || touched(extension)) return true;
     const { farms, ...farmerFields } = farmer;
     if (touched(farmerFields)) return true;
+
     return farms.some((plot: any) =>
-      Object.entries(plot).some(([k, v]) =>
-        k !== 'uid' && (typeof v === 'string' ? v.trim() !== '' : Array.isArray(v) ? v.length > 0 : v != null)));
+      Object.entries(plot).some(([k, v]) => {
+        if (k === 'uid') return false;
+        // The type defaults to CROP on every new plot, so it is only input once it is something else.
+        if (k === 'productionType') return !!v && v !== 'CROP';
+        return touchedValue(v);
+      }));
   }, [person, residential, farmer, extension, office]);
 
   const buildCreatePayload = useCallback(() => ({
@@ -406,5 +436,7 @@ export function useUserComposer(
     setPerson, setResidential, setFarmer, setExtension, setOffice, toggleRole,
     next, back, goToStep, validateAll, buildCreatePayload, buildUpdatePayload,
     snapshot, isDirty, setStep,
+    /** True when this composer was opened by resuming a saved draft. */
+    isResumed: !!draft,
   };
 }

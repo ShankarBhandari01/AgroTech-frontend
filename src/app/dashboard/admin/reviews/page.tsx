@@ -7,8 +7,7 @@ import {
   useReviewFarmerMutation,
   useUserDetailQuery,
 } from '@/lib/queries/dashboard/dashboard';
-import { useCropLookup } from '@/lib/queries/crops/crops';
-import { cropNames } from '@/components/admin-dashboard/farmers/shared/farmer-form.logic';
+import { FarmCaptureSummary } from '@/components/admin-dashboard/farmers/components/FarmCaptureSummary';
 import {
   Loader2, CheckCircle2, XCircle, Search, Clock, FileText, ChevronRight, MapPin, ImageOff, ShieldCheck,
 } from 'lucide-react';
@@ -147,8 +146,6 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 function AdminReviewContent() {
-  // A farm's crops come back as ids into the crops reference table; this names them for display.
-  const { nameById: cropNameById } = useCropLookup();
   const [searchTerm, setSearchTerm] = useState('');
   const [rejectionReason, setRejectionReason] = useState('');
   // Rejecting is a two-step. The reason box does not exist until Reject is pressed, so a reason
@@ -505,7 +502,7 @@ function AdminReviewContent() {
                       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         {farms.map((farm: any, i: number) => {
                           const photo = resolveMediaSrc(farm.farmPhoto);
-                          const crops = cropNames(farm, cropNameById);
+
                           return (
                             <div key={farm.id ?? i} className="overflow-hidden rounded-xl border border-line">
                               {photo ? (
@@ -533,18 +530,7 @@ function AdminReviewContent() {
                                   <Field label="Location" value={[farm.lga, farm.state].filter(Boolean).join(', ') || null} />
                                   <Field label="Address" value={farm.location} />
                                 </dl>
-                                {crops.length > 0 && (
-                                  <div>
-                                    <dt className="mb-1.5 text-[11px] font-medium uppercase tracking-wider text-faint">Crops</dt>
-                                    <div className="flex flex-wrap gap-1.5">
-                                      {crops.map((crop: any, ci: number) => (
-                                        <span key={ci} className="rounded-full border border-line bg-subtle px-2 py-0.5 text-xs text-content">
-                                          {typeof crop === 'string' ? crop : crop?.name ?? String(crop)}
-                                        </span>
-                                      ))}
-                                    </div>
-                                  </div>
-                                )}
+                                <FarmCaptureSummary farm={farm} compact />
                               </div>
                             </div>
                           );

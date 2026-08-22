@@ -1,6 +1,6 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
-import { getDashboardApiService } from "@/lib/services";
+import { getDashboardApiService, getHttpClient } from "@/lib/services";
 import { QueryConfig } from "../types";
 import { queryKeys } from "../query-keys";
 
@@ -38,6 +38,38 @@ export function useCropsQuery(config?: QueryConfig<Crop[], Error>) {
  * Names are matched case-insensitively and trimmed, the same rule the backend's own backfill used —
  * a draft saved before this change holds whatever spelling was typed, and it should still resolve.
  */
+export interface PagedCrops {
+  data: Crop[];
+  page: number;
+  limit: number;
+  total: number;
+}
+
+/**
+ * One page of the catalogue, filtered server-side — what the admin screen reads.
+ *
+ * Separate from `useCropsQuery`, which fetches everything. That one exists to turn a farm's stored
+ * crop ids back into names and is bounded by the catalogue's size; this one is the read that would
+ * grow without bound as crops are added, so it is the one that pages. Kept keyed on the filters so
+ * changing the search refetches rather than showing the previous term's page under the new label.
+ */
+export function useCropsPageQuery(search: string, page: number, limit: number) {
+  return useQuery<PagedCrops, Error>({
+    queryKey: [...queryKeys.crops.all, "page", { search, page, limit }],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (search.trim()) params.append("search", search.trim());
+      params.append("page", String(page));
+      params.append("limit", String(limit));
+      const res = await getHttpClient().get<{ data: PagedCrops }>(
+        `/admin-dashboard/crops/paged?${params}`,
+      );
+      return res.data.data;
+    },
+    placeholderData: (previous) => previous,
+  });
+}
+
 export function useCropLookup() {
   const { data: crops, isLoading, isError } = useCropsQuery();
 
@@ -52,4 +84,36 @@ export function useCropLookup() {
       isError,
     };
   }, [crops, isLoading, isError]);
+}
+
+/**
+ * The three mutations behind the crops admin tab.
+ *
+ * Each invalidates `queryKeys.crops.list()`, which is the same query the registration picker reads —
+ * so adding a crop makes it selectable without a reload, and renaming one re-labels every farm that
+ * references it, because farms store the id and the name is resolved from here.
+ */
+export function useCreateCropMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (name: string) => getDashboardApiService().createCrop(name),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.crops.all }),
+  });
+}
+
+export function useRenameCropMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, name }: { id: string; name: string }) =>
+      getDashboardApiService().renameCrop(id, name),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.crops.all }),
+  });
+}
+
+export function useDeleteCropMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => getDashboardApiService().deleteCrop(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.crops.all }),
+  });
 }

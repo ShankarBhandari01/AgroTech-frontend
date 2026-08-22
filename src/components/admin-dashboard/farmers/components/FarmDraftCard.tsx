@@ -6,9 +6,10 @@ import { Sprout, Trash2, Loader2, CheckCircle2, AlertTriangle, Home, Crosshair }
 import { motion, AnimatePresence } from 'framer-motion';
 import { Field, Input, Select } from '@/components/ui/FormField';
 import { LgaSelect } from '@/components/ui/LgaSelect';
-import { FarmDraft, FarmErrors, LatLng, LAND_TENURES, NIGERIAN_STATES } from '../shared/farmer-form.model';
+import { FarmDraft, FarmErrors, LatLng, LAND_TENURES, NIGERIAN_STATES, PRODUCTION_TYPES } from '../shared/farmer-form.model';
 import { useAddressVerification } from '../shared/useAddressVerification';
 import { CropSelector } from './CropSelector';
+import { FishFields, LivestockFields } from './FarmTypeFields';
 import { MIN_PLOT_CORNERS } from '@/lib/utils/geo-calculator';
 import { PhotoUploadField } from '@/components/ui/PhotoUploadField';
 
@@ -317,12 +318,67 @@ export const FarmDraftCard = memo(function FarmDraftCard({
 
   const cropsField = <CropSelector selected={farm.crops} onToggle={(crop) => onToggleCrop(farm.uid, crop)} error={errors.crops} />;
 
+  /**
+   * What this unit produces. Switching the type does NOT clear the other halves: a mis-click that
+   * wiped a half-entered pond would be unrecoverable, and only the selected half is ever sent.
+   */
+  const typeField = (
+    <Field label="What is produced here" required>
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Production type">
+        {PRODUCTION_TYPES.map((t) => {
+          const active = (farm.productionType || 'CROP') === t.value;
+          return (
+            <button
+              key={t.value}
+              type="button"
+              onClick={() => onChange(farm.uid, { productionType: t.value })}
+              aria-pressed={active}
+              className={
+                'inline-flex items-center rounded-xl border px-4 py-2 text-sm font-bold transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ' +
+                (active
+                  ? 'border-primary bg-primary-soft text-primary-strong'
+                  : 'border-line bg-surface text-muted hover:bg-subtle hover:border-line-strong')
+              }
+            >
+              {t.label}
+            </button>
+          );
+        })}
+      </div>
+    </Field>
+  );
+
+  const isCrop = (farm.productionType || 'CROP') === 'CROP';
+
+  const captureFields =
+    farm.productionType === 'FISH' ? (
+      <FishFields
+        fish={farm.fish}
+        errors={errors}
+        onChange={(patch) => onChange(farm.uid, { fish: { ...farm.fish, ...patch } })}
+      />
+    ) : farm.productionType === 'LIVESTOCK' ? (
+      <LivestockFields
+        livestock={farm.livestock}
+        errors={errors}
+        onChange={(patch) => onChange(farm.uid, { livestock: { ...farm.livestock, ...patch } })}
+      />
+    ) : (
+      cropsField
+    );
+
   const mapField = (
     <Field
-      label="Plot Boundary"
-      required
+      label={isCrop ? 'Plot Boundary' : 'Site Location'}
+      // Required for a crop plot only: farmSize is CALCULATED from these pins, so for a plot the
+      // pins ARE the size. A pond or a paddock is located rather than measured — §3.2 asks for the
+      // site to be GPS-located, and §5 needs that location to judge flood exposure — so the map is
+      // offered for every type but never blocks registering a herd.
+      required={isCrop}
       error={errors.farmCoordinates}
-      hint={`The map centres on your address — drop a pin on each corner (${MIN_PLOT_CORNERS} minimum); the size is calculated automatically.`}
+      hint={isCrop
+        ? `The map centres on your address — drop a pin on each corner (${MIN_PLOT_CORNERS} minimum); the size is calculated automatically.`
+        : 'Mark the site on the map. Locating it is what lets flood exposure be assessed for this unit.'}
     >
       <FarmMapper
         initialCoordinates={farm.farmCoordinates}
@@ -419,23 +475,25 @@ export const FarmDraftCard = memo(function FarmDraftCard({
         // Desktop: fields on the left, map filling a column on the right — no vertical scroll.
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div className="space-y-5">
+            {typeField}
             {addressField}
             {stateLgaGrid}
             {sizeTenureGrid}
             {photoField}
-            {cropsField}
+            {captureFields}
           </div>
           {mapField}
         </div>
       ) : (
         // Stacked (mobile / add-farmer wizard): map sits between location and size.
         <>
+          {typeField}
           {addressField}
           {stateLgaGrid}
           {mapField}
           {sizeTenureGrid}
           {photoField}
-          {cropsField}
+          {captureFields}
         </>
       )}
     </div>

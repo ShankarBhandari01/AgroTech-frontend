@@ -1,4 +1,4 @@
-import { FarmDraft, FarmErrors, PersonDraft, PersonErrors, NIGERIAN_STATES } from './farmer-form.model';
+import { FarmDraft, FarmErrors, FishDraft, LivestockAnimalDraft, LivestockDraft, PersonDraft, PersonErrors, NIGERIAN_STATES } from './farmer-form.model';
 import { MIN_PLOT_CORNERS, isPlotMapped } from '@/lib/utils/geo-calculator';
 
 /**
@@ -24,6 +24,9 @@ export function uid(): string {
 export function createFarmDraft(): FarmDraft {
   return {
     uid: uid(),
+    productionType: 'CROP',
+    fish: emptyFishDraft(),
+    livestock: emptyLivestockDraft(),
     state: '',
     lga: '',
     location: '',
@@ -35,6 +38,95 @@ export function createFarmDraft(): FarmDraft {
     landTenure: '',
     farmPhoto: '',
   };
+}
+
+/**
+ * One line describing what a unit holds, for the Review step.
+ *
+ * Type-aware because the alternative was wrong rather than merely thin: the review row printed the
+ * crop list unconditionally, so a fish pond read "no crops" and a herd of forty goats read "no crops"
+ * — on the last screen before the record is created.
+ *
+ * [animalNameById] comes from the animal-types catalogue; a herd stores type ids, not names.
+ */
+export function summariseFarmDraft(f: FarmDraft, animalNameById?: Map<string, string>): string {
+  if (f.productionType === 'FISH') {
+    const parts = [
+      f.fish.unitCount ? `${f.fish.unitCount} unit(s)` : null,
+      f.fish.species.length ? f.fish.species.map((s) => s.toLowerCase()).join(', ') : null,
+      f.fish.stockingQuantity ? `${f.fish.stockingQuantity} stocked` : null,
+    ].filter(Boolean);
+    return parts.length ? parts.join(' · ') : 'nothing recorded yet';
+  }
+
+  if (f.productionType === 'LIVESTOCK') {
+    const animals = f.livestock.animals.filter((a) => a.animalTypeId);
+    if (animals.length === 0) return 'no animals added';
+    return animals
+      .map((a) => `${a.count || 0} ${animalNameById?.get(a.animalTypeId)?.toLowerCase() ?? 'animals'}`)
+      .join(', ');
+  }
+
+  return f.crops.join(', ') || 'no crops';
+}
+
+/**
+ * The worst feed answer this unit carries, or undefined for a crop plot.
+ *
+ * Worst, not average — the same rule the vulnerability score itself applies, because one collapsing
+ * enterprise is the distress signal and averaging it against a healthy one hides it.
+ */
+export function worstFeedAffordability(f: FarmDraft): string | undefined {
+  if (f.productionType === 'FISH') return f.fish.feedAffordability || undefined;
+  if (f.productionType === 'LIVESTOCK') {
+    return ['CANNOT', 'STRUGGLING', 'AFFORD']
+      .find((level) => f.livestock.animals.some((a) => a.feedAffordability === level));
+  }
+  return undefined;
+}
+
+export function emptyFishDraft(): FishDraft {
+  return {
+    cultureSystem: '', unitCount: '', unitSize: '', species: [], speciesOther: '',
+    stockingQuantity: '', productionStage: '', waterSource: '', feedType: '', feedAffordability: '',
+  };
+}
+
+export function emptyLivestockDraft(): LivestockDraft {
+  return {
+    animals: [], housingSystem: '', waterAccess: '', veterinaryAccess: '',
+    recentLossCount: '', recentLossCause: '',
+  };
+}
+
+/**
+ * Fill in whatever a stored draft predates.
+ *
+ * A registration draft is the form state saved verbatim, and drafts live for 30 days — so one saved
+ * before fish and livestock existed has no `productionType`, no `fish` and no `livestock` at all.
+ * Resuming it would reach straight into `undefined` the moment anything touched those. This is what
+ * makes an old draft open as the crop plot it was.
+ */
+export function normaliseFarmDraft(f: Partial<FarmDraft> & { uid?: string }): FarmDraft {
+  return {
+    ...createFarmDraft(),
+    ...f,
+    uid: f.uid || uid(),
+    productionType: f.productionType || 'CROP',
+    fish: { ...emptyFishDraft(), ...(f.fish ?? {}) },
+    livestock: {
+      ...emptyLivestockDraft(),
+      ...(f.livestock ?? {}),
+      // Animal rows need a client key of their own; one saved before these existed has none.
+      animals: (f.livestock?.animals ?? []).map((a) => ({ ...createAnimalDraft(), ...a, uid: a.uid || uid() })),
+    },
+    crops: f.crops ?? [],
+    farmCoordinates: f.farmCoordinates ?? [],
+  };
+}
+
+export function createAnimalDraft(): LivestockAnimalDraft {
+  return { uid: uid(), animalTypeId: '', count: '', purpose: '', feedType: '', feedAffordability: '' };
 }
 
 /**
@@ -58,6 +150,38 @@ export function farmToDraft(f: any, nameById?: Map<string, string>): FarmDraft {
     longitude: f?.longitude != null ? String(f.longitude) : '',
     farmCoordinates: Array.isArray(f?.farmCoordinates) ? f.farmCoordinates : [],
     farmSize: f?.farmSize ?? '',
+    productionType: f?.productionType || 'CROP',
+    fish: f?.fish
+      ? {
+          cultureSystem: f.fish.cultureSystem ?? '',
+          unitCount: f.fish.unitCount != null ? String(f.fish.unitCount) : '',
+          unitSize: f.fish.unitSize ?? '',
+          species: Array.isArray(f.fish.species) ? f.fish.species : [],
+          speciesOther: f.fish.speciesOther ?? '',
+          stockingQuantity: f.fish.stockingQuantity != null ? String(f.fish.stockingQuantity) : '',
+          productionStage: f.fish.productionStage ?? '',
+          waterSource: f.fish.waterSource ?? '',
+          feedType: f.fish.feedType ?? '',
+          feedAffordability: f.fish.feedAffordability ?? '',
+        }
+      : emptyFishDraft(),
+    livestock: f?.livestock
+      ? {
+          animals: (f.livestock.animals ?? []).map((a: any) => ({
+            uid: uid(),
+            animalTypeId: a.animalTypeId ?? '',
+            count: a.count != null ? String(a.count) : '',
+            purpose: a.purpose ?? '',
+            feedType: a.feedType ?? '',
+            feedAffordability: a.feedAffordability ?? '',
+          })),
+          housingSystem: f.livestock.housingSystem ?? '',
+          waterAccess: f.livestock.waterAccess ?? '',
+          veterinaryAccess: f.livestock.veterinaryAccess ?? '',
+          recentLossCount: f.livestock.recentLosses?.count != null ? String(f.livestock.recentLosses.count) : '',
+          recentLossCause: f.livestock.recentLosses?.cause ?? '',
+        }
+      : emptyLivestockDraft(),
     crops: cropNames(f, nameById),
     landTenure: f?.landTenure ?? '',
     farmPhoto: f?.farmPhoto ?? '',
@@ -129,16 +253,44 @@ export function validateFarm(f: FarmDraft): FarmErrors {
   if (!f.state) errors.state = 'Select a state';
   if (!f.lga.trim()) errors.lga = 'LGA is required';
   if (!f.location.trim()) errors.location = 'Location is required';
-  // The boundary is the size: farmSize is calculated from the pins and can't be typed, so checking
-  // the pins covers both. A count alone isn't enough — four pins in a line have no area, and would
-  // otherwise sail through as a mapped plot with "0" hectares.
-  const corners = f.farmCoordinates?.length ?? 0;
-  if (corners < MIN_PLOT_CORNERS) {
-    errors.farmCoordinates = `Drop a pin on each corner of the plot — ${MIN_PLOT_CORNERS} minimum (${corners} so far)`;
-  } else if (!isPlotMapped(f.farmCoordinates)) {
-    errors.farmCoordinates = 'These pins enclose no area — check that each one sits on a different corner';
+
+  // The mapped boundary is demanded of crop plots only. farmSize is CALCULATED from those pins, so
+  // for a plot the pins are the size. A pond or a paddock has no drawn area to speak of — §3.2 asks
+  // for the site to be GPS-located, which is a point, not a polygon — and demanding four corners of
+  // a herd would simply block registering one.
+  if (f.productionType === 'CROP') {
+    const corners = f.farmCoordinates?.length ?? 0;
+    if (corners < MIN_PLOT_CORNERS) {
+      errors.farmCoordinates = `Drop a pin on each corner of the plot — ${MIN_PLOT_CORNERS} minimum (${corners} so far)`;
+    } else if (!isPlotMapped(f.farmCoordinates)) {
+      errors.farmCoordinates = 'These pins enclose no area — check that each one sits on a different corner';
+    }
+    if (f.crops.length === 0) errors.crops = 'Select at least one crop';
   }
-  if (f.crops.length === 0) errors.crops = 'Select at least one crop';
+
+  // Feed is the framework's strongest early distress signal (§3.4, §4.3), which is why it is the one
+  // mandatory answer on both types — and why the backend column is NOT NULL. A pond or a herd
+  // recorded without it is a registration nobody can score.
+  if (f.productionType === 'FISH') {
+    if (!f.fish.feedAffordability) errors.fishFeedAffordability = 'Say whether they can afford feed';
+    if (f.fish.species.includes('OTHER') && !f.fish.speciesOther.trim()) {
+      errors.fishSpeciesOther = 'Name the other species';
+    }
+  }
+
+  if (f.productionType === 'LIVESTOCK') {
+    const animals = f.livestock.animals.filter((a) => a.animalTypeId);
+    if (animals.length === 0) {
+      errors.animals = 'Add at least one animal type';
+    } else if (animals.some((a) => !a.feedAffordability)) {
+      errors.animals = 'Say whether they can afford feed for each animal';
+    } else if (new Set(animals.map((a) => a.animalTypeId)).size !== animals.length) {
+      // The backend has UNIQUE (farm_id, animal_type_id): two "Goats" rows would double that herd in
+      // every roll-up, so it is refused there. Catching it here names the problem instead.
+      errors.animals = 'Each animal type can only be listed once — merge the duplicates';
+    }
+  }
+
   return errors;
 }
 
@@ -149,7 +301,12 @@ export function validateFarm(f: FarmDraft): FarmErrors {
  * counts as a real plot.
  */
 export const isMeaningfulFarm = (f: FarmDraft): boolean =>
-  !!(f.id || f.state || f.lga || f.location.trim() || f.farmSize.trim() || f.crops.length > 0 || f.farmCoordinates.length > 0);
+  !!(f.id || f.state || f.lga || f.location.trim() || f.farmSize.trim() || f.crops.length > 0 ||
+     f.farmCoordinates.length > 0 ||
+     // A unit whose type was switched away from CROP is meant, even if nothing else is filled in yet.
+     f.productionType !== 'CROP' ||
+     f.fish.feedAffordability || f.fish.cultureSystem || f.fish.species.length > 0 ||
+     f.livestock.animals.some((a) => a.animalTypeId));
 
 export const hasErrors = (errs: Record<string, unknown>): boolean => Object.keys(errs).length > 0;
 
@@ -198,11 +355,57 @@ export function toFarmPayload(f: FarmDraft, idByName?: Map<string, string>) {
     longitude: toFloat(f.longitude),
     farmCoordinates: f.farmCoordinates.length > 0 ? f.farmCoordinates : undefined,
     farmSize: clean(f.farmSize),
-    cropIds: f.crops
-      .map((name) => idByName?.get(name.trim().toLowerCase()))
-      .filter(Boolean) as string[],
+    productionType: f.productionType || 'CROP',
+    // Exactly one of these three is sent. The backend refuses a unit carrying another type's payload
+    // — a CROP row with a pond would otherwise write nothing and look like a successful registration
+    // of an empty plot — so the form must not send the halves the user did not fill in.
+    cropIds: f.productionType === 'CROP'
+      ? (f.crops.map((name) => idByName?.get(name.trim().toLowerCase())).filter(Boolean) as string[])
+      : undefined,
+    fish: f.productionType === 'FISH' ? toFishPayload(f.fish) : undefined,
+    livestock: f.productionType === 'LIVESTOCK' ? toLivestockPayload(f.livestock) : undefined,
     landTenure: clean(f.landTenure),
     farmPhoto: clean(f.farmPhoto),
+  };
+}
+
+function toFishPayload(fish: FishDraft) {
+  return {
+    cultureSystem: fish.cultureSystem || undefined,
+    unitCount: toInt(fish.unitCount),
+    unitSize: clean(fish.unitSize),
+    species: fish.species,
+    // Only meaningful alongside OTHER; sending it otherwise stores a note against a named species.
+    speciesOther: fish.species.includes('OTHER') ? clean(fish.speciesOther) : undefined,
+    stockingQuantity: toInt(fish.stockingQuantity),
+    productionStage: fish.productionStage || undefined,
+    waterSource: fish.waterSource || undefined,
+    feedType: fish.feedType || undefined,
+    // Not optional, and not defaulted: the backend column is NOT NULL and validation above has
+    // already refused an empty one, so a default here would only mask that.
+    feedAffordability: fish.feedAffordability,
+  };
+}
+
+function toLivestockPayload(livestock: LivestockDraft) {
+  return {
+    // Rows the user added but never chose a type for are dropped rather than sent as blanks.
+    animals: livestock.animals
+      .filter((a) => a.animalTypeId)
+      .map((a) => ({
+        animalTypeId: a.animalTypeId,
+        count: toInt(a.count) ?? 0,
+        purpose: a.purpose || undefined,
+        feedType: clean(a.feedType),
+        feedAffordability: a.feedAffordability,
+      })),
+    housingSystem: livestock.housingSystem || undefined,
+    waterAccess: livestock.waterAccess || undefined,
+    veterinaryAccess: livestock.veterinaryAccess || undefined,
+    // The pair travels together or not at all: a cause with no count is not a loss anybody recorded.
+    recentLosses: livestock.recentLossCount.trim()
+      ? { count: toInt(livestock.recentLossCount) ?? 0, cause: livestock.recentLossCause || 'UNKNOWN' }
+      : undefined,
   };
 }
 

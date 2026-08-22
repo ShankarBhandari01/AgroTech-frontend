@@ -2,6 +2,7 @@ import React from 'react';
 import { Farmer } from '@/types';
 import { motion, AnimatePresence } from 'framer-motion';
 import { MapPin, CheckCircle2, XCircle, AlertTriangle, ChevronRight, Search, Filter } from 'lucide-react';
+import { useCropLookup } from '@/lib/queries/crops/crops';
 
 interface FarmersTableProps {
   farmers: Farmer[];
@@ -15,6 +16,20 @@ interface FarmersTableProps {
   onStatusFilterChange: (val: string) => void;
 }
 
+/**
+ * The farmer's crops, from ids where they exist and names where a cached response still carries them.
+ * Farms stopped storing crop names when crops became a foreign key, so reading `crops` alone showed
+ * an empty column for every farmer registered since.
+ */
+function useCropSummary() {
+  const { nameById } = useCropLookup();
+  return (profile: any): string => {
+    const fromIds = (profile?.cropIds ?? []).map((id: string) => nameById.get(id)).filter(Boolean);
+    if (fromIds.length) return fromIds.join(', ');
+    return Array.isArray(profile?.crops) ? profile.crops.join(', ') : (profile?.crops || '');
+  };
+}
+
 export function FarmersTable({ 
   farmers, 
   isLoading, 
@@ -26,6 +41,7 @@ export function FarmersTable({
   statusFilter,
   onStatusFilterChange
 }: FarmersTableProps) {
+  const cropSummary = useCropSummary();
   return (
     <div className="bg-surface rounded-xl border border-line shadow-sm overflow-hidden relative min-h-[400px]">
       {/* Table Top Filter Bar */}
@@ -158,8 +174,8 @@ export function FarmersTable({
                         <div className="text-sm text-content font-medium">
                           {String(profile.farmSize || '0').replace(/ha|hectares?/gi, '').trim()} ha
                         </div>
-                        <div className="text-xs text-muted truncate max-w-[150px]" title={Array.isArray(profile.crops) ? profile.crops.join(', ') : profile.crops}>
-                          {Array.isArray(profile.crops) ? profile.crops.join(', ') : profile.crops || 'N/A'}
+                        <div className="text-xs text-muted truncate max-w-[150px]" title={cropSummary(profile)}>
+                          {cropSummary(profile) || 'N/A'}
                         </div>
                       </td>
                       <td className="whitespace-nowrap px-3 py-4">
